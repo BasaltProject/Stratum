@@ -5,7 +5,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
 public class ConstantHeight extends HeightProvider {
     public static final ConstantHeight ZERO = new ConstantHeight(VerticalAnchor.absolute(0));
@@ -24,7 +23,7 @@ public class ConstantHeight extends HeightProvider {
         return value;
     }
 
-    public int sample(RandomSource random, WorldGenerationContext context) {
+    public int sample(RandomSource random, VerticalAnchor.Context context) {
         return value.resolveY(context);
     }
 

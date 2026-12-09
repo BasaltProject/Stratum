@@ -77,12 +77,12 @@ public interface FloatProvider extends SampledFloat {
 //// FloatProviders.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class FloatProviders {
     public static final Codec<FloatProvider> CODEC;
     public static Codec<FloatProvider> codec(float minValue, float maxValue);
     public static Codec<FloatProvider> codec(float minValue);
-    public static MapCodec<? extends FloatProvider> bootstrap(Registry<MapCodec<? extends FloatProvider>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends FloatProvider>> registry);
 }
 //// IntProvider.java
 import com.mojang.serialization.MapCodec;
@@ -96,14 +96,14 @@ public interface IntProvider {
 //// IntProviders.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class IntProviders {
     public static final Codec<IntProvider> CODEC;
     public static final Codec<IntProvider> NON_NEGATIVE_CODEC;
     public static final Codec<IntProvider> POSITIVE_CODEC;
     public static Codec<IntProvider> codec(int minValue, int maxValue);
     public static <T extends IntProvider> Codec<T> validateCodec(int minValue, int maxValue, Codec<T> codec);
-    public static MapCodec<? extends IntProvider> bootstrap(Registry<MapCodec<? extends IntProvider>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends IntProvider>> registry);
 }
 //// MultipliedFloats.java
 import net.minecraft.util.RandomSource;

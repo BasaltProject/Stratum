@@ -7,8 +7,8 @@ import net.minecraft.network.chat.Style;
 public class KeybindContents implements ComponentContents {
     public static final MapCodec<KeybindContents> MAP_CODEC;
     public KeybindContents(String name);
-    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
-    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
     public boolean equals(Object o);
     public int hashCode();
     public String toString();
@@ -56,8 +56,8 @@ public record ObjectContents(ObjectInfo contents, Optional<Component> fallback) 
     public static final MapCodec<ObjectContents> MAP_CODEC;
     public MapCodec<ObjectContents> codec();
     public MutableComponent resolve(ResolutionContext context, int recursionDepth) throws CommandSyntaxException;
-    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
-    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
 }
 //// PlainTextContents.java
 import com.mojang.serialization.MapCodec;
@@ -71,9 +71,9 @@ public interface PlainTextContents extends ComponentContents {
     static PlainTextContents create(String text);
     String text();
     default MapCodec<PlainTextContents> codec();
-    public static record LiteralContents(String text) implements PlainTextContents {
-        public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
-        public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    record LiteralContents(String text) implements PlainTextContents {
+        public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
+        public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
         public String toString();
     }
 }
@@ -109,8 +109,8 @@ public record SelectorContents(CompilableString<EntitySelector> selector, Option
     public static final MapCodec<SelectorContents> MAP_CODEC;
     public MapCodec<SelectorContents> codec();
     public MutableComponent resolve(ResolutionContext context, int recursionDepth) throws CommandSyntaxException;
-    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
-    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
     public String toString();
 }
 //// TranslatableContents.java
@@ -128,8 +128,8 @@ public class TranslatableContents implements ComponentContents {
     public static boolean isAllowedPrimitiveArgument(Object object);
     public TranslatableContents(String key, String fallback, Object[] args);
     public MapCodec<TranslatableContents> codec();
-    public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
-    public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
     public MutableComponent resolve(ResolutionContext context, int recursionDepth) throws CommandSyntaxException;
     public boolean equals(Object o);
     public int hashCode();

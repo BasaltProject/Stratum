@@ -127,4 +127,11 @@ public class SteppedInterpolationHandler extends AbstractInterpolationHandler {
             lastStep.addRotation(yRot, xRot);
         }
     }
+    private SteppedInterpolationHandler(Entity entity, int interpolationSteps) {
+        super((net.minecraft.world.entity.Entity) null, (int) 0);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.SteppedInterpolationHandler#<init>");
+    }
+    public static InterpolationHandler create(Entity entity, int interpolationSteps) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.SteppedInterpolationHandler#create");
+    }
 }

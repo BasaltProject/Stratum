@@ -28,10 +28,12 @@ if [ -s "$work/basalt-bukkit.jar" ] && [ -s "$work/bukkit-api.jar" ] \
 fi
 
 if [ "$stale" = 1 ]; then
+    rm -f "${work:?}"/lib/*.jar
     "$here/fetch-deps.sh" "$work" >"$work/fetch.log" 2>&1
     while IFS=: read -r _ artifact version; do
         [ -s "$work/lib/$artifact-$version.jar" ] || { tail -n 20 "$work/fetch.log" >&2; skip "could not download $artifact-$version (see $work/fetch.log)"; }
     done <"$here/deps.txt"
+    [ -e "$work/bukkit-api.fetched" ] && [ "$here/api.txt" -nt "$work/bukkit-api.fetched" ] && rm -f "$work/bukkit-api.jar"
     if [ ! -s "$work/bukkit-api.jar" ]; then
         IFS=: read -r _ artifact version <"$here/api.txt"
         url="https://repo.papermc.io/repository/maven-public/io/papermc/paper/$artifact/$version/$artifact-$version.jar"
@@ -48,6 +50,7 @@ if [ "$stale" = 1 ]; then
 fi
 
 cp "$work/basalt-bukkit.jar" "$dest/"
+rm -f "${dest:?}"/lib/*.jar
 cp "$work"/lib/*.jar "$dest/lib/"
 if [ -e "$work/bukkit-api.fetched" ]; then
     IFS=: read -r _ artifact version <"$here/api.txt"

@@ -10,6 +10,7 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.commands.arguments.AngleArgument;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -44,54 +45,57 @@ import net.minecraft.commands.synchronization.brigadier.DoubleArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.FloatArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.IntegerArgumentInfo;
 import net.minecraft.commands.synchronization.brigadier.LongArgumentInfo;
-import net.minecraft.commands.synchronization.brigadier.StringArgumentSerializer;
 import net.minecraft.core.Registry;
 
 public class ArgumentTypeInfos {
     private static final Map<Class<?>, ArgumentTypeInfo<?, ?>> kByClass = new HashMap<>();
-    private static final ArgumentTypeInfo<?, ?>[] kById = new ArgumentTypeInfo<?, ?>[64];
+    private static final ArgumentTypeInfo<?, ?>[] kById = new ArgumentTypeInfo<?, ?>[63];
+    private static final ArgumentTypeInfo<?, ?>[] kStrings = new ArgumentTypeInfo<?, ?>[3];
 
     static {
-        add(0, BoolArgumentType.class, SingletonArgumentInfo.contextFree(BoolArgumentType::bool));
-        add(1, FloatArgumentType.class, new FloatArgumentInfo());
-        add(2, DoubleArgumentType.class, new DoubleArgumentInfo());
-        add(3, IntegerArgumentType.class, new IntegerArgumentInfo());
-        add(4, LongArgumentType.class, new LongArgumentInfo());
-        add(5, StringArgumentType.class, new StringArgumentSerializer());
-        add(6, EntityArgument.class, new EntityArgument.Info());
-        add(8, BlockPosArgument.class, SingletonArgumentInfo.contextFree(BlockPosArgument::blockPos));
-        add(9, ColumnPosArgument.class, SingletonArgumentInfo.contextFree(ColumnPosArgument::columnPos));
-        add(10, Vec3Argument.class, SingletonArgumentInfo.contextFree(Vec3Argument::vec3));
-        add(11, Vec2Argument.class, SingletonArgumentInfo.contextFree(Vec2Argument::vec2));
-        add(12, BlockStateArgument.class, SingletonArgumentInfo.contextAware(BlockStateArgument::block));
-        add(14, ItemArgument.class, SingletonArgumentInfo.contextAware(ItemArgument::item));
-        add(16, TeamColorArgument.class, SingletonArgumentInfo.contextFree(TeamColorArgument::teamColor));
-        add(17, HexColorArgument.class, SingletonArgumentInfo.contextFree(HexColorArgument::hexColor));
-        add(20, MessageArgument.class, SingletonArgumentInfo.contextFree(MessageArgument::message));
-        add(21, CompoundTagArgument.class, SingletonArgumentInfo.contextFree(CompoundTagArgument::compoundTag));
-        add(23, NbtPathArgument.class, SingletonArgumentInfo.contextFree(NbtPathArgument::nbtPath));
-        add(24, ObjectiveArgument.class, SingletonArgumentInfo.contextFree(ObjectiveArgument::objective));
-        add(25, ObjectiveCriteriaArgument.class, SingletonArgumentInfo.contextFree(ObjectiveCriteriaArgument::criteria));
-        add(31, ScoreHolderArgument.class, new ScoreHolderArgument.Info());
-        add(33, TeamArgument.class, SingletonArgumentInfo.contextFree(TeamArgument::team));
-        add(26, OperationArgument.class, SingletonArgumentInfo.contextFree(OperationArgument::operation));
-        add(28, AngleArgument.class, SingletonArgumentInfo.contextFree(AngleArgument::angle));
-        add(29, RotationArgument.class, SingletonArgumentInfo.contextFree(RotationArgument::rotation));
-        add(30, ScoreboardSlotArgument.class, SingletonArgumentInfo.contextFree(ScoreboardSlotArgument::displaySlot));
-        add(36, IdentifierArgument.class, SingletonArgumentInfo.contextFree(IdentifierArgument::id));
-        add(38, EntityAnchorArgument.class, SingletonArgumentInfo.contextFree(EntityAnchorArgument::anchor));
-        add(39, RangeArgument.Ints.class, SingletonArgumentInfo.contextFree(RangeArgument::intRange));
-        add(40, RangeArgument.Floats.class, SingletonArgumentInfo.contextFree(RangeArgument::floatRange));
-        add(42, GameModeArgument.class, SingletonArgumentInfo.contextFree(GameModeArgument::gameMode));
-        add(43, TimeArgument.class, new TimeArgument.Info());
-        add(44, ResourceOrTagArgument.class, new ResourceOrTagArgument.Info<>());
-        add(45, ResourceOrTagKeyArgument.class, new ResourceOrTagKeyArgument.Info<>());
-        add(46, ResourceArgument.class, new ResourceArgument.Info<>());
-        add(47, ResourceKeyArgument.class, new ResourceKeyArgument.Info<>());
-        add(61, UuidArgument.class, SingletonArgumentInfo.contextFree(UuidArgument::uuid));
+        add(4, BoolArgumentType.class, SingletonArgumentInfo.contextFree(BoolArgumentType::bool));
+        add(15, FloatArgumentType.class, new FloatArgumentInfo());
+        add(11, DoubleArgumentType.class, new DoubleArgumentInfo());
+        add(24, IntegerArgumentType.class, new IntegerArgumentInfo());
+        add(29, LongArgumentType.class, new LongArgumentInfo());
+        add(12, EntityArgument.class, new EntityArgument.Info());
+        add(1, BlockPosArgument.class, SingletonArgumentInfo.contextFree(BlockPosArgument::blockPos));
+        add(5, ColumnPosArgument.class, SingletonArgumentInfo.contextFree(ColumnPosArgument::columnPos));
+        add(61, Vec3Argument.class, SingletonArgumentInfo.contextFree(Vec3Argument::vec3));
+        add(60, Vec2Argument.class, SingletonArgumentInfo.contextFree(Vec2Argument::vec2));
+        add(3, BlockStateArgument.class, SingletonArgumentInfo.contextAware(BlockStateArgument::block));
+        add(28, ItemArgument.class, SingletonArgumentInfo.contextAware(ItemArgument::item));
+        add(55, TeamColorArgument.class, SingletonArgumentInfo.contextFree(TeamColorArgument::teamColor));
+        add(22, HexColorArgument.class, SingletonArgumentInfo.contextFree(HexColorArgument::hexColor));
+        add(33, MessageArgument.class, SingletonArgumentInfo.contextFree(MessageArgument::message));
+        add(34, CompoundTagArgument.class, SingletonArgumentInfo.contextFree(CompoundTagArgument::compoundTag));
+        add(35, NbtPathArgument.class, SingletonArgumentInfo.contextFree(NbtPathArgument::nbtPath));
+        add(37, ObjectiveArgument.class, SingletonArgumentInfo.contextFree(ObjectiveArgument::objective));
+        add(38, ObjectiveCriteriaArgument.class, SingletonArgumentInfo.contextFree(ObjectiveCriteriaArgument::criteria));
+        add(48, ScoreHolderArgument.class, new ScoreHolderArgument.Info());
+        add(54, TeamArgument.class, SingletonArgumentInfo.contextFree(TeamArgument::team));
+        add(39, OperationArgument.class, SingletonArgumentInfo.contextFree(OperationArgument::operation));
+        add(0, AngleArgument.class, SingletonArgumentInfo.contextFree(AngleArgument::angle));
+        add(47, RotationArgument.class, SingletonArgumentInfo.contextFree(RotationArgument::rotation));
+        add(49, ScoreboardSlotArgument.class, SingletonArgumentInfo.contextFree(ScoreboardSlotArgument::displaySlot));
+        add(44, IdentifierArgument.class, SingletonArgumentInfo.contextFree(IdentifierArgument::id));
+        add(13, EntityAnchorArgument.class, SingletonArgumentInfo.contextFree(EntityAnchorArgument::anchor));
+        add(23, RangeArgument.Ints.class, SingletonArgumentInfo.contextFree(RangeArgument::intRange));
+        add(16, RangeArgument.Floats.class, SingletonArgumentInfo.contextFree(RangeArgument::floatRange));
+        add(19, GameModeArgument.class, SingletonArgumentInfo.contextFree(GameModeArgument::gameMode));
+        add(58, TimeArgument.class, new TimeArgument.Info());
+        add(45, ResourceOrTagArgument.class, new ResourceOrTagArgument.Info<>());
+        add(43, ResourceArgument.class, new ResourceArgument.Info<>());
+        add(59, UuidArgument.class, SingletonArgumentInfo.contextFree(UuidArgument::uuid));
+        kStrings[0] = SingletonArgumentInfo.contextFree(StringArgumentType::word);
+        kStrings[1] = SingletonArgumentInfo.contextFree(StringArgumentType::string);
+        kStrings[2] = SingletonArgumentInfo.contextFree(StringArgumentType::greedyString);
+        kById[62] = kStrings[0];
+        kById[42] = kStrings[1];
+        kById[20] = kStrings[2];
         for (int id = 0; id < kById.length; id++) {
-            if (kById[id] == null && id <= 61) {
-                kById[id] = new OpaqueArgumentInfo(id == 48);
+            if (kById[id] == null) {
+                kById[id] = new OpaqueArgumentInfo(id == 46);
             }
         }
     }
@@ -102,25 +106,35 @@ public class ArgumentTypeInfos {
     }
 
     public static ArgumentTypeInfo<?, ?> bootstrap(Registry<ArgumentTypeInfo<?, ?>> registry) {
-        return kById[61];
+        return kById[59];
     }
 
     public static boolean isClassRecognized(Class<?> cls) {
         return kByClass.containsKey(cls);
     }
 
-    @SuppressWarnings("unchecked")
-    public static <A extends ArgumentType<?>> ArgumentTypeInfo<A, ?> byClass(A argumentType) {
-        ArgumentTypeInfo<?, ?> info = kByClass.get(argumentType.getClass());
+    private static Object unwrap(ArgumentType<?> argumentType) {
+        return argumentType instanceof SerializableArgument.BrigadierWrapper<?> wrapper ? wrapper.argument() : argumentType;
+    }
+
+    public static ArgumentTypeInfo<?, ?> byClass(ArgumentType<?> argumentType) {
+        if (argumentType instanceof StringArgumentType string) {
+            return kStrings[string.getType().ordinal()];
+        }
+        ArgumentTypeInfo<?, ?> info = kByClass.get(unwrap(argumentType).getClass());
         if (info == null) {
             throw new IllegalArgumentException("Unrecognized argument type " + argumentType);
         }
-        return (ArgumentTypeInfo<A, ?>) info;
+        return info;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static <A extends ArgumentType<?>> ArgumentTypeInfo.Template<A> unpack(A argumentType) {
-        return (ArgumentTypeInfo.Template<A>) ((ArgumentTypeInfo) byClass(argumentType)).unpack(argumentType);
+    public static ArgumentTypeInfo.Template<?> unpack(ArgumentType<?> argumentType) {
+        return ((ArgumentTypeInfo) byClass(argumentType)).unpack(unwrap(argumentType));
+    }
+
+    public static ArgumentType<?> toBrigadier(Object argument) {
+        return argument instanceof SerializableArgument<?> serializable ? serializable.toBrigadier() : (ArgumentType<?>) argument;
     }
 
     public static int idOf(ArgumentTypeInfo<?, ?> info) {

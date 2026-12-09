@@ -41,4 +41,6 @@ public class SummonCommand {
         }
         return entity;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

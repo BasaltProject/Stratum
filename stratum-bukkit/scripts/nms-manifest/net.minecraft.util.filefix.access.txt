@@ -19,14 +19,14 @@ import java.nio.file.Path;
 import java.util.Optional;
 import net.minecraft.nbt.Tag;
 public abstract class CompressedNbt implements AutoCloseable {
-    public CompressedNbt(Path path, MissingSeverity missingSeverity);
+    public CompressedNbt(Path path, CompressedNbt.MissingSeverity missingSeverity);
     public abstract Optional<Dynamic<Tag>> read() throws IOException;
     protected final Optional<Dynamic<Tag>> readFile() throws IOException;
     public abstract <T> void write(Dynamic<T> data);
     protected final <T> void writeFile(Dynamic<T> data);
     public Path path();
     public void close();
-    public static enum MissingSeverity {
+    public enum MissingSeverity {
         IMPORTANT, NEUTRAL, MINOR;
         public void log(String message, Path path);
     }
@@ -75,21 +75,21 @@ public interface FileRelation {
 //// FileResourceType.java
 import java.nio.file.Path;
 public class FileResourceType<T extends AutoCloseable> {
-    public FileResourceType(AccessFactory<T> factory);
+    public FileResourceType(FileResourceType.AccessFactory<T> factory);
     public T create(Path path, int dataVersion);
     public interface AccessFactory<T> {
         T create(Path path, int dataVersion);
     }
 }
 //// FileResourceTypes.java
-import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 public class FileResourceTypes {
     public static final FileResourceType<LevelDat> LEVEL_DAT;
     public static final FileResourceType<PlayerData> PLAYER_DATA;
-    public static FileResourceType<SavedDataNbt> savedData(DSL.TypeReference type);
-    public static FileResourceType<SavedDataNbt> savedData(DSL.TypeReference type, CompressedNbt.MissingSeverity missingSeverity);
+    public static FileResourceType<SavedDataNbt> savedData(TypeReference type);
+    public static FileResourceType<SavedDataNbt> savedData(TypeReference type, CompressedNbt.MissingSeverity missingSeverity);
     public static FileResourceType<ChunkNbt> chunk(DataFixTypes type, RegionStorageInfo info);
 }
 //// LevelDat.java
@@ -115,14 +115,14 @@ public class PlayerData extends CompressedNbt {
     public <T> void write(Dynamic<T> data);
 }
 //// SavedDataNbt.java
-import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.serialization.Dynamic;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import net.minecraft.nbt.Tag;
 public class SavedDataNbt extends CompressedNbt {
-    public SavedDataNbt(DSL.TypeReference type, Path path, int targetVersion, CompressedNbt.MissingSeverity missingSeverity);
+    public SavedDataNbt(TypeReference type, Path path, int targetVersion, CompressedNbt.MissingSeverity missingSeverity);
     public Optional<Dynamic<Tag>> read() throws IOException;
     public <T> void write(Dynamic<T> data);
 }

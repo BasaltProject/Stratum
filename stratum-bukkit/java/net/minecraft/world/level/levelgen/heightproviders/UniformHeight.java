@@ -5,7 +5,6 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
 public class UniformHeight extends HeightProvider {
     public static final MapCodec<UniformHeight> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(i -> i.group(VerticalAnchor.CODEC.fieldOf("min_inclusive").forGetter(h -> h.minInclusive),
@@ -22,7 +21,7 @@ public class UniformHeight extends HeightProvider {
         return new UniformHeight(minInclusive, maxInclusive);
     }
 
-    public int sample(RandomSource random, WorldGenerationContext context) {
+    public int sample(RandomSource random, VerticalAnchor.Context context) {
         int min = minInclusive.resolveY(context);
         int max = maxInclusive.resolveY(context);
         return min > max ? min : Mth.randomBetweenInclusive(random, min, max);

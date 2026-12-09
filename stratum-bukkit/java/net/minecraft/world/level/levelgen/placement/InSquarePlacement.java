@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.InclusiveRange;
 public class InSquarePlacement implements PlacementModifier {
     private static final InSquarePlacement INSTANCE = new InSquarePlacement();
     public static final MapCodec<InSquarePlacement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.placement.InSquarePlacement.class, "CODEC");
@@ -15,5 +16,8 @@ public class InSquarePlacement implements PlacementModifier {
     }
     public MapCodec<InSquarePlacement> codec() {
         return CODEC;
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.InSquarePlacement#modifyXzDomain");
     }
 }

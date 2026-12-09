@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class ToggleTooltips extends LootItemConditionalFunction {
     private final Map<DataComponentType<?>, Boolean> values;
     public static final MapCodec<ToggleTooltips> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.ToggleTooltips.class, "MAP_CODEC");
@@ -31,5 +32,8 @@ public class ToggleTooltips extends LootItemConditionalFunction {
     }
     public MapCodec<ToggleTooltips> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

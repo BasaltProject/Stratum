@@ -154,7 +154,7 @@ public final class WeightedList<E> {
             return new WeightedList<>(result);
         }
     }
-    static class Flat<E> implements Selector<E> {
+    static class Flat<E> implements WeightedList.Selector<E> {
         private Flat(List<Weighted<E>> entries, int totalWeight) {
             
         }
@@ -162,7 +162,7 @@ public final class WeightedList<E> {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.random.WeightedList.Flat#get");
         }
     }
-    static class Compact<E> implements Selector<E> {
+    static class Compact<E> implements WeightedList.Selector<E> {
         private Compact(List<Weighted<E>> entries) {
             
         }

@@ -176,4 +176,17 @@ public class ImposterProtoChunk extends ProtoChunk {
 
 
     }
+    public ImposterProtoChunk(LevelChunk wrapped) {
+        super((net.minecraft.world.level.ChunkPos) null, (net.minecraft.world.level.chunk.UpgradeData) null, (net.minecraft.world.level.LevelHeightAccessor) null, (net.minecraft.world.level.chunk.PalettedContainerFactory) null, (net.minecraft.world.level.levelgen.blending.BlendingData) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.ImposterProtoChunk#<init>");
+    }
+    public Heightmap getHeightmap(Heightmap.Types type) {
+        return super.getHeightmap(type);
+    }
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        return super.getBiome(x, y, z);
+    }
+    public void fillBiomes(BiomeResolver biomeResolver) {
+        super.fillBiomes(biomeResolver);
+    }
 }

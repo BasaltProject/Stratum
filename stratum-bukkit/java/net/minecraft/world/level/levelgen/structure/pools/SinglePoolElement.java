@@ -27,6 +27,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 public class SinglePoolElement extends StructurePoolElement {
     private static <T> com.mojang.serialization.DataResult<T> encodeTemplate(Either<Identifier, StructureTemplate> tpl, com.mojang.serialization.DynamicOps<T> ops, T prefix) {
         return tpl.left().isEmpty() ? com.mojang.serialization.DataResult.error(() -> "Can not serialize a runtime pool element")
@@ -120,5 +121,9 @@ public class SinglePoolElement extends StructurePoolElement {
     }
     public Identifier getTemplateLocation() {
         return template.orThrow();
+    }
+    protected SinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> overrideLiquidSettings, Optional<CornerConstraint> cornerConstraint) {
+        super((net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement#<init>");
     }
 }

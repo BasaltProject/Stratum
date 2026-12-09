@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.monster;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -165,7 +166,7 @@ public class Shulker extends AbstractGolem implements Enemy {
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value) {
         return false;
     }
-    class ShulkerLookControl extends LookControl {
+    class ShulkerLookControl extends StandardLookControl {
         public ShulkerLookControl(Mob mob) {
             super(mob);
         }

@@ -75,4 +75,10 @@ public abstract class BlockAttachedEntity extends Entity {
     }
     public void refreshDimensions() {
     }
+    protected DamageSource lastDamageSource;
+    protected void kill(ServerLevel level, DamageSource source) {
+        }
+    public DamageSource getLastDamageSource() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.decoration.BlockAttachedEntity#getLastDamageSource");
+    }
 }

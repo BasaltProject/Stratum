@@ -7,4 +7,6 @@ public class TitleCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "title");
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

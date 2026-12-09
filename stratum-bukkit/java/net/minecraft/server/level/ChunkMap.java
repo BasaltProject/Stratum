@@ -380,5 +380,9 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
         public void updatePlayers(List<ServerPlayer> players) {
             return;
         }
+            public void sendChanges() {
+        }
+}
+    protected void sendEntityChanges() {
     }
 }

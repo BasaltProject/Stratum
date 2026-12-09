@@ -25,8 +25,8 @@ public class BlockPattern {
     public int getHeight();
     public int getWidth();
     public Predicate<BlockInWorld>[][][] getPattern();
-    public BlockPatternMatch matches(LevelReader level, BlockPos origin, Direction forwards, Direction up);
-    public BlockPatternMatch find(LevelReader level, BlockPos origin);
+    public BlockPattern. BlockPatternMatch matches(LevelReader level, BlockPos origin, Direction forwards, Direction up);
+    public BlockPattern. BlockPatternMatch find(LevelReader level, BlockPos origin);
     public static LoadingCache<BlockPos, BlockInWorld> createLevelCache(LevelReader level, boolean loadChunks);
     protected static BlockPos translateAndRotate(BlockPos origin, Direction forwardsDirection, Direction upDirection, int right, int down, int forwards);
     static class BlockCacheLoader extends CacheLoader<BlockPos, BlockInWorld> {

@@ -2,86 +2,103 @@
 package net.minecraft.world.level.levelgen;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
+import java.util.Locale;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.DimensionType;
 
-public interface VerticalAnchor {
-    Codec<VerticalAnchor> CODEC = Codec.xor(Absolute.CODEC, Codec.xor(AboveBottom.CODEC, Codec.xor(BelowTop.CODEC, RelativeToSeaLevel.CODEC)))
-        .xmap(VerticalAnchor::joined, VerticalAnchor::split);
-    VerticalAnchor BOTTOM = aboveBottom(0);
-    VerticalAnchor TOP = belowTop(0);
+public record VerticalAnchor(VerticalAnchor.Type type, int offset) {
+    public static final Codec<VerticalAnchor> CODEC = Codec.PASSTHROUGH.comapFlatMap(VerticalAnchor::read,
+        anchor -> anchor.write(com.mojang.serialization.JsonOps.INSTANCE));
 
-    static VerticalAnchor absolute(int value) {
-        return new Absolute(value);
+    public static VerticalAnchor absolute(int value) {
+        return new VerticalAnchor(Type.ABSOLUTE, value);
     }
 
-    static VerticalAnchor aboveBottom(int offset) {
-        return new AboveBottom(offset);
+    public static VerticalAnchor aboveBottom(int offset) {
+        return new VerticalAnchor(Type.ABOVE_BOTTOM, offset);
     }
 
-    static VerticalAnchor belowTop(int offset) {
-        return new BelowTop(offset);
+    public static VerticalAnchor belowTop(int offset) {
+        return new VerticalAnchor(Type.BELOW_TOP, offset);
     }
 
-    static VerticalAnchor bottom() {
-        return BOTTOM;
+    public static VerticalAnchor bottom() {
+        return aboveBottom(0);
     }
 
-    static VerticalAnchor top() {
-        return TOP;
+    public static VerticalAnchor top() {
+        return belowTop(0);
     }
 
-    static VerticalAnchor relativeToSeaLevel(int offset) {
-        return new RelativeToSeaLevel(offset);
+    public static VerticalAnchor relativeToSeaLevel(int offset) {
+        return new VerticalAnchor(Type.RELATIVE_TO_SEA_LEVEL, offset);
     }
 
-    static VerticalAnchor seaLevel() {
+    public static VerticalAnchor seaLevel() {
         return relativeToSeaLevel(0);
     }
 
-    int resolveY(WorldGenerationContext heightAccessor);
-
-    private static VerticalAnchor joined(com.mojang.datafixers.util.Either<Absolute, com.mojang.datafixers.util.Either<AboveBottom, com.mojang.datafixers.util.Either<BelowTop, RelativeToSeaLevel>>> either) {
-        return either.map(a -> a, rest -> rest.map(b -> b, tail -> tail.map(t -> t, r -> r)));
-    }
-
-    private static com.mojang.datafixers.util.Either<Absolute, com.mojang.datafixers.util.Either<AboveBottom, com.mojang.datafixers.util.Either<BelowTop, RelativeToSeaLevel>>> split(VerticalAnchor anchor) {
-        return switch (anchor) {
-            case Absolute a -> com.mojang.datafixers.util.Either.left(a);
-            case AboveBottom b -> com.mojang.datafixers.util.Either.right(com.mojang.datafixers.util.Either.left(b));
-            case BelowTop t -> com.mojang.datafixers.util.Either.right(com.mojang.datafixers.util.Either.right(com.mojang.datafixers.util.Either.left(t)));
-            case RelativeToSeaLevel r -> com.mojang.datafixers.util.Either.right(com.mojang.datafixers.util.Either.right(com.mojang.datafixers.util.Either.right(r)));
-            default -> throw new IllegalArgumentException("Unknown anchor " + anchor);
+    public int resolveY(VerticalAnchor.Context context) {
+        return switch (type) {
+            case ABSOLUTE -> offset;
+            case ABOVE_BOTTOM -> context.minY() + offset;
+            case BELOW_TOP -> context.maxY() - offset;
+            case RELATIVE_TO_SEA_LEVEL -> context.seaLevel() + offset;
         };
     }
 
-    public static record Absolute(int y) implements VerticalAnchor {
-        public static final Codec<Absolute> CODEC = Codec.intRange(net.minecraft.world.level.dimension.DimensionType.MIN_Y, net.minecraft.world.level.dimension.DimensionType.MAX_Y).fieldOf("absolute").xmap(Absolute::new, Absolute::y).codec();
+    @Override
+    public String toString() {
+        return type.getSerializedName() + " " + offset;
+    }
 
-        public int resolveY(WorldGenerationContext heightAccessor) {
-            return y;
+    private static DataResult<VerticalAnchor> read(Dynamic<?> input) {
+        for (Type type : Type.values()) {
+            var value = input.get(type.getSerializedName()).result();
+            if (value.isPresent()) {
+                return value.get().asNumber().flatMap(number -> {
+                    int offset = number.intValue();
+                    return offset < DimensionType.MIN_Y || offset > DimensionType.MAX_Y
+                        ? DataResult.error(() -> "Anchor out of range: " + offset)
+                        : DataResult.success(new VerticalAnchor(type, offset));
+                });
+            }
         }
-}
+        return DataResult.error(() -> "Unknown vertical anchor");
+    }
 
-    public static record AboveBottom(int offset) implements VerticalAnchor {
-        public static final Codec<AboveBottom> CODEC = Codec.intRange(net.minecraft.world.level.dimension.DimensionType.MIN_Y, net.minecraft.world.level.dimension.DimensionType.MAX_Y).fieldOf("above_bottom").xmap(AboveBottom::new, AboveBottom::offset).codec();
+    private <T> Dynamic<T> write(com.mojang.serialization.DynamicOps<T> ops) {
+        return new Dynamic<>(ops, ops.createMap(java.util.Map.of(ops.createString(type.getSerializedName()), ops.createInt(offset))));
+    }
 
-        public int resolveY(WorldGenerationContext heightAccessor) {
-            return heightAccessor.getMinGenY() + offset;
+    public record Context(int minY, int height, int seaLevel) {
+        public static VerticalAnchor.Context from(LevelAccessor level) {
+            return new Context(level.getMinY(), level.getHeight(), level.getSeaLevel());
         }
-}
 
-    public static record BelowTop(int offset) implements VerticalAnchor {
-        public static final Codec<BelowTop> CODEC = Codec.intRange(net.minecraft.world.level.dimension.DimensionType.MIN_Y, net.minecraft.world.level.dimension.DimensionType.MAX_Y).fieldOf("below_top").xmap(BelowTop::new, BelowTop::offset).codec();
-
-        public int resolveY(WorldGenerationContext heightAccessor) {
-            return heightAccessor.getMinGenY() + heightAccessor.getGenDepth() - 1 - offset;
+        public static VerticalAnchor.Context from(ChunkGenerator generator, LevelHeightAccessor heightAccessor) {
+            return new Context(Math.max(heightAccessor.getMinY(), generator.getMinY()),
+                Math.min(heightAccessor.getHeight(), generator.getGenDepth()), generator.getSeaLevel());
         }
-}
 
-    public static record RelativeToSeaLevel(int offset) implements VerticalAnchor {
-        public static final Codec<RelativeToSeaLevel> CODEC = Codec.intRange(net.minecraft.world.level.dimension.DimensionType.MIN_Y, net.minecraft.world.level.dimension.DimensionType.MAX_Y).fieldOf("relative_to_sea_level").xmap(RelativeToSeaLevel::new, RelativeToSeaLevel::offset).codec();
-
-        public int resolveY(WorldGenerationContext heightAccessor) {
-            return heightAccessor.seaLevel() + offset;
+        public int maxY() {
+            return minY + height - 1;
         }
-}
+    }
+
+    public enum Type implements StringRepresentable {
+        ABSOLUTE, ABOVE_BOTTOM, BELOW_TOP, RELATIVE_TO_SEA_LEVEL;
+
+        public static final Codec<VerticalAnchor.Type> CODEC = StringRepresentable.fromEnum(Type::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
 }

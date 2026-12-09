@@ -68,4 +68,5 @@ public class CommonComponents {
     public static Component joinLines(Collection<? extends Component> lines) {
         return ComponentUtils.formatList(lines, NEW_LINE, Function.identity());
     }
+    public static final Component XBOX_SETTINGS = null;
 }

@@ -18,6 +18,7 @@ import net.minecraft.world.level.storage.loot.LootContextUser;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+import net.minecraft.world.level.storage.loot.Validatable;
 public class SetAttributesFunction extends LootItemConditionalFunction {
     private final List<Modifier> modifiers;
     private final boolean replace;
@@ -98,10 +99,13 @@ public class SetAttributesFunction extends LootItemConditionalFunction {
             return new SetAttributesFunction(getCondition(), collected, swap);
         }
     }
-    static record Modifier(Identifier id, Holder<Attribute> attribute, AttributeModifier.Operation operation, Holder<ContextFloatProvider> amount, List<EquipmentSlotGroup> slots) implements LootContextUser {
+    static record Modifier(Identifier id, Holder<Attribute> attribute, AttributeModifier.Operation operation, Holder<ContextFloatProvider> amount, List<EquipmentSlotGroup> slots) implements LootContextUser, Validatable {
         public static final Codec<Modifier> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.SetAttributesFunction.Modifier.class, "CODEC");
         public void validate(ValidationContext context) {
             LootContextUser.super.validate(context);
         }
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
@@ -22,7 +23,15 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-public class ResourceSelectorArgument<T> implements ArgumentType<Collection<Holder.Reference<T>>> {
+public class ResourceSelectorArgument<T> implements SerializableArgument.ContextFree<Collection<Holder.Reference<T>>> {
+    public static final SerializableArgument.Type<ResourceSelectorArgument<?>> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     public static final Dynamic2CommandExceptionType ERROR_NO_MATCHES = new Dynamic2CommandExceptionType((pattern, registry) -> Component.translatableEscape("argument.resource_selector.not_found", pattern, registry));
     private final HolderLookup<T> registryLookup;
     private final ResourceKey<? extends Registry<T>> registryKey;
@@ -77,13 +86,13 @@ public class ResourceSelectorArgument<T> implements ArgumentType<Collection<Hold
     public static <T> Collection<Holder.Reference<T>> parse(StringReader reader, HolderLookup<T> registry) {
         return select(reader, registry);
     }
-    public static <T> ResourceSelectorArgument<T> resourceSelector(CommandBuildContext context, ResourceKey<? extends Registry<T>> registry) {
-        return new ResourceSelectorArgument<>(context, registry);
+    public static <T> ArgumentType<Collection<Holder.Reference<T>>> resourceSelector(CommandBuildContext context, ResourceKey<? extends Registry<T>> registry) {
+        return new ResourceSelectorArgument<>(context, registry).toBrigadier();
     }
     public static <T> Collection<Holder.Reference<T>> getSelectedResources(CommandContext<CommandSourceStack> context, String name) {
         return context.getArgument(name, Collection.class);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.listSuggestions(context, builder, registryKey, SharedSuggestionProvider.ElementSuggestionType.ELEMENTS);
     }
     public Collection<String> getExamples() {

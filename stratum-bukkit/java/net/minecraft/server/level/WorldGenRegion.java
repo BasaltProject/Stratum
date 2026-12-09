@@ -205,4 +205,10 @@ public class WorldGenRegion implements WorldGenLevel {
     public EnvironmentAttributeReader environmentAttributes() {
         return level.environmentAttributes();
     }
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.level.WorldGenRegion#getUncachedBiome");
+    }
+    public boolean anyHeightMatches(Heightmap.Types type, int minX, int minZ, int maxX, int maxZ, int requiredMinY, int requiredMaxY) {
+        return false;
+    }
 }

@@ -44,8 +44,8 @@ public class Armadillo extends Animal {
     public boolean isScared();
     public boolean shouldHideInShell();
     public boolean shouldSwitchToScaredState();
-    public ArmadilloState getState();
-    public void switchToState(ArmadilloState state);
+    public Armadillo.ArmadilloState getState();
+    public void switchToState(Armadillo.ArmadilloState state);
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
     protected Brain<Armadillo> makeBrain(Brain.Packed packedBrain);
     public Brain<Armadillo> getBrain();
@@ -74,9 +74,9 @@ public class Armadillo extends Animal {
     protected void playStepSound(BlockPos pos, BlockState blockState);
     public int getMaxHeadYRot();
     protected BodyRotationControl createBodyControl();
-    public static enum ArmadilloState implements StringRepresentable {
+    public enum ArmadilloState implements StringRepresentable {
         IDLE, ROLLING, SCARED, UNROLLING;
-        public static final StreamCodec<ByteBuf, ArmadilloState> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, Armadillo.ArmadilloState> STREAM_CODEC;
         public String getSerializedName();
         public abstract boolean shouldHideInShell(long ticksInState);
         public boolean isThreatened();

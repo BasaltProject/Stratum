@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
 public class InfestedBlock extends Block {
     private Block hostBlock;
     private static boolean hasInfested(Block host) {
@@ -29,5 +30,8 @@ public class InfestedBlock extends Block {
     }
     public BlockState hostStateByInfested(BlockState infestedState) {
         return getHostBlock().withPropertiesOf(infestedState);
+    }
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker) {
+        super.spawnAfterBreak(state, level, pos, tool, dropExperience, breaker);
     }
 }

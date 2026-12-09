@@ -23,7 +23,7 @@ public class Constants {
     public static final float PI;
     public static final float RAD_TO_DEG;
     public static final float DEG_TO_RAD;
-    public static final float EPSILON = 1e-06F;
+    public static final float EPSILON = 1.0E-6F;
 }
 //// Divisor.java
 import it.unimi.dsi.fastutil.ints.IntIterator;

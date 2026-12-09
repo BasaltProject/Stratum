@@ -14,7 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.level.Level;
-public record Consumable(float consumeSeconds, ItemUseAnimation animation, Holder<SoundEvent> sound, boolean hasConsumeParticles, List<ConsumeEffect> onConsumeEffects) {
+import java.util.Optional;
+public record Consumable(float consumeSeconds, ItemUseAnimation animation, Optional<Holder<SoundEvent>> sound, boolean hasConsumeParticles, List<ConsumeEffect> onConsumeEffects) {
     public static final float DEFAULT_CONSUME_SECONDS = 1.6F;
     public static final Codec<Consumable> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.component.Consumable.class, "CODEC");
     public static final StreamCodec<RegistryFriendlyByteBuf, Consumable> STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.world.item.component.Consumable.class, "STREAM_CODEC");
@@ -35,8 +36,8 @@ public record Consumable(float consumeSeconds, ItemUseAnimation animation, Holde
         return (int) (consumeSeconds * 20.0F);
     }
     public void emitParticlesAndSounds(RandomSource random, LivingEntity user, ItemStack itemStack, int particleCount) {
-        if (sound != null && user.level() != null) {
-            user.level().playSound(null, user.getX(), user.getY(), user.getZ(), sound.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
+        if (sound.isPresent() && user.level() != null) {
+            user.level().playSound(null, user.getX(), user.getY(), user.getZ(), sound.get().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
     public boolean shouldEmitParticlesAndSounds(int useItemRemainingTicks) {
@@ -79,7 +80,11 @@ public record Consumable(float consumeSeconds, ItemUseAnimation animation, Holde
             return this;
         }
         public Consumable build() {
-            return new Consumable(consumeSeconds, animation, sound, hasConsumeParticles, List.copyOf(effects));
+            return new Consumable(consumeSeconds, animation, Optional.ofNullable(sound), hasConsumeParticles, List.copyOf(effects));
+        }
+        public Builder noSound() {
+            this.sound = null;
+            return this;
         }
     }
     public interface OverrideConsumeSound {

@@ -68,17 +68,10 @@ public class Turtle extends Animal {
     public boolean canBeLeashed();
     public void thunderHit(ServerLevel level, LightningBolt lightningBolt);
     public EntityDimensions getDefaultDimensions(Pose pose);
-    static class TurtlePanicGoal extends PanicGoal {
-        public TurtlePanicGoal(Turtle turtle, double speedModifier);
+    static class TurtleBreedGoal extends BreedGoal {
+        public TurtleBreedGoal(Turtle turtle, double speedModifier);
         public boolean canUse();
-    }
-    static class TurtleTravelGoal extends Goal {
-        public TurtleTravelGoal(Turtle turtle, double speedModifier);
-        public boolean canUse();
-        public void start();
-        public void tick();
-        public boolean canContinueToUse();
-        public void stop();
+        protected void breed();
     }
     static class TurtleGoHomeGoal extends Goal {
         public TurtleGoHomeGoal(Turtle turtle, double speedModifier);
@@ -88,10 +81,12 @@ public class Turtle extends Animal {
         public boolean canContinueToUse();
         public void tick();
     }
-    static class TurtleBreedGoal extends BreedGoal {
-        public TurtleBreedGoal(Turtle turtle, double speedModifier);
+    static class TurtleGoToWaterGoal extends MoveToBlockGoal {
+        private TurtleGoToWaterGoal(Turtle turtle, double speedModifier);
+        public boolean canContinueToUse();
         public boolean canUse();
-        protected void breed();
+        public boolean shouldRecalculatePath();
+        protected boolean isValidTarget(LevelReader level, BlockPos pos);
     }
     static class TurtleLayEggGoal extends MoveToBlockGoal {
         public TurtleLayEggGoal(Turtle turtle, double speedModifier);
@@ -100,23 +95,28 @@ public class Turtle extends Animal {
         public void tick();
         protected boolean isValidTarget(LevelReader level, BlockPos pos);
     }
-    static class TurtleRandomStrollGoal extends RandomStrollGoal {
-        private TurtleRandomStrollGoal(Turtle turtle, double speedModifier, int interval);
-        public boolean canUse();
-    }
-    static class TurtleGoToWaterGoal extends MoveToBlockGoal {
-        private TurtleGoToWaterGoal(Turtle turtle, double speedModifier);
-        public boolean canContinueToUse();
-        public boolean canUse();
-        public boolean shouldRecalculatePath();
-        protected boolean isValidTarget(LevelReader level, BlockPos pos);
-    }
     static class TurtleMoveControl<T extends Turtle> extends MoveControl<T> {
         public TurtleMoveControl(T turtle);
         public void tick();
     }
+    static class TurtlePanicGoal extends PanicGoal {
+        public TurtlePanicGoal(Turtle turtle, double speedModifier);
+        public boolean canUse();
+    }
     static class TurtlePathNavigation extends AmphibiousPathNavigation {
         public TurtlePathNavigation(Turtle mob, Level level);
         public boolean isStableDestination(BlockPos pos);
+    }
+    static class TurtleRandomStrollGoal extends RandomStrollGoal {
+        private TurtleRandomStrollGoal(Turtle turtle, double speedModifier, int interval);
+        public boolean canUse();
+    }
+    static class TurtleTravelGoal extends Goal {
+        public TurtleTravelGoal(Turtle turtle, double speedModifier);
+        public boolean canUse();
+        public void start();
+        public void tick();
+        public boolean canContinueToUse();
+        public void stop();
     }
 }

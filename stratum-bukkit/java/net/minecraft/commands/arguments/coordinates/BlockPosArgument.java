@@ -1,5 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments.coordinates;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -16,14 +18,25 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
-public class BlockPosArgument implements ArgumentType<Coordinates> {
+public class BlockPosArgument implements SerializableArgument.ContextFree<Coordinates> {
+    public static final SerializableArgument.Type<BlockPosArgument> TYPE = SerializableArgument.singletonType(new BlockPosArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private BlockPosArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("0 0 0", "~ ~ ~", "^ ^ ^", "^1 ^ ^-5", "~0.5 ~1 ~-5");
     public static final SimpleCommandExceptionType ERROR_NOT_LOADED = new SimpleCommandExceptionType(Component.translatable("argument.pos.unloaded"));
     public static final SimpleCommandExceptionType ERROR_OUT_OF_WORLD = new SimpleCommandExceptionType(Component.translatable("argument.pos.outofworld"));
     public static final SimpleCommandExceptionType ERROR_OUT_OF_BOUNDS = new SimpleCommandExceptionType(Component.translatable("argument.pos.outofbounds"));
 
-    public static BlockPosArgument blockPos() {
-        return new BlockPosArgument();
+    public static ArgumentType<Coordinates> blockPos() {
+        return new BlockPosArgument().toBrigadier();
     }
 
     public static BlockPos getLoadedBlockPos(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
@@ -57,7 +70,7 @@ public class BlockPosArgument implements ArgumentType<Coordinates> {
         return reader.canRead() && reader.peek() == '^' ? LocalCoordinates.parse(reader) : WorldCoordinates.parseInt(reader);
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return builder.buildFuture();
     }
 

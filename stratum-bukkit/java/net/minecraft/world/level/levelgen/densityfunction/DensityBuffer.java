@@ -50,4 +50,16 @@ public class DensityBuffer {
     public int size() {
         return size;
     }
+    private DensityBuffer(float[] values, int size) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityBuffer#<init>");
+    }
+    public DensityBuffer slice(int size) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityBuffer#slice");
+    }
+    public void copyFrom(DensityBuffer other, int fromIndex, int toIndex, int length) {
+    }
+    public float[] asArrayUnsafe() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityBuffer#asArrayUnsafe");
+    }
 }

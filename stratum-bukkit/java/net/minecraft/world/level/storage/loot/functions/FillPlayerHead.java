@@ -22,7 +22,7 @@ public class FillPlayerHead extends LootItemConditionalFunction {
     public MapCodec<FillPlayerHead> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(entityTarget.contextParam());
     }
     public ItemStack run(ItemStack itemStack, LootContext context) {

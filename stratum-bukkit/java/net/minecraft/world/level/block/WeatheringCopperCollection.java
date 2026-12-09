@@ -9,7 +9,7 @@ import net.minecraft.data.BlockFamily;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.apache.commons.lang3.function.TriFunction;
-public record WeatheringCopperCollection<T>(ByState<T> weathering, ByState<T> waxed) {
+public record WeatheringCopperCollection<T>(ByState<T> weathering, ByState<T> waxed) implements Group<T> {
     public static final ByState<WeatheringCopper.WeatherState> STATES = new ByState<>(
         WeatheringCopper.WeatherState.UNAFFECTED, WeatheringCopper.WeatherState.EXPOSED,
         WeatheringCopper.WeatherState.WEATHERED, WeatheringCopper.WeatherState.OXIDIZED);

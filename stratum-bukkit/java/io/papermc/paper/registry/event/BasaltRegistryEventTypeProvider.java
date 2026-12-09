@@ -4,6 +4,7 @@ import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.lifecycle.event.handler.LifecycleEventHandler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEventType;
 import io.papermc.paper.registry.RegistryBuilder;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.registry.event.type.RegistryEntryAddConfiguration;
@@ -78,10 +79,11 @@ public final class BasaltRegistryEventTypeProvider implements RegistryEventTypeP
     }
 
     /** The builder type of a registry, read off the generic type of the provider field it is published in. */
-    private static Class<?> builderOf(RegistryEventProvider<?, ?> provider) {
+    private static Class<?> builderOf(RegistryKey<?> registry) {
         try {
             for (java.lang.reflect.Field field : RegistryEvents.class.getFields()) {
-                if (field.get(null) == provider && field.getGenericType() instanceof ParameterizedType generic
+                if (field.get(null) instanceof RegistryEventProvider<?, ?> provider && provider.registryKey().equals(registry)
+                    && field.getGenericType() instanceof ParameterizedType generic
                     && generic.getActualTypeArguments()[1] instanceof Class<?> builder) {
                     return builder;
                 }
@@ -93,10 +95,10 @@ public final class BasaltRegistryEventTypeProvider implements RegistryEventTypeP
     }
 
     @Override
-    public <T, B extends RegistryBuilder<T>> RegistryEntryAddEventType<T, B> registryEntryAdd(
-            RegistryEventProvider<T, B> provider) {
-        String name = "registry/entry_add/" + provider.registryKey().key();
-        Class<?> builder = builderOf(provider);
+    public <T extends RegistryElement.Modifiable<T, E, B>, E, B extends RegistryBuilder<T>>
+            RegistryEntryAddEventType<T, B> registryEntryAdd(RegistryKey<T> registry) {
+        String name = "registry/entry_add/" + registry.key();
+        Class<?> builder = builderOf(registry);
         return new RegistryEntryAddEventType<>() {
             @Override
             public String name() {
@@ -106,16 +108,17 @@ public final class BasaltRegistryEventTypeProvider implements RegistryEventTypeP
             @Override
             public RegistryEntryAddConfiguration<T> newHandler(
                     LifecycleEventHandler<? super RegistryEntryAddEvent<T, B>> handler) {
-                return new Recorded<>(name, false, provider.registryKey(), builder, handler);
+                return new Recorded<>(name, false, registry, builder, handler);
             }
         };
     }
 
     @Override
-    public <T, B extends RegistryBuilder<T>> LifecycleEventType.Prioritizable<BootstrapContext,
-            RegistryComposeEvent<T, B>> registryCompose(RegistryEventProvider<T, B> provider) {
-        String name = "registry/compose/" + provider.registryKey().key();
-        Class<?> builder = builderOf(provider);
+    public <T extends RegistryElement.Modifiable<T, E, B>, E, B extends RegistryBuilder<T>>
+            LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<T, B>> registryCompose(
+                RegistryKey<T> registry) {
+        String name = "registry/compose/" + registry.key();
+        Class<?> builder = builderOf(registry);
         return new LifecycleEventType.Prioritizable<>() {
             @Override
             public String name() {
@@ -125,7 +128,7 @@ public final class BasaltRegistryEventTypeProvider implements RegistryEventTypeP
             @Override
             public RegistryEntryAddConfiguration<T> newHandler(
                     LifecycleEventHandler<? super RegistryComposeEvent<T, B>> handler) {
-                return new Recorded<>(name, true, provider.registryKey(), builder, handler);
+                return new Recorded<>(name, true, registry, builder, handler);
             }
         };
     }

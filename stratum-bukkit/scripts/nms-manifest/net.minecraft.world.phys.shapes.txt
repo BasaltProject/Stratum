@@ -112,9 +112,9 @@ public abstract class DiscreteVoxelShape {
     public int getXSize();
     public int getYSize();
     public int getZSize();
-    public void forAllEdges(IntLineConsumer consumer, boolean mergeNeighbors);
-    public void forAllBoxes(IntLineConsumer consumer, boolean mergeNeighbors);
-    public void forAllFaces(IntFaceConsumer consumer);
+    public void forAllEdges(DiscreteVoxelShape.IntLineConsumer consumer, boolean mergeNeighbors);
+    public void forAllBoxes(DiscreteVoxelShape.IntLineConsumer consumer, boolean mergeNeighbors);
+    public void forAllFaces(DiscreteVoxelShape.IntFaceConsumer consumer);
     public interface IntFaceConsumer {
         void consume(Direction direction, int x, int y, int z);
     }
@@ -160,9 +160,9 @@ public class IdenticalMerger implements IndexMerger {
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 public interface IndexMerger {
     DoubleList getList();
-    boolean forMergedIndexes(IndexConsumer consumer);
+    boolean forMergedIndexes(IndexMerger.IndexConsumer consumer);
     int size();
-    public interface IndexConsumer {
+    interface IndexConsumer {
         boolean merge(int firstIndex, int secondIndex, int resultIndex);
     }
 }
@@ -225,8 +225,8 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 public final class Shapes {
-    public static final double EPSILON = 1e-07;
-    public static final double BIG_EPSILON = 1e-06;
+    public static final double EPSILON = 1.0E-7;
+    public static final double BIG_EPSILON = 1.0E-6;
     public static final VoxelShape INFINITY;
     public static VoxelShape empty();
     public static VoxelShape block();

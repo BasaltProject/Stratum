@@ -53,5 +53,11 @@ public interface PositionPath {
         public StreamCodec<ByteBuf, ? extends PositionPath> streamCodec() {
             return this == LINEAR ? Linear.STREAM_CODEC : Stepped.STREAM_CODEC;
         }
+            public int getId() {
+            return ordinal();
+        }
+}
+    static PositionPath stepped(List<PositionStep> steps, boolean startImmediately) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.PositionPath#stepped");
     }
 }

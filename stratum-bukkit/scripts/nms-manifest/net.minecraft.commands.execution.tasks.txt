@@ -14,10 +14,6 @@ public class BuildContexts<T extends ExecutionCommandSource<T>> {
     protected void execute(T originalSource, List<T> initialSources, ExecutionContext<T> context, Frame frame, ChainModifiers initialModifiers);
     protected void traceCommandStart(ExecutionContext<T> context, Frame frame);
     public String toString();
-    public static class Unbound<T extends ExecutionCommandSource<T>> extends BuildContexts<T> implements UnboundEntryAction<T> {
-        public Unbound(String commandInput, ContextChain<T> command);
-        public void execute(T sender, ExecutionContext<T> context, Frame frame);
-    }
     public static class Continuation<T extends ExecutionCommandSource<T>> extends BuildContexts<T> implements EntryAction<T> {
         public Continuation(String commandInput, ContextChain<T> command, ChainModifiers modifiers, T originalSource, List<T> sources);
         public void execute(ExecutionContext<T> context, Frame frame);
@@ -25,6 +21,10 @@ public class BuildContexts<T extends ExecutionCommandSource<T>> {
     public static class TopLevel<T extends ExecutionCommandSource<T>> extends BuildContexts<T> implements EntryAction<T> {
         public TopLevel(String commandInput, ContextChain<T> command, T source);
         public void execute(ExecutionContext<T> context, Frame frame);
+    }
+    public static class Unbound<T extends ExecutionCommandSource<T>> extends BuildContexts<T> implements UnboundEntryAction<T> {
+        public Unbound(String commandInput, ContextChain<T> command);
+        public void execute(T sender, ExecutionContext<T> context, Frame frame);
     }
 }
 //// CallFunction.java
@@ -45,9 +45,9 @@ import net.minecraft.commands.execution.EntryAction;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.Frame;
 public class ContinuationTask<T, P> implements EntryAction<T> {
-    private ContinuationTask(TaskProvider<T, P> taskFactory, List<P> arguments, Frame frame);
+    private ContinuationTask(ContinuationTask.TaskProvider<T, P> taskFactory, List<P> arguments, Frame frame);
     public void execute(ExecutionContext<T> context, Frame frame);
-    public static <T, P> void schedule(ExecutionContext<T> context, Frame frame, List<P> arguments, TaskProvider<T, P> taskFactory);
+    public static <T, P> void schedule(ExecutionContext<T> context, Frame frame, List<P> arguments, ContinuationTask.TaskProvider<T, P> taskFactory);
     public interface TaskProvider<T, P> {
         CommandQueueEntry<T> create(Frame frame, P argument);
     }

@@ -14,7 +14,7 @@ public abstract class BrewingProvider {
     protected abstract void addContainers();
     protected abstract void addContainerTransformations();
     protected abstract void buildMixes();
-    static record ContainerTransformation(Item container, Item reagent, Item output) {
+    record ContainerTransformation(Item container, Item reagent, Item output) {
     }
 }
 //// BrewingRecipeBuilder.java
@@ -45,8 +45,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 public class CustomCraftingRecipeBuilder {
-    public CustomCraftingRecipeBuilder(RecipeCategory category, Factory factory);
-    public static CustomCraftingRecipeBuilder customCrafting(RecipeCategory category, Factory factory);
+    public CustomCraftingRecipeBuilder(RecipeCategory category, CustomCraftingRecipeBuilder.Factory factory);
+    public static CustomCraftingRecipeBuilder customCrafting(RecipeCategory category, CustomCraftingRecipeBuilder.Factory factory);
     public CustomCraftingRecipeBuilder unlockedBy(String name, Criterion<?> criterion);
     public CustomCraftingRecipeBuilder group(String group);
     public void save(RecipeOutput output, String name);
@@ -96,6 +96,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.triggers.BredAnimalsTrigger;
 import net.minecraft.advancements.triggers.Criterion;
 import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.core.Holder;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
@@ -122,7 +123,7 @@ public abstract class RecipeProvider {
     protected void oreSmelting(List<ItemLike> smeltables, RecipeCategory craftingCategory, CookingBookCategory cookingCategory, ItemLike result, float experience, int cookingTime, String group);
     protected void oreBlasting(List<ItemLike> smeltables, RecipeCategory craftingCategory, CookingBookCategory cookingCategory, ItemLike result, float experience, int cookingTime, String group);
     protected void netheriteSmithing(Item base, RecipeCategory category, Item result);
-    protected void trimSmithing(Item trimTemplate, ResourceKey<TrimPattern> patternId, ResourceKey<Recipe<?>> id);
+    protected void trimSmithing(ResourceKey<Item> trimTemplateId, ResourceKey<TrimPattern> patternId, ResourceKey<Recipe<?>> recipeId);
     protected void twoByTwoPacker(RecipeCategory category, ItemLike result, ItemLike ingredient);
     protected void threeByThreePacker(RecipeCategory category, ItemLike result, ItemLike ingredient, String unlockedBy);
     protected void threeByThreePacker(RecipeCategory category, ItemLike result, ItemLike ingredient);
@@ -179,6 +180,7 @@ public abstract class RecipeProvider {
     protected void generateRecipes(BlockFamily family, FeatureFlagSet flagSet);
     protected Criterion<BredAnimalsTrigger.TriggerInstance> bredAnimal();
     protected Criterion<InventoryChangeTrigger.TriggerInstance> has(ItemLike item);
+    protected static Criterion<InventoryChangeTrigger.TriggerInstance> has(Holder<Item> item);
     protected Criterion<InventoryChangeTrigger.TriggerInstance> has(TagKey<Item> tag);
     protected static String getHasName(ItemLike baseBlock);
     protected static String getItemName(ItemLike itemLike);

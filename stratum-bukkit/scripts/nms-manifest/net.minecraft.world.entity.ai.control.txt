@@ -23,39 +23,23 @@ public class JumpControl implements Control {
     public void tick();
 }
 //// LookControl.java
-import java.util.Optional;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-public class LookControl implements Control {
-    protected final Mob mob;
-    protected float yMaxRotSpeed;
-    protected float xMaxRotAngle;
-    protected int lookAtCooldown;
-    protected double wantedX;
-    protected double wantedY;
-    protected double wantedZ;
-    public LookControl(Mob mob);
-    public void setLookAt(Vec3 vec);
-    public void setLookAt(Entity target);
-    public void setLookAt(Entity target, float yMaxRotSpeed, float xMaxRotAngle);
-    public void setLookAt(double x, double y, double z);
-    public void setLookAt(double x, double y, double z, float yMaxRotSpeed, float xMaxRotAngle);
-    public void tick();
-    protected void clampHeadRotationToBody();
-    protected boolean resetXRotOnTick();
-    public boolean isLookingAtTarget();
-    public double getWantedX();
-    public double getWantedY();
-    public double getWantedZ();
-    protected Optional<Float> getXRotD();
-    protected Optional<Float> getYRotD();
+public interface LookControl extends Control {
+    default void setLookAt(Vec3 vec);
+    default void setLookAt(Entity target);
+    default void setLookAt(Entity target, float yMaxRotSpeed, float xMaxRotAngle);
+    void setLookAt(double x, double y, double z);
+    void setLookAt(double x, double y, double z, float yMaxRotSpeed, float xMaxRotAngle);
+    void tick();
+    boolean isLookingAtTarget();
+    Vec3 getWantedPosition();
 }
 //// MoveControl.java
 import net.minecraft.world.entity.Mob;
 public class MoveControl<T extends Mob> implements Control {
-    public static final float MIN_SPEED = 0.0005F;
-    public static final float MIN_SPEED_SQR = 2.5000003e-07F;
+    public static final float MIN_SPEED = 5.0E-4F;
+    public static final float MIN_SPEED_SQR = 2.5000003E-7F;
     protected static final int MAX_TURN = 90;
     protected final T mob;
     protected double wantedX;
@@ -64,7 +48,7 @@ public class MoveControl<T extends Mob> implements Control {
     protected double speedModifier;
     protected float strafeForwards;
     protected float strafeRight;
-    protected Operation operation;
+    protected MoveControl.Operation operation;
     public MoveControl(T mob);
     public boolean hasWanted();
     public double getSpeedModifier();
@@ -76,13 +60,13 @@ public class MoveControl<T extends Mob> implements Control {
     public double getWantedY();
     public double getWantedZ();
     public void setWait();
-    protected static enum Operation {
+    protected enum Operation {
         WAIT, MOVE_TO, STRAFE, JUMPING;
     }
 }
 //// SmoothSwimmingLookControl.java
 import net.minecraft.world.entity.Mob;
-public class SmoothSwimmingLookControl extends LookControl {
+public class SmoothSwimmingLookControl extends StandardLookControl {
     public SmoothSwimmingLookControl(Mob mob, int maxYRotFromCenter);
     public void tick();
 }
@@ -91,4 +75,27 @@ import net.minecraft.world.entity.Mob;
 public class SmoothSwimmingMoveControl<T extends Mob> extends MoveControl<T> {
     public SmoothSwimmingMoveControl(T mob, int maxTurnX, int maxTurnY, float inWaterSpeedModifier, float outsideWaterSpeedModifier, boolean applyGravity);
     public void tick();
+}
+//// StandardLookControl.java
+import java.util.Optional;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+public class StandardLookControl implements LookControl {
+    protected final Mob mob;
+    protected float yMaxRotSpeed;
+    protected float xMaxRotAngle;
+    protected int lookAtCooldown;
+    protected double wantedX;
+    protected double wantedY;
+    protected double wantedZ;
+    public StandardLookControl(Mob mob);
+    public void setLookAt(double x, double y, double z);
+    public void setLookAt(double x, double y, double z, float yMaxRotSpeed, float xMaxRotAngle);
+    public void tick();
+    protected void clampHeadRotationToBody();
+    protected boolean resetXRotOnTick();
+    public boolean isLookingAtTarget();
+    public Vec3 getWantedPosition();
+    protected Optional<Float> getXRotD();
+    protected Optional<Float> getYRotD();
 }

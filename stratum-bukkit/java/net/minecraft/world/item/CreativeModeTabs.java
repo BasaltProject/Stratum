@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.core.WritableRegistry;
 
 public class CreativeModeTabs {
     private static final List<CreativeModeTab> kTabs = new ArrayList<>();
@@ -125,5 +126,7 @@ public class CreativeModeTabs {
         }
         kSearch.buildContents(kParameters);
         return true;
+    }
+    public static void bootstrap(WritableRegistry<CreativeModeTab> registry) {
     }
 }

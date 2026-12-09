@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 public interface ClientAsset {
     Identifier id();
 
-    public static record ResourceTexture(Identifier id, Identifier texturePath) implements Texture {
+    public static record ResourceTexture(Identifier id, Identifier texturePath) implements ClientAsset.Texture {
         public static final Codec<ResourceTexture> CODEC = Identifier.CODEC.xmap(ResourceTexture::new, ResourceTexture::id);
         public static final MapCodec<ResourceTexture> DEFAULT_FIELD_CODEC = CODEC.fieldOf("texture");
         public static final StreamCodec<ByteBuf, ResourceTexture> STREAM_CODEC = net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8
@@ -21,7 +21,7 @@ public interface ClientAsset {
         }
     }
 
-    public static record DownloadedTexture(Identifier texturePath, String url) implements Texture {
+    public static record DownloadedTexture(Identifier texturePath, String url) implements ClientAsset.Texture {
         @Override
         public Identifier id() {
             return texturePath;

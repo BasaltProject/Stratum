@@ -67,16 +67,16 @@ public class ServerClockManager extends SavedData implements ClockManager {
     public void init(MinecraftServer server);
     public PackedClockStates packState();
     public void tick();
-    public ServerClockInstance getInstance(Holder<WorldClock> definition);
+    public ServerClockManager.ServerClockInstance getInstance(Holder<WorldClock> definition);
     public void setTotalTicks(Holder<WorldClock> clock, long totalTicks);
-    public MoveResult moveToTimeMarker(Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> timeMarkerId);
+    public ServerClockManager.MoveResult moveToTimeMarker(Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> timeMarkerId);
     public void addTicks(Holder<WorldClock> clock, int ticks);
     public void setPaused(Holder<WorldClock> clock, boolean paused);
     public void setRate(Holder<WorldClock> clock, float rate);
     public ClientboundSetTimePacket createFullSyncPacket();
     public boolean isAtTimeMarker(Holder<WorldClock> clock, ResourceKey<ClockTimeMarker> timeMarkerId);
     public Stream<ResourceKey<ClockTimeMarker>> commandTimeMarkersForClock(Holder<WorldClock> clock);
-    public static enum MoveResult {
+    public enum MoveResult {
         NO_TIME_MARKER_FOUND, NOT_MOVED, MOVED;
     }
     public static class ServerClockInstance implements ClockInstance {

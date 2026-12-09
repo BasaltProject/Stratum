@@ -24,6 +24,7 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     public boolean shouldRenderAtSqrDistance(double distance);
     protected ClipContext.Block getClipType();
     public void tick();
+    public void killFromHeight();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     protected boolean canHitEntity(Entity entity);
     protected boolean shouldBurn();
@@ -87,6 +88,7 @@ public class LargeFireball extends Fireball {
     public LargeFireball(EntityType<? extends LargeFireball> type, Level level);
     public LargeFireball(Level level, LivingEntity mob, Vec3 direction, int explosionPower);
     protected void onHit(HitResult hitResult);
+    public void killFromHeight();
     protected void onHitEntity(EntityHitResult hitResult);
     protected void addAdditionalSaveData(ValueOutput output);
     protected void readAdditionalSaveData(ValueInput input);
@@ -130,6 +132,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
     public float getBlockExplosionResistance(Explosion explosion, BlockGetter level, BlockPos pos, BlockState block, FluidState fluid, float resistance);
     protected void onHitEntity(EntityHitResult hitResult);
     protected void onHit(HitResult hitResult);
+    public void killFromHeight();
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
     public boolean isDangerous();
     public void setDangerous(boolean value);

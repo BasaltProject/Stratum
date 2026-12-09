@@ -18,7 +18,7 @@ public abstract class AbstractContainerMenu {
     public static final int QUICKCRAFT_HEADER_START = 0;
     public static final int QUICKCRAFT_HEADER_CONTINUE = 1;
     public static final int QUICKCRAFT_HEADER_END = 2;
-    public static final int CARRIED_SLOT_SIZE = 2147483647;
+    public static final int CARRIED_SLOT_SIZE;
     public static final int SLOTS_PER_ROW = 9;
     public static final int SLOT_SIZE = 18;
     public final NonNullList<Slot> slots;
@@ -175,6 +175,7 @@ public class AnvilMenu extends ItemCombinerMenu {
     public int getCost();
 }
 //// ArmorSlot.java
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -189,6 +190,7 @@ public class ArmorSlot extends Slot {
     public boolean isActive();
     public boolean mayPickup(Player player);
     public Identifier getNoItemIcon();
+    public Component getNarrationName();
 }
 //// BeaconMenu.java
 import java.util.Optional;
@@ -225,6 +227,7 @@ public class BlastFurnaceMenu extends AbstractFurnaceMenu {
     public BlastFurnaceMenu(int containerId, Inventory inventory, Container container, ContainerData data);
 }
 //// BrewingStandMenu.java
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -241,22 +244,25 @@ public class BrewingStandMenu extends AbstractContainerMenu {
     public int getTotalFuel();
     public int getBrewingTicks();
     public int getTotalBrewingTicks();
+    static class FuelSlot extends Slot {
+        public FuelSlot(Container container, int slot, int x, int y);
+        public boolean mayPlace(ItemStack itemStack);
+        public static boolean mayPlaceItem(ItemStack itemStack);
+        public Identifier getNoItemIcon();
+        public Component getNarrationName();
+    }
+    static class IngredientsSlot extends Slot {
+        public IngredientsSlot(RecipePropertySet propertySet, Container container, int slot, int x, int y);
+        public boolean mayPlace(ItemStack itemStack);
+        public Component getNarrationName();
+    }
     static class PotionSlot extends Slot {
         public PotionSlot(RecipeAccess recipeAccess, Container container, int slot, int x, int y);
         public boolean mayPlace(ItemStack itemStack);
         public int getMaxStackSize();
         public void onTake(Player player, ItemStack carried);
         public Identifier getNoItemIcon();
-    }
-    static class IngredientsSlot extends Slot {
-        public IngredientsSlot(RecipePropertySet propertySet, Container container, int slot, int x, int y);
-        public boolean mayPlace(ItemStack itemStack);
-    }
-    static class FuelSlot extends Slot {
-        public FuelSlot(Container container, int slot, int x, int y);
-        public boolean mayPlace(ItemStack itemStack);
-        public static boolean mayPlaceItem(ItemStack itemStack);
-        public Identifier getNoItemIcon();
+        public Component getNarrationName();
     }
 }
 //// CartographyTableMenu.java
@@ -371,6 +377,7 @@ public class CrafterSlot extends Slot {
     public CrafterSlot(Container container, int slot, int x, int y, CrafterMenu menu);
     public boolean mayPlace(ItemStack itemStack);
     public void setChanged();
+    public boolean isDisabled();
 }
 //// CraftingContainer.java
 import java.util.List;
@@ -452,11 +459,13 @@ public class EnchantmentMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int slotIndex);
 }
 //// FurnaceFuelSlot.java
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 public class FurnaceFuelSlot extends Slot {
     public FurnaceFuelSlot(AbstractFurnaceMenu menu, Container container, int slot, int x, int y);
     public boolean mayPlace(ItemStack itemStack);
+    public Component getNarrationName();
     public int getMaxStackSize(ItemStack itemStack);
     public static boolean isBucket(ItemStack itemStack);
 }
@@ -468,12 +477,14 @@ public class FurnaceMenu extends AbstractFurnaceMenu {
     public FurnaceMenu(int containerId, Inventory inventory, Container container, ContainerData data);
 }
 //// FurnaceResultSlot.java
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 public class FurnaceResultSlot extends Slot {
     public FurnaceResultSlot(Player player, Container container, int slot, int x, int y);
     public boolean mayPlace(ItemStack itemStack);
+    public Component getNarrationName();
     public ItemStack remove(int amount);
     public void onTake(Player player, ItemStack carried);
     protected void onQuickCraft(ItemStack picked, int count);
@@ -585,21 +596,30 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
 public class ItemCombinerMenuSlotDefinition {
-    private ItemCombinerMenuSlotDefinition(List<SlotDefinition> inputSlots, SlotDefinition resultSlot);
-    public static Builder create();
-    public SlotDefinition getSlot(int index);
-    public SlotDefinition getResultSlot();
-    public List<SlotDefinition> getSlots();
+    private ItemCombinerMenuSlotDefinition(List<ItemCombinerMenuSlotDefinition.SlotDefinition> inputSlots, ItemCombinerMenuSlotDefinition.SlotDefinition resultSlot);
+    public static ItemCombinerMenuSlotDefinition.Builder create();
+    public ItemCombinerMenuSlotDefinition.SlotDefinition getSlot(int index);
+    public ItemCombinerMenuSlotDefinition.SlotDefinition getResultSlot();
+    public List<ItemCombinerMenuSlotDefinition.SlotDefinition> getSlots();
     public int getNumOfInputSlots();
     public int getResultSlotIndex();
     public static class Builder {
-        public Builder();
-        public Builder withSlot(int slotIndex, int xPlacement, int yPlacement, Predicate<ItemStack> mayPlace);
-        public Builder withResultSlot(int slotIndex, int xPlacement, int yPlacement);
+        public ItemCombinerMenuSlotDefinition.Builder withSlot(int slotIndex, int xPlacement, int yPlacement, Predicate<ItemStack> mayPlace);
+        public ItemCombinerMenuSlotDefinition.Builder withSlot(int slotIndex, int xPlacement, int yPlacement, Predicate<ItemStack> mayPlace, Slot.Section section);
+        public ItemCombinerMenuSlotDefinition.Builder withResultSlot(int slotIndex, int xPlacement, int yPlacement);
         public ItemCombinerMenuSlotDefinition build();
     }
-    public static record SlotDefinition(int slotIndex, int x, int y, Predicate<ItemStack> mayPlace) {
+    public record SlotDefinition(int slotIndex, int x, int y, Predicate<ItemStack> mayPlace, Slot.Section section) {
     }
+}
+//// JukeboxMenu.java
+import java.util.OptionalInt;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+public class JukeboxMenu extends ChestMenu {
+    public JukeboxMenu(int containerId, Inventory inventory);
+    public JukeboxMenu(int containerId, Inventory inventory, Container container, ContainerData data);
+    public OptionalInt getPlayingNextPos();
 }
 //// LecternMenu.java
 import net.minecraft.world.Container;
@@ -662,6 +682,7 @@ public class MenuType<T extends AbstractContainerMenu> implements FeatureElement
     public static final MenuType<ChestMenu> GENERIC_9x6;
     public static final MenuType<DispenserMenu> GENERIC_3x3;
     public static final MenuType<CrafterMenu> CRAFTER_3x3;
+    public static final MenuType<ChestMenu> JUKEBOX;
     public static final MenuType<AnvilMenu> ANVIL;
     public static final MenuType<BeaconMenu> BEACON;
     public static final MenuType<BlastFurnaceMenu> BLAST_FURNACE;
@@ -679,7 +700,7 @@ public class MenuType<T extends AbstractContainerMenu> implements FeatureElement
     public static final MenuType<SmokerMenu> SMOKER;
     public static final MenuType<CartographyTableMenu> CARTOGRAPHY_TABLE;
     public static final MenuType<StonecutterMenu> STONECUTTER;
-    private MenuType(MenuSupplier<T> constructor, FeatureFlagSet requiredFeatures);
+    private MenuType(MenuType.MenuSupplier<T> constructor, FeatureFlagSet requiredFeatures);
     public T create(int containerId, Inventory inventory);
     public FeatureFlagSet requiredFeatures();
     interface MenuSupplier<T extends AbstractContainerMenu> {
@@ -740,6 +761,7 @@ public class MerchantMenu extends AbstractContainerMenu {
     public void setOffers(MerchantOffers offers);
     public MerchantOffers getOffers();
     public boolean showProgressBar();
+    public void registerUpdateListener(Runnable onTradesChanged);
 }
 //// MerchantResultSlot.java
 import net.minecraft.world.entity.player.Player;
@@ -807,10 +829,10 @@ import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 public abstract class RecipeBookMenu extends AbstractContainerMenu {
     public RecipeBookMenu(MenuType<?> menuType, int containerId);
-    public abstract PostPlaceAction handlePlacement(boolean useMaxItems, boolean allowDroppingItemsToClear, RecipeHolder<?> recipe, ServerLevel level, Inventory inventory);
+    public abstract RecipeBookMenu.PostPlaceAction handlePlacement(boolean useMaxItems, boolean allowDroppingItemsToClear, RecipeHolder<?> recipe, ServerLevel level, Inventory inventory);
     public abstract void fillCraftSlotsStackedContents(StackedItemContents stackedContents);
     public abstract RecipeBookType getRecipeBookType();
-    public static enum PostPlaceAction {
+    public enum PostPlaceAction {
         NOTHING, PLACE_GHOST_RECIPE;
     }
 }
@@ -839,12 +861,12 @@ public interface RemoteSlot {
     void force(ItemStack outgoing);
     void receive(HashedStack incoming);
     boolean matches(ItemStack local);
-    public static class Synchronized implements RemoteSlot {
+    class Synchronized implements RemoteSlot {
         public Synchronized(HashedPatchMap.HashGenerator hasher);
         public void force(ItemStack outgoing);
         public void receive(HashedStack incoming);
         public boolean matches(ItemStack local);
-        public void copyFrom(Synchronized other);
+        public void copyFrom(RemoteSlot.Synchronized other);
     }
 }
 //// ResultContainer.java
@@ -853,7 +875,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 public class ResultContainer implements Container, RecipeCraftingHolder {
-    public ResultContainer();
     public int getContainerSize();
     public boolean isEmpty();
     public ItemStack getItem(int slot);
@@ -909,6 +930,7 @@ public class SimpleContainerData implements ContainerData {
 }
 //// Slot.java
 import java.util.Optional;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -918,7 +940,7 @@ public class Slot {
     public int index;
     public final int x;
     public final int y;
-    public Slot(Container container, int slot, int x, int y);
+    public Slot(Container container, int slot, int x, int y, Slot.Section section);
     public void onQuickCraft(ItemStack picked, ItemStack original);
     protected void onQuickCraft(ItemStack picked, int count);
     protected void onSwapCraft(int count);
@@ -934,9 +956,11 @@ public class Slot {
     public int getMaxStackSize();
     public int getMaxStackSize(ItemStack itemStack);
     public Identifier getNoItemIcon();
+    public Component getNarrationName();
     public ItemStack remove(int amount);
     public boolean mayPickup(Player player);
     public boolean isActive();
+    public Slot.Section getSection();
     public Optional<ItemStack> tryRemove(int amount, int maxAmount, Player player);
     public ItemStack safeTake(int amount, int maxAmount, Player player);
     public ItemStack safeClone(Player player);
@@ -946,6 +970,9 @@ public class Slot {
     public int getContainerSlot();
     public boolean isHighlightable();
     public boolean isFake();
+    public enum Section {
+        EQUIPMENT, CONTAINER, INPUT, SECOND_INPUT, FUEL, RESULT, INVENTORY, HOTBAR, DESTROY_ITEM;
+    }
 }
 //// SlotRange.java
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -1024,8 +1051,8 @@ public class StonecutterMenu extends AbstractContainerMenu {
     public StonecutterMenu(int containerId, Inventory inventory, ContainerLevelAccess access);
     public int getSelectedRecipeIndex();
     public SelectableRecipe.SingleInputSet<StonecutterRecipe> getVisibleRecipes();
-    public int getNumberOfVisibleRecipes();
     public boolean hasInputItem();
+    public ItemStack getInputItem();
     public boolean stillValid(Player player);
     public boolean clickMenuButton(Player player, int buttonId);
     public void slotsChanged(Container container);

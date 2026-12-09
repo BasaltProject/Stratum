@@ -1,6 +1,7 @@
 //// AbstractChestedHorse.java
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -28,7 +29,8 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
     public SlotAccess getSlot(int slot);
     public InteractionResult mobInteract(Player player, InteractionHand hand);
     public Vec3[] getQuadLeashOffsets();
-    protected void playChestEquipsSound();
+    public SoundEvent getChestEquipSound();
+    public final void playChestEquipsSound();
     public int getInventoryColumns();
 }
 //// AbstractHorse.java
@@ -57,6 +59,7 @@ import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -64,23 +67,21 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-public abstract class AbstractHorse extends Animal implements PlayerRideableJumping, HasCustomInventoryScreen, OwnableEntity {
+public abstract class AbstractHorse extends Animal implements PlayerRideableJumping, HasCustomInventoryScreen, OwnableEntity, Saddleable {
     public static final int CHEST_SLOT_OFFSET = 499;
     public static final int INVENTORY_SLOT_OFFSET = 500;
     public static final double BREEDING_CROSS_FACTOR = 0.15;
     protected static final float BABY_SCALE = 0.7F;
     public static final int INVENTORY_ROWS = 3;
     public int tailCounter;
-    public int sprintCounter;
     protected SimpleContainer inventory;
     protected int temper;
     protected float playerJumpPendingScale;
@@ -114,13 +115,13 @@ public abstract class AbstractHorse extends Animal implements PlayerRideableJump
     public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource);
     public final int getInventorySize();
     protected void createInventory();
-    protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable);
+    public Holder<SoundEvent> getSaddleEquipSound();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     protected boolean canPerformRearing();
     protected SoundEvent getEatingSound();
     protected SoundEvent getAngrySound();
     protected void playStepSound(BlockPos pos, BlockState blockState);
-    protected void playGallopSound(SoundType soundType);
+    protected void playGallopSound(BlockSoundSet blockSoundSet);
     public static AttributeSupplier.Builder createBaseHorseAttributes();
     public int getMaxSpawnClusterSize();
     public int getMaxTemper();
@@ -229,7 +230,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 public class Horse extends AbstractHorse {
@@ -243,7 +244,7 @@ public class Horse extends AbstractHorse {
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
     public Markings getMarkings();
-    protected void playGallopSound(SoundType soundType);
+    protected void playGallopSound(BlockSoundSet blockSoundSet);
     protected SoundEvent getAmbientSound();
     protected SoundEvent getDeathSound();
     protected SoundEvent getEatingSound();
@@ -263,11 +264,10 @@ public class Horse extends AbstractHorse {
 }
 //// Llama.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -306,7 +306,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     protected void registerGoals();
     public static AttributeSupplier.Builder createAttributes();
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
-    public Variant getVariant();
+    public Llama.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -321,7 +321,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     protected SoundEvent getDeathSound();
     protected SoundEvent getEatingSound();
     protected void playStepSound(BlockPos pos, BlockState blockState);
-    protected void playChestEquipsSound();
+    public SoundEvent getChestEquipSound();
     public int getInventoryColumns();
     public boolean canUseSlot(EquipmentSlot slot);
     public int getMaxTemper();
@@ -343,27 +343,27 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     public Vec3 getLeashOffset();
     public EntityDimensions getDefaultDimensions(Pose pose);
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale);
-    public static enum Variant implements StringRepresentable {
-        CREAMY, WHITE, BROWN, GRAY;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final Codec<Variant> LEGACY_CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
-        public int getId();
-        public static Variant byId(int id);
-        public String getSerializedName();
+    static class LlamaAttackWolfGoal extends NearestAttackableTargetGoal<Wolf> {
+        public LlamaAttackWolfGoal(Llama llama);
+        protected double getFollowDistance();
     }
     static class LlamaGroupData extends AgeableMob.AgeableMobGroupData {
-        public final Variant variant;
-        private LlamaGroupData(Variant variant);
+        public final Llama.Variant variant;
+        private LlamaGroupData(Llama.Variant variant);
     }
     static class LlamaHurtByTargetGoal extends HurtByTargetGoal {
         public LlamaHurtByTargetGoal(Llama llama);
         public boolean canContinueToUse();
     }
-    static class LlamaAttackWolfGoal extends NearestAttackableTargetGoal<Wolf> {
-        public LlamaAttackWolfGoal(Llama llama);
-        protected double getFollowDistance();
+    public enum Variant implements StringRepresentable {
+        CREAMY, WHITE, BROWN, GRAY;
+        public static final Llama.Variant DEFAULT;
+        public static final EnumStreamCodec<Llama.Variant> STREAM_CODEC;
+        public static final Codec<Llama.Variant> CODEC;
+        public static final Codec<Llama.Variant> LEGACY_CODEC;
+        public int getId();
+        public static Llama.Variant byId(int id);
+        public String getSerializedName();
     }
 }
 //// Markings.java
@@ -387,7 +387,7 @@ public class Mule extends AbstractChestedHorse {
     protected SoundEvent getEatingSound();
     protected SoundEvent getHurtSound(DamageSource source);
     protected void playJumpSound();
-    protected void playChestEquipsSound();
+    public SoundEvent getChestEquipSound();
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner);
 }
 //// SkeletonHorse.java
@@ -472,13 +472,12 @@ public class TraderLlama extends Llama {
 }
 //// Variant.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum Variant implements StringRepresentable {
     WHITE, CREAMY, CHESTNUT, BROWN, BLACK, GRAY, DARK_BROWN;
     public static final Codec<Variant> CODEC;
-    public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
+    public static final EnumStreamCodec<Variant> STREAM_CODEC;
     public int getId();
     public static Variant byId(int id);
     public String getSerializedName();

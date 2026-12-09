@@ -17,15 +17,19 @@ public class DensityBuffer {
     protected final float[] values;
     protected int size;
     protected DensityBuffer(int size);
+    private DensityBuffer(float[] values, int size);
     public static DensityBuffer createUnpooled(int size);
+    public DensityBuffer slice(int size);
     public void set(int index, float value);
     public void setRange(int index, int size, float value);
     public void addTo(int index, float value);
     public float get(int index);
     public void fill(float value);
     public void copyFrom(DensityBuffer other);
+    public void copyFrom(DensityBuffer other, int fromIndex, int toIndex, int length);
     public int capacity();
     public int size();
+    public float[] asArrayUnsafe();
 }
 //// DensityBufferArena.java
 public interface DensityBufferArena {
@@ -51,6 +55,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Interval;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.Upscaler;
 import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public interface DensityFunction {
@@ -62,11 +68,13 @@ public interface DensityFunction {
     int NO_AXES;
     int ALL_AXES;
     static int axesFrom(Direction.Axis axis);
-    DensitySampler compileSampler(CompileContext context);
+    DensitySampler compileSampler(DensityFunction.CompileContext context);
     DensityFunction rewriteChildren(DfRewriteRule rule);
     Interval range();
     int domainAxes();
     MapCodec<? extends DensityFunction> codec();
+    static String idShortString(Holder<?> inner);
+    default String getDebugName();
     default DensityFunction clamp(float min, float max);
     default DensityFunction abs();
     default DensityFunction square();
@@ -89,12 +97,14 @@ public interface DensityFunction {
     default DensityFunction div(float right);
     default DensityFunction pow(DensityFunction exponent);
     default DensityFunction pow(float exponent);
-    public @interface Axes {
+    @interface Axes {
     }
-    public interface CompileContext {
+    interface CompileContext {
         Noise createNoiseSampler(Holder<NormalNoise> parameters);
         RandomSource createRandom(Identifier seed);
         RandomSource createEndIslandRandom();
+        Upscaler.Cache upscalerCache();
+        VerticalAnchor.Context verticalAnchors();
     }
 }
 //// DensityFunctionCompiler.java
@@ -103,10 +113,11 @@ import net.minecraft.util.Interval;
 public class DensityFunctionCompiler {
     public DensityFunctionCompiler(DensityFunction.CompileContext context);
     public DensitySampler getSampler(DensityFunction function);
-    static record PreparedCache(int id, Interval range, int domainAxes, DensitySampler cachingSampler) implements DensityFunction {
+    record PreparedCache(int id, Interval range, int domainAxes, DensitySampler cachingSampler) implements DensityFunction {
         public DensitySampler compileSampler(DensityFunction.CompileContext context);
         public DensityFunction rewriteChildren(DfRewriteRule rule);
-        public MapCodec<PreparedCache> codec();
+        public MapCodec<DensityFunctionCompiler.PreparedCache> codec();
+        public String getDebugName();
     }
 }
 //// DensityFunctions.java
@@ -116,18 +127,20 @@ import it.unimi.dsi.fastutil.floats.FloatList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.util.CubicSpline;
 import net.minecraft.util.Interval;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.densityfunction.op.RoundFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.UpscaleFunction;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public final class DensityFunctions {
     public static final float MAX_REASONABLE_NOISE_VALUE = 1000000.0F;
     public static final Codec<Float> NOISE_VALUE_CODEC;
     public static final Codec<DensityFunction> DIRECT_CODEC;
-    public static MapCodec<? extends DensityFunction> bootstrap(Registry<MapCodec<? extends DensityFunction>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends DensityFunction>> registry);
     private DensityFunctions();
     public static DensityFunction zero();
     public static DensityFunction constant(float value);
@@ -142,7 +155,12 @@ public final class DensityFunctions {
     public static DensityFunction squeeze(DensityFunction input);
     public static DensityFunction log(DensityFunction input);
     public static DensityFunction sign(DensityFunction input);
-    public static DensityFunction interpolated(DensityFunction function, int cellSizeXz, int cellSizeY);
+    public static DensityFunction nearestNeighborUpscale(DensityFunction input, int cellSizeXz, int cellSizeY);
+    public static DensityFunction linearUpscale(DensityFunction input, int cellSizeXz, int cellSizeY);
+    public static DensityFunction cubicUpscale(DensityFunction input, int cellSizeXz, int cellSizeY);
+    public static DensityFunction cubicBSplineUpscale(DensityFunction input, int cellSizeXz, int cellSizeY);
+    public static UpscaleFunction upscale(DensityFunction input, UpscaleFunction.Mode mode, int cellSizeXz, int cellSizeY);
+    public static UpscaleFunction upscale(DensityFunction input, UpscaleFunction.Mode modeXz, int cellSizeXz, UpscaleFunction.Mode modeY, int cellSizeY);
     public static DensityFunction cache(DensityFunction function);
     public static DensityFunction mappedNoise(Holder<NormalNoise> noiseData, double xzScale, double yScale, float minTarget, float maxTarget);
     public static DensityFunction mappedNoise(Holder<NormalNoise> noiseData, double yScale, float minTarget, float maxTarget);
@@ -171,7 +189,9 @@ public final class DensityFunctions {
     public static DensityFunction sliceY(DensityFunction input, int y);
     public static DensityFunction slice(Direction.Axis axis, int coordinate, DensityFunction input);
     public static DensityFunction yClampedGradient(int fromY, int toY, float fromValue, float toValue);
+    public static DensityFunction yClampedGradient(VerticalAnchor fromY, VerticalAnchor toY, float fromValue, float toValue);
     public static DensityFunction gradient(Direction.Axis axis, TilingMode tiling, int fromCoordinate, int toCoordinate, float fromValue, float toValue);
+    public static DensityFunction domainWarp(DensityFunction input, DensityFunction offsetX, DensityFunction offsetY, DensityFunction offsetZ);
     public static DensityFunction blendAlpha();
     public static DensityFunction blendOffset();
     public static DensityFunction beardifier();
@@ -190,12 +210,18 @@ public final class DensityFunctions {
     public static DensityFunction findTopSurface(DensityFunction density, DensityFunction upperBound, int lowerBound, int stepSize);
     public static DensityFunction remap(DensityFunction input, float fromMin, float fromMax, float toMin, float toMax);
     public static DensityFunction clampedMap(DensityFunction input, float fromMin, float fromMax, float toMin, float toMax);
-    public static record HolderHolder(Holder<DensityFunction> function) implements DensityFunction {
+    public static final class HolderHolder implements DensityFunction {
+        public HolderHolder(Holder<DensityFunction> function);
         public DensitySampler compileSampler(DensityFunction.CompileContext context);
         public DensityFunction rewriteChildren(DfRewriteRule rule);
         public Interval range();
         public int domainAxes();
-        public MapCodec<HolderHolder> codec();
+        public MapCodec<DensityFunctions.HolderHolder> codec();
+        public String getDebugName();
+        public Holder<DensityFunction> function();
+        public boolean equals(Object obj);
+        public int hashCode();
+        public String toString();
     }
 }
 //// DensitySampler.java
@@ -203,8 +229,8 @@ public interface DensitySampler {
     void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
     static void sampleVolumeNaive(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume, DensitySampler sampler);
     float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
-    default Bound bind(SamplerContext context);
-    public static record Bound(DensitySampler sampler, SamplerContext context) {
+    default DensitySampler.Bound bind(SamplerContext context);
+    record Bound(DensitySampler sampler, SamplerContext context) {
         public float sampleValue(int blockX, int blockY, int blockZ);
         public void sampleVolume(DensityBuffer outputBuffer, DensityVolume volume);
         public ScopedDensityBuffer sampleVolume(DensityVolume volume);
@@ -219,8 +245,8 @@ public interface DensitySamplerSet {
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public record DensityVolume(int sizeX, int sizeY, int sizeZ, int minBlockX, int minBlockY, int minBlockZ, int stepBlockX, int stepBlockY, int stepBlockZ) {
     public static final int NO_BLOCK = -1;
-    public DensityVolume(int sizeX, int sizeY, int sizeZ, int minBlockX, int minBlockY, int minBlockZ, int stepBlockX, int stepBlockY, int stepBlockZ);
     public DensityVolume(int sizeX, int sizeY, int sizeZ, int minBlockX, int minBlockY, int minBlockZ);
+    public boolean fitsOnGrid(int stepBlockX, int stepBlockY, int stepBlockZ);
     public int indexUnchecked(int indexX, int indexY, int indexZ);
     public int blockX(int x);
     public int blockY(int y);
@@ -229,6 +255,9 @@ public record DensityVolume(int sizeX, int sizeY, int sizeZ, int minBlockX, int 
     public int maxBlockY();
     public int maxBlockZ();
     public int size();
+    public int strideX();
+    public int strideY();
+    public int strideZ();
     public boolean intersects(BoundingBox box);
     public int indexOfBlock(int blockX, int blockY, int blockZ);
 }
@@ -238,7 +267,7 @@ public interface DfRewriteRule {
     DfRewriteRule SLICE_UNIFORM_AXES;
     static DfRewriteRule sequence(DfRewriteRule... rules);
     DensityFunction rewrite(DensityFunction function);
-    public static record SliceUniformAxes(int parentDomainAxes) implements DfRewriteRule {
+    record SliceUniformAxes(int parentDomainAxes) implements DfRewriteRule {
         public DensityFunction rewrite(DensityFunction function);
     }
 }
@@ -258,20 +287,22 @@ import net.minecraft.util.context.ContextMap;
 public class SamplerContext {
     public static final SamplerContext EMPTY_UNCACHED;
     private SamplerContext(ContextMap userFields, DensityBufferArena bufferArena, boolean enableCaches);
-    public static Builder builder();
+    public static SamplerContext.Builder builder();
     public <T> T getField(ContextKey<T> key);
     public <T> T getFieldOrDefault(ContextKey<? extends T> key, T defaultValue);
     public ScopedDensityBuffer acquireBuffer(DensityVolume volume);
     void sampleVolumeCached(int cacheId, DensitySampler input, DensityBuffer outputBuffer, DensityVolume volume);
     float sampleValueCached(int cacheId, DensitySampler input, int blockX, int blockY, int blockZ);
-    static class CacheCell {
-    }
+    public void clearCaches();
     public static class Builder {
         private Builder();
-        public Builder setUserFields(ContextMap userFields);
-        public Builder useBufferArena(DensityBufferArena bufferArena);
-        public Builder enableCaches();
+        public SamplerContext.Builder setUserFields(ContextMap userFields);
+        public SamplerContext.Builder useBufferArena(DensityBufferArena bufferArena);
+        public SamplerContext.Builder enableCaches();
         public SamplerContext build();
+    }
+    static class CacheCell {
+        public void clear();
     }
 }
 //// ScopedDensityBuffer.java
@@ -288,4 +319,18 @@ public enum TilingMode implements StringRepresentable {
     CLAMP_TO_EDGE, REPEAT, MIRRORED_REPEAT;
     public static final Codec<TilingMode> CODEC;
     public String getSerializedName();
+}
+//// TracyProfiledFunction.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.util.Interval;
+public record TracyProfiledFunction(String name, DensityFunction function) implements DensityFunction {
+    public DensitySampler compileSampler(DensityFunction.CompileContext context);
+    public DensityFunction rewriteChildren(DfRewriteRule rule);
+    public Interval range();
+    public int domainAxes();
+    public MapCodec<TracyProfiledFunction> codec();
+    public record Sampler(String name, DensitySampler sampler) implements DensitySampler {
+        public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
+        public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
+    }
 }

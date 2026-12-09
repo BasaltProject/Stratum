@@ -133,4 +133,13 @@ public class FluidState extends StateHolder<Fluid, FluidState> implements TypedI
     public void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
         return;
     }
+    public boolean isSourceOfType(TagKey<Fluid> fluidTag) {
+        return false;
+    }
+    public boolean isFalling() {
+        return false;
+    }
+    public boolean canBeReplacedWith(BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
+        return false;
+    }
 }

@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
     public static final int STABILITY_MAX_DISTANCE = 7;
     public static final IntegerProperty DISTANCE = net.minecraft.world.level.block.state.properties.BlockStateProperties.STABILITY_DISTANCE;
@@ -77,5 +79,8 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
             }
         }
         return distance;
+    }
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob) {
+        return super.getFellFromLocation(state, level, pos, mob);
     }
 }

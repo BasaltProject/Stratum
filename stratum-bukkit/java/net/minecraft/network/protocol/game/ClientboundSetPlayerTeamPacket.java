@@ -56,7 +56,7 @@ public class ClientboundSetPlayerTeamPacket implements WirePacket, Packet<Client
             team.getName(), action == Action.ADD ? 3 : 4, Optional.empty(), List.of(player));
     }
     public int packetId() {
-        return 0x6f;
+        return org.basaltmc.stratum.bukkit.net.PacketIds.clientbound("set_player_team");
     }
     public void write(ByteBuf out) {
         PacketCodec.string(out, name);

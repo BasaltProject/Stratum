@@ -1,11 +1,10 @@
 //// Fox.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -23,8 +22,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FleeSunGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -67,7 +66,7 @@ public class Fox extends Animal {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     protected void playEatingSound();
     public EntityDimensions getDefaultDimensions(Pose pose);
-    public Variant getVariant();
+    public Fox.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -101,77 +100,30 @@ public class Fox extends Animal {
     protected void dropAllDeathLoot(ServerLevel level, DamageSource source);
     public static boolean isPathClear(Fox fox, LivingEntity target);
     public Vec3 getLeashOffset();
-    public static enum Variant implements StringRepresentable {
-        RED, SNOW;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
-        public String getSerializedName();
-        public int getId();
-        public static Variant byId(int id);
-        public static Variant byBiome(Holder<Biome> biome);
-    }
-    class FoxSearchForItemsGoal extends Goal {
-        public FoxSearchForItemsGoal();
+    class DefendTrustedTargetGoal extends NearestAttackableTargetGoal<LivingEntity> {
+        public DefendTrustedTargetGoal(Class<LivingEntity> targetType, boolean mustSee, boolean mustReach, TargetingConditions. Selector subselector);
         public boolean canUse();
-        public void tick();
         public void start();
     }
-    static class FoxMoveControl<T extends Fox> extends MoveControl<T> {
-        public FoxMoveControl(T fox);
-        public void tick();
-    }
-    class StalkPreyGoal extends Goal {
-        public StalkPreyGoal();
+    class FaceplantGoal extends Goal {
+        public FaceplantGoal();
         public boolean canUse();
+        public boolean canContinueToUse();
         public void start();
         public void stop();
         public void tick();
     }
-    class FoxMeleeAttackGoal extends MeleeAttackGoal {
-        public FoxMeleeAttackGoal(double speedModifier, boolean trackTarget);
-        protected void checkAndPerformAttack(LivingEntity target);
-        public void start();
-        public boolean canUse();
+    public class FoxAlertableEntitiesSelector implements TargetingConditions.Selector {
+        public boolean test(LivingEntity target, ServerLevel level);
+    }
+    abstract class FoxBehaviorGoal extends Goal {
+        protected boolean hasShelter();
+        protected boolean alertable();
     }
     class FoxBreedGoal extends BreedGoal {
         public FoxBreedGoal(double speedModifier);
         public void start();
         protected void breed();
-    }
-    class DefendTrustedTargetGoal extends NearestAttackableTargetGoal<LivingEntity> {
-        public DefendTrustedTargetGoal(Class<LivingEntity> targetType, boolean mustSee, boolean mustReach, TargetingConditions.Selector subselector);
-        public boolean canUse();
-        public void start();
-    }
-    class SeekShelterGoal extends FleeSunGoal {
-        public SeekShelterGoal(double speedModifier);
-        public boolean canUse();
-        public void start();
-    }
-    public class FoxAlertableEntitiesSelector implements TargetingConditions.Selector {
-        public FoxAlertableEntitiesSelector();
-        public boolean test(LivingEntity target, ServerLevel level);
-    }
-    abstract class FoxBehaviorGoal extends Goal {
-        private FoxBehaviorGoal();
-        protected boolean hasShelter();
-        protected boolean alertable();
-    }
-    class SleepGoal extends FoxBehaviorGoal {
-        public SleepGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public void stop();
-        public void start();
-    }
-    class PerchAndSearchGoal extends FoxBehaviorGoal {
-        public PerchAndSearchGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public void start();
-        public void stop();
-        public void tick();
     }
     public class FoxEatBerriesGoal extends MoveToBlockGoal {
         protected int ticksWaited;
@@ -184,46 +136,10 @@ public class Fox extends Animal {
         public boolean canUse();
         public void start();
     }
-    public static class FoxGroupData extends AgeableMob.AgeableMobGroupData {
-        public final Variant variant;
-        public FoxGroupData(Variant variant);
-    }
-    class FaceplantGoal extends Goal {
-        public FaceplantGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public void start();
-        public void stop();
-        public void tick();
-    }
-    class FoxPanicGoal extends PanicGoal {
-        public FoxPanicGoal(double speedModifier);
-        public boolean shouldPanic();
-    }
-    class FoxStrollThroughVillageGoal extends StrollThroughVillageGoal {
-        public FoxStrollThroughVillageGoal(int searchRadius, int interval);
-        public void start();
-        public boolean canUse();
-        public boolean canContinueToUse();
-    }
     class FoxFloatGoal extends FloatGoal {
         public FoxFloatGoal();
         public void start();
         public boolean canUse();
-    }
-    public class FoxPounceGoal extends JumpGoal {
-        public FoxPounceGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public boolean isInterruptable();
-        public void start();
-        public void stop();
-        public void tick();
-    }
-    public class FoxLookControl extends LookControl {
-        public FoxLookControl();
-        public void tick();
-        protected boolean resetXRotOnTick();
     }
     static class FoxFollowParentGoal extends FollowParentGoal {
         public FoxFollowParentGoal(Fox fox, double speedModifier);
@@ -231,9 +147,89 @@ public class Fox extends Animal {
         public boolean canContinueToUse();
         public void start();
     }
+    public static class FoxGroupData extends AgeableMob.AgeableMobGroupData {
+        public final Fox.Variant variant;
+        public FoxGroupData(Fox.Variant variant);
+    }
     class FoxLookAtPlayerGoal extends LookAtPlayerGoal {
         public FoxLookAtPlayerGoal(Mob mob, Class<? extends LivingEntity> lookAtType, float lookDistance);
         public boolean canUse();
         public boolean canContinueToUse();
+    }
+    public class FoxLookControl extends StandardLookControl {
+        public FoxLookControl();
+        public void tick();
+        protected boolean resetXRotOnTick();
+    }
+    class FoxMeleeAttackGoal extends MeleeAttackGoal {
+        public FoxMeleeAttackGoal(double speedModifier, boolean trackTarget);
+        protected void checkAndPerformAttack(LivingEntity target);
+        public void start();
+        public boolean canUse();
+    }
+    static class FoxMoveControl<T extends Fox> extends MoveControl<T> {
+        public FoxMoveControl(T fox);
+        public void tick();
+    }
+    class FoxPanicGoal extends PanicGoal {
+        public FoxPanicGoal(double speedModifier);
+        public boolean shouldPanic();
+    }
+    public class FoxPounceGoal extends JumpGoal {
+        public boolean canUse();
+        public boolean canContinueToUse();
+        public boolean isInterruptable();
+        public void start();
+        public void stop();
+        public void tick();
+    }
+    class FoxSearchForItemsGoal extends Goal {
+        public FoxSearchForItemsGoal();
+        public boolean canUse();
+        public void tick();
+        public void start();
+    }
+    class FoxStrollThroughVillageGoal extends StrollThroughVillageGoal {
+        public FoxStrollThroughVillageGoal(int searchRadius, int interval);
+        public void start();
+        public boolean canUse();
+        public boolean canContinueToUse();
+    }
+    class PerchAndSearchGoal extends Fox.FoxBehaviorGoal {
+        public PerchAndSearchGoal();
+        public boolean canUse();
+        public boolean canContinueToUse();
+        public void start();
+        public void stop();
+        public void tick();
+    }
+    class SeekShelterGoal extends FleeSunGoal {
+        public SeekShelterGoal(double speedModifier);
+        public boolean canUse();
+        public void start();
+    }
+    class SleepGoal extends Fox.FoxBehaviorGoal {
+        public SleepGoal();
+        public boolean canUse();
+        public boolean canContinueToUse();
+        public void stop();
+        public void start();
+    }
+    class StalkPreyGoal extends Goal {
+        public StalkPreyGoal();
+        public boolean canUse();
+        public void start();
+        public void stop();
+        public void tick();
+    }
+    public enum Variant implements StringRepresentable {
+        RED, SNOW;
+        public static final Fox.Variant DEFAULT;
+        public static final Codec<Fox.Variant> CODEC;
+        public static final EnumStreamCodec<Fox.Variant> STREAM_CODEC;
+        public String getSerializedName();
+        public int getId();
+        public static Fox.Variant byId(int id);
+        public static Fox.Variant byBiome(Holder<Biome> biome);
     }
 }

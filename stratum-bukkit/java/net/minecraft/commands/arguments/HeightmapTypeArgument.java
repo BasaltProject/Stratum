@@ -4,6 +4,14 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 public class HeightmapTypeArgument extends StringRepresentableArgument<Heightmap.Types> {
+    public static final SerializableArgument.Type<HeightmapTypeArgument> TYPE = SerializableArgument.singletonType(new HeightmapTypeArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static Heightmap.Types[] keptTypes() {
         return java.util.Arrays.stream(Heightmap.Types.values()).filter(Heightmap.Types::keepAfterWorldgen).toArray(Heightmap.Types[]::new);
     }

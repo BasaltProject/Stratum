@@ -66,9 +66,9 @@ public interface ContextFloatProvider extends Validatable {
 }
 //// ContextFloatProviderTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class ContextFloatProviderTypes {
-    public static MapCodec<? extends ContextFloatProvider> bootstrap(Registry<MapCodec<? extends ContextFloatProvider>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends ContextFloatProvider>> registry);
 }
 //// ContextFloatProviders.java
 import com.mojang.serialization.Codec;
@@ -140,7 +140,7 @@ import net.minecraft.world.level.storage.loot.LootContextUser;
 public record EnchantmentLevelProvider(LevelBasedValue amount) implements ContextFloatProvider, LootContextUser {
     public static final MapCodec<EnchantmentLevelProvider> MAP_CODEC;
     public MapCodec<EnchantmentLevelProvider> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> getRequiredParams();
     public float getFloatUnsafe(LootContext context);
 }
 //// EnvironmentAttributeValue.java
@@ -280,10 +280,10 @@ public interface ResolvableFloat {
     float get(LootContext context, float defaultValue);
     static ResolvableFloat fromKey(ResourceKey<ContextFloatProvider> key);
     static <T> float getFromItem(ItemStack itemStack, DataComponentType<T> componentType, Function<T, ResolvableFloat> getter, LootContext context, float defaultValue);
-    public static record Constant(float value) implements ResolvableFloat {
+    record Constant(float value) implements ResolvableFloat {
         public float get(LootContext context, float defaultValue);
     }
-    public static record Reference(ResourceKey<ContextFloatProvider> key) implements ResolvableFloat {
+    record Reference(ResourceKey<ContextFloatProvider> key) implements ResolvableFloat {
         public float get(LootContext context, float defaultValue);
     }
 }

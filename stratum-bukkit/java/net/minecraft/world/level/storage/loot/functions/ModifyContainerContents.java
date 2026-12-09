@@ -32,4 +32,7 @@ public class ModifyContainerContents extends LootItemConditionalFunction {
         super.validate(context);
         Validatable.validateHolder(context, "modifier", modifier);
     }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
+    }
 }

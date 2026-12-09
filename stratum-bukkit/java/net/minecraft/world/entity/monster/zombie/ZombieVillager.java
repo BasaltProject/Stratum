@@ -122,4 +122,7 @@ public class ZombieVillager extends Zombie implements VillagerDataHolder {
     public <T> T get(DataComponentType<? extends T> type) {
         return super.get(type);
     }
+    protected boolean convertsWhenFreezing() {
+        return false;
+    }
 }

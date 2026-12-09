@@ -104,7 +104,7 @@ public class PrepareSpawnTask implements ConfigurationTask {
         return ChunkPos.containing(BlockPos.containing(position));
     }
 
-    final class Preparing implements State {
+    final class Preparing implements PrepareSpawnTask.State {
         private final ServerLevel level;
         private final Vec3 position;
         private final Vec2 angle;
@@ -134,7 +134,7 @@ public class PrepareSpawnTask implements ConfigurationTask {
         }
 }
 
-    final class Ready implements State {
+    final class Ready implements PrepareSpawnTask.State {
         private final ServerLevel level;
         private final Vec3 position;
         private final Vec2 angle;

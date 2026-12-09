@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -22,7 +23,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
+public class ResourceKeyArgument<T> implements SerializableArgument.ContextFree<ResourceKey<T>> {
+    public static final SerializableArgument.Type<ResourceKeyArgument<?>> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private ResourceKey<? extends Registry<T>> registryKey;
     private Predicate<T> filter = value -> true;
     public ResourceKeyArgument(ResourceKey<? extends Registry<T>> registryKey) {
@@ -34,11 +43,11 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
         this.filter = filter;
         
     }
-    public static <T> ResourceKeyArgument<T> key(ResourceKey<? extends Registry<T>> key) {
-        return new ResourceKeyArgument<>(key);
+    public static <T> ArgumentType<ResourceKey<T>> key(ResourceKey<? extends Registry<T>> key) {
+        return new ResourceKeyArgument<>(key).toBrigadier();
     }
-    public static <T> ResourceKeyArgument<T> key(ResourceKey<? extends Registry<T>> key, Predicate<T> filter) {
-        return new ResourceKeyArgument<>(key, filter);
+    public static <T> ArgumentType<ResourceKey<T>> key(ResourceKey<? extends Registry<T>> key, Predicate<T> filter) {
+        return new ResourceKeyArgument<>(key, filter).toBrigadier();
     }
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Holder.Reference<?> lookupHolder(CommandContext<CommandSourceStack> context, String name, ResourceKey registryKey) throws CommandSyntaxException {
@@ -87,7 +96,7 @@ public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
     public ResourceKey<T> parse(StringReader reader) throws CommandSyntaxException {
         return ResourceKey.create(registryKey, net.minecraft.resources.Identifier.read(reader));
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         Registry<T> registry = net.minecraft.server.MinecraftServer.getServer().registryAccess().<T>lookupOrThrow(registryKey);
         String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
         for (net.minecraft.resources.Identifier id : registry.keySet()) {

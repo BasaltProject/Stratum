@@ -30,4 +30,10 @@ public class AttributeTrackSampler<Value, Argument> implements EnvironmentAttrib
         }
         return modifier.apply(baseValue, cached);
     }
+    public AttributeModifier<Value, Argument> modifier() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.timeline.AttributeTrackSampler#modifier");
+    }
+    public Argument sampleArgument() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.timeline.AttributeTrackSampler#sampleArgument");
+    }
 }

@@ -6,7 +6,8 @@ import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.scores.ScoreHolder;
-public record ContextScoreboardNameProvider(LootContext.EntityTarget target) implements ScoreboardNameProvider {
+import net.minecraft.world.level.storage.loot.LootContextUser;
+public record ContextScoreboardNameProvider(LootContext.EntityTarget target) implements ScoreboardNameProvider, LootContextUser {
     public static final MapCodec<ContextScoreboardNameProvider> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.providers.score.ContextScoreboardNameProvider.class, "MAP_CODEC");
     public static final Codec<ContextScoreboardNameProvider> INLINE_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.providers.score.ContextScoreboardNameProvider.class, "INLINE_CODEC");
     public static ScoreboardNameProvider forTarget(LootContext.EntityTarget target) {
@@ -18,7 +19,7 @@ public record ContextScoreboardNameProvider(LootContext.EntityTarget target) imp
     public ScoreHolder getScoreHolder(LootContext context) {
         return (ScoreHolder) context.getOptional(target.contextParam());
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(target.contextParam());
     }
 }

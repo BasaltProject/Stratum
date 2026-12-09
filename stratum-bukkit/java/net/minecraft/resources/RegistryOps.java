@@ -9,6 +9,8 @@ import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
+import com.mojang.serialization.DataResult;
+import java.util.function.Function;
 
 public class RegistryOps<T> extends DelegatingOps<T> {
     private final HolderLookup.Provider lookupProvider;
@@ -82,5 +84,11 @@ public class RegistryOps<T> extends DelegatingOps<T> {
     }
     public interface RegistryInfoLookup {
         <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey);
+    }
+    public static <E, O> RecordCodecBuilder<O, E> retrieveRegistryContext(Function<RegistryOps<?>, DataResult<E>> getter) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryOps#retrieveRegistryContext");
+    }
+    public static <O> RecordCodecBuilder<O, HolderGetter.Provider> retrieveGetterProvider() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryOps#retrieveGetterProvider");
     }
 }

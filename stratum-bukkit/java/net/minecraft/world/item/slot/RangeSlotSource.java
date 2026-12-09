@@ -8,7 +8,8 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.inventory.SlotRange;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextArg;
-public class RangeSlotSource implements SlotSource {
+import net.minecraft.world.level.storage.loot.LootContextUser;
+public class RangeSlotSource implements SlotSource, LootContextUser {
     private static final LootContextArg<Object> CONTAINER_ARG = LootContextArg.of(LootContextParams.CONTAINER);
     private final LootContextArg<Object> source;
     private final SlotRange slotRange;
@@ -20,7 +21,7 @@ public class RangeSlotSource implements SlotSource {
     public MapCodec<RangeSlotSource> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(source.contextParam());
     }
     public final SlotCollection provide(LootContext context) {

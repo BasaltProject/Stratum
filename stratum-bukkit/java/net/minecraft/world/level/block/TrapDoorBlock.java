@@ -28,6 +28,8 @@ import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleWaterloggedBlock {
     protected TrapDoorBlock(int index) {
         super(index);
@@ -79,5 +81,8 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
             setType = BlockSetTypes.of(this, "_trapdoor");
         }
         return setType;
+    }
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob) {
+        return super.getFellFromLocation(state, level, pos, mob);
     }
 }

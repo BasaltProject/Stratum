@@ -11,6 +11,8 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.ProblemReporter;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DataResult.Error;
+import net.minecraft.core.HolderGetter;
 
 public class TagValueOutput implements ValueOutput {
     private final DynamicOps<Tag> ops;
@@ -163,17 +165,17 @@ public class TagValueOutput implements ValueOutput {
     public boolean isEmpty() {
         return output.isEmpty();
     }
-    public static record EncodeToFieldFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record EncodeToFieldFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to encode value '" + value + "' to field '" + name + "': " + error.message();
         }
     }
-    public static record EncodeToListFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record EncodeToListFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to append value '" + value + "' to list '" + name + "': " + error.message();
         }
     }
-    public static record EncodeToMapFailedProblem(Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record EncodeToMapFailedProblem(Object value, DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to merge value '" + value + "' to an object: " + error.message();
         }

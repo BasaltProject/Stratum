@@ -28,4 +28,6 @@ public class LimitCount extends LootItemConditionalFunction {
     public static LootItemConditionalFunction.Builder<?> limitCount(IntLimit limit) {
         return simpleBuilder(conditions -> new LimitCount(conditions, limit));
     }
+    public void validateCustom(ValidationContext context) {
+    }
 }

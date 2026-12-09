@@ -1,11 +1,10 @@
 //// Axolotl.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -66,7 +65,7 @@ public class Axolotl extends Animal implements Bucketable {
     protected void handleAirSupply(ServerLevel level, int preTickAirSupply);
     public void rehydrate();
     public int getMaxAirSupply();
-    public Variant getVariant();
+    public Axolotl.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -108,34 +107,34 @@ public class Axolotl extends Animal implements Bucketable {
     public LivingEntity getTarget();
     public static boolean checkAxolotlSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
     public EntityDimensions getDefaultDimensions(Pose pose);
-    public static enum Variant implements StringRepresentable {
-        LUCY, WILD, GOLD, CYAN, BLUE;
-        public static final Variant DEFAULT;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
-        public static final Codec<Variant> CODEC;
-        public static final Codec<Variant> LEGACY_CODEC;
-        public int getId();
-        public String getName();
-        public String getSerializedName();
-        public static Variant byId(int id);
-        public static Variant getCommonSpawnVariant(RandomSource random);
-        public static Variant getRareSpawnVariant(RandomSource random);
+    public enum AxolotlAnimationState {
+        PLAYING_DEAD, IN_WATER, ON_GROUND, IN_AIR;
     }
-    static class AxolotlMoveControl<T extends Axolotl> extends SmoothSwimmingMoveControl<T> {
-        public AxolotlMoveControl(T axolotl);
-        public void tick();
+    public static class AxolotlGroupData extends AgeableMob.AgeableMobGroupData {
+        public final Axolotl.Variant[] types;
+        public AxolotlGroupData(Axolotl.Variant... types);
+        public Axolotl.Variant getVariant(RandomSource random);
     }
     class AxolotlLookControl extends SmoothSwimmingLookControl {
         public AxolotlLookControl(Axolotl axolotl, int maxYRotFromCenter);
         public void tick();
     }
-    public static class AxolotlGroupData extends AgeableMob.AgeableMobGroupData {
-        public final Variant[] types;
-        public AxolotlGroupData(Variant... types);
-        public Variant getVariant(RandomSource random);
+    static class AxolotlMoveControl<T extends Axolotl> extends SmoothSwimmingMoveControl<T> {
+        public AxolotlMoveControl(T axolotl);
+        public void tick();
     }
-    public static enum AxolotlAnimationState {
-        PLAYING_DEAD, IN_WATER, ON_GROUND, IN_AIR;
+    public enum Variant implements StringRepresentable {
+        LUCY, WILD, GOLD, CYAN, BLUE;
+        public static final Axolotl.Variant DEFAULT;
+        public static final EnumStreamCodec<Axolotl.Variant> STREAM_CODEC;
+        public static final Codec<Axolotl.Variant> CODEC;
+        public static final Codec<Axolotl.Variant> LEGACY_CODEC;
+        public int getId();
+        public String getName();
+        public String getSerializedName();
+        public static Axolotl.Variant byId(int id);
+        public static Axolotl.Variant getCommonSpawnVariant(RandomSource random);
+        public static Axolotl.Variant getRareSpawnVariant(RandomSource random);
     }
 }
 //// AxolotlAi.java

@@ -7,6 +7,7 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 public class NoiseChunk implements AutoCloseable {
     private final RandomState randomState;
     private final DensityVolume volume;
@@ -42,5 +43,15 @@ public class NoiseChunk implements AutoCloseable {
     public void close() {
         randomState.releaseDensityBufferPool(bufferPool);
 
+    }
+    public NoiseChunk(RandomState randomState, DensityVolume volume, ContextMap samplerFields, DensityFunction finalDensity, Aquifer.Config aquifer, Aquifer.FluidPicker globalFluidPicker) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.NoiseChunk#<init>");
+    }
+    public NoiseColumn prepareColumn(int x, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.NoiseChunk#prepareColumn");
+    }
+    public DensityVolume volumeWithBlocks() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.NoiseChunk#volumeWithBlocks");
     }
 }

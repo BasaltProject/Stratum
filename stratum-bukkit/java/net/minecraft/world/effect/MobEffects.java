@@ -112,4 +112,5 @@ public class MobEffects {
             return REGISTRY.register(Identifier.withDefaultNamespace(name), effect);
         }
     }
+    public static final Holder<MobEffect> FREEZING = null;
 }

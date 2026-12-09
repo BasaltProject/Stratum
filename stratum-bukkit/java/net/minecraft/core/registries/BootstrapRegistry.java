@@ -45,7 +45,7 @@ public class BootstrapRegistry<T> implements HolderLookup.RegistryLookup<T> {
     public Stream<HolderSet.Named<T>> listTags() {
         return storage.listTags().stream();
     }
-    class RegistrationStorage implements Storage<T> {
+    class RegistrationStorage implements BootstrapRegistry.Storage<T> {
         private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new HashMap<>();
         private final Map<TagKey<T>, HolderSet.Named<T>> sets = new HashMap<>();
         private RegistrationStorage() {
@@ -69,7 +69,7 @@ public class BootstrapRegistry<T> implements HolderLookup.RegistryLookup<T> {
             throw new UnsupportedOperationException("List is not available during bootstrap");
         }
     }
-    static class FrozenStorage<T> implements Storage<T> {
+    static class FrozenStorage<T> implements BootstrapRegistry.Storage<T> {
         private final Map<ResourceKey<T>, Holder.Reference<T>> holders;
         private final Map<TagKey<T>, HolderSet.Named<T>> sets;
         private FrozenStorage(Map<ResourceKey<T>, Holder.Reference<T>> holders, Map<TagKey<T>, HolderSet.Named<T>> holderSets) {

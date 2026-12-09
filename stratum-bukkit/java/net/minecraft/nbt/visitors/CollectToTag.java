@@ -105,7 +105,7 @@ public class CollectToTag implements StreamTagVisitor {
         void acceptValue(Tag tag);
         Tag build();
     }
-    private static class RootBuilder implements ContainerBuilder {
+    private static class RootBuilder implements CollectToTag.ContainerBuilder {
         private Tag result;
         public void acceptValue(Tag tag) {
             result = tag;
@@ -114,7 +114,7 @@ public class CollectToTag implements StreamTagVisitor {
             return result;
         }
     }
-    private static class CompoundBuilder implements ContainerBuilder {
+    private static class CompoundBuilder implements CollectToTag.ContainerBuilder {
         private final CompoundTag compound = new CompoundTag();
         private String lastId = "";
         public void acceptKey(String id) {
@@ -127,7 +127,7 @@ public class CollectToTag implements StreamTagVisitor {
             return compound;
         }
     }
-    private static class ListBuilder implements ContainerBuilder {
+    private static class ListBuilder implements CollectToTag.ContainerBuilder {
         private final ListTag list = new ListTag();
         public void acceptValue(Tag tag) {
             list.addAndUnwrap(tag);

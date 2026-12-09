@@ -4,6 +4,21 @@ import org.bukkit.GameEvent;
 import org.bukkit.NamespacedKey;
 
 final class BasaltGameEvent extends GameEvent {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.GameEvent> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.GameEvent> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private final NamespacedKey key;
 
     BasaltGameEvent(NamespacedKey key) {

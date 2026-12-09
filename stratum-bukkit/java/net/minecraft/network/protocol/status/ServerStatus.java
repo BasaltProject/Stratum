@@ -39,7 +39,7 @@ public record ServerStatus(Component description, Optional<Players> players, Opt
         ).apply(instance, Version::new));
 
         public static Version current() {
-            return new Version("26.3", 777);
+            return new Version("26.4", 778);
         }
     }
 

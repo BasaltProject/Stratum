@@ -131,10 +131,10 @@ public class FishingHook extends Projectile {
     public boolean canUsePortal(boolean ignorePassenger);
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity);
     public void recreateFromPacket(ClientboundAddEntityPacket packet);
-    static enum FishHookState {
+    enum FishHookState {
         FLYING, HOOKED_IN_ENTITY, BOBBING;
     }
-    static enum OpenWaterType {
+    enum OpenWaterType {
         ABOVE_WATER, INSIDE_WATER, INVALID;
     }
 }
@@ -209,9 +209,10 @@ public abstract class Projectile extends Entity implements TraceableEntity {
     public void shootFromRotation(Entity source, float xRot, float yRot, float yOffset, float pow, float uncertainty);
     public void onAboveBubbleColumn(boolean dragDown, BlockPos pos);
     public void onInsideBubbleColumn(boolean dragDown);
-    public boolean canBreakBlockInAdventureMode(ServerLevel level, BlockInWorld blockInWorld);
-    public static <T extends Projectile> T spawnProjectileFromRotation(ProjectileFactory<T> creator, ServerLevel serverLevel, ItemStack itemStack, LivingEntity source, float yOffset, float pow, float uncertainty);
-    public static <T extends Projectile> T spawnProjectileUsingShoot(ProjectileFactory<T> creator, ServerLevel serverLevel, ItemStack itemStack, LivingEntity source, double targetX, double targetY, double targetZ, float pow, float uncertainty);
+    public void addBubbleParticles(Vec3 position);
+    public boolean ownerCanBreakBlock(ServerLevel level, BlockInWorld blockInWorld);
+    public static <T extends Projectile> T spawnProjectileFromRotation(Projectile.ProjectileFactory<T> creator, ServerLevel serverLevel, ItemStack itemStack, LivingEntity source, float yOffset, float pow, float uncertainty);
+    public static <T extends Projectile> T spawnProjectileUsingShoot(Projectile.ProjectileFactory<T> creator, ServerLevel serverLevel, ItemStack itemStack, LivingEntity source, double targetX, double targetY, double targetZ, float pow, float uncertainty);
     public static <T extends Projectile> T spawnProjectileUsingShoot(T projectile, ServerLevel serverLevel, ItemStack itemStack, double targetX, double targetY, double targetZ, float pow, float uncertainty);
     public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel serverLevel, ItemStack itemStack);
     public static <T extends Projectile> T spawnProjectile(T projectile, ServerLevel serverLevel, ItemStack itemStack, Consumer<T> shootFunction);
@@ -239,6 +240,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
     public int getDimensionChangingDelay();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     public MoveSimulationType getMoveSimulationType();
+    public double getTrajectoryCorrectionFactor();
     public interface ProjectileFactory<T extends Projectile> {
         T create(ServerLevel level, LivingEntity entity, ItemStack itemStack);
     }

@@ -66,4 +66,5 @@ public interface JukeboxSongs {
     }
     static void bootstrap(BootstrapContext<JukeboxSong> context) {
     }
+    ResourceKey<JukeboxSong> FLURRY = null;
 }

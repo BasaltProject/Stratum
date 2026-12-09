@@ -6,12 +6,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Collection;
 import net.minecraft.commands.CommandSourceStack;
-public class AngleArgument implements ArgumentType<SingleAngle> {
+public class AngleArgument implements SerializableArgument.ContextFree<AngleArgument.SingleAngle> {
+    public static final AngleArgument INSTANCE;
+    public static final SerializableArgument.Type<AngleArgument> TYPE;
     public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE;
     public static final SimpleCommandExceptionType ERROR_INVALID_ANGLE;
-    public static AngleArgument angle();
+    private AngleArgument();
+    public SerializableArgument.Type<AngleArgument> type();
+    public static ArgumentType<AngleArgument.SingleAngle> angle();
     public static float getAngle(CommandContext<CommandSourceStack> context, String name);
-    public SingleAngle parse(StringReader reader) throws CommandSyntaxException;
+    public AngleArgument.SingleAngle parse(StringReader reader) throws CommandSyntaxException;
     public Collection<String> getExamples();
     public static final class SingleAngle {
         private SingleAngle(float angle, boolean isRelative);
@@ -24,35 +28,68 @@ import java.util.List;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.SignableCommand;
 import net.minecraft.network.codec.StreamCodec;
-public record ArgumentSignatures(List<Entry> entries) {
+public record ArgumentSignatures(List<ArgumentSignatures.Entry> entries) {
     public static final ArgumentSignatures EMPTY;
     public static final StreamCodec<ByteBuf, ArgumentSignatures> STREAM_CODEC;
-    public static ArgumentSignatures signCommand(SignableCommand<?> command, Signer signer);
-    public static record Entry(String name, MessageSignature signature) {
-        public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC;
+    public static ArgumentSignatures signCommand(SignableCommand<?> command, ArgumentSignatures.Signer signer);
+    public record Entry(String name, MessageSignature signature) {
+        public static final StreamCodec<ByteBuf, ArgumentSignatures.Entry> STREAM_CODEC;
     }
     public interface Signer {
         MessageSignature sign(String content);
     }
 }
-//// ComponentArgument.java
+//// BooleanArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+public class BooleanArgument extends BrigadierWrapperArgument<Boolean, BoolArgumentType> {
+    public static final BooleanArgument INSTANCE;
+    public static final SerializableArgument.Type<BooleanArgument> TYPE;
+    private BooleanArgument();
+    public SerializableArgument.Type<BooleanArgument> type();
+    public static ArgumentType<Boolean> bool();
+    public static boolean getBool(CommandContext<?> context, String name);
+}
+//// BrigadierWrapperArgument.java
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
-import net.minecraft.commands.CommandBuildContext;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.suggestions.SuggestionContext;
+public abstract class BrigadierWrapperArgument<T, A extends ArgumentType<T>> implements SerializableArgument.ContextFree<T> {
+    protected BrigadierWrapperArgument(A original);
+    public abstract SerializableArgument.Type<? extends BrigadierWrapperArgument<T, A>> type();
+    protected A original();
+    public T parse(StringReader reader) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
+    public Collection<String> getExamples();
+    public boolean equals(Object o);
+    public int hashCode();
+}
+//// ComponentArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.Collection;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.parsing.packrat.commands.CommandArgumentParser;
 import net.minecraft.util.parsing.packrat.commands.ParserBasedArgument;
 import net.minecraft.world.entity.Entity;
-public class ComponentArgument extends ParserBasedArgument<Component> {
-    public static final DynamicCommandExceptionType ERROR_INVALID_COMPONENT;
-    private ComponentArgument(HolderLookup.Provider registries);
-    public static Component getRawComponent(CommandContext<CommandSourceStack> context, String name);
+public class ComponentArgument extends ParserBasedArgument<CommandArgumentParser.RegistryAwareState, Component> {
+    public static final ComponentArgument INSTANCE;
+    public static final SerializableArgument.Type<ComponentArgument> TYPE;
+    private ComponentArgument();
+    public SerializableArgument.Type<ComponentArgument> type();
+    public static Component getRawComponent(CommandContext<?> context, String name);
     public static Component getResolvedComponent(CommandContext<CommandSourceStack> context, String name, Entity contentEntity) throws CommandSyntaxException;
     public static Component getResolvedComponent(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static ComponentArgument textComponent(CommandBuildContext context);
+    public static ArgumentType<Component> textComponent();
     public Collection<String> getExamples();
 }
 //// CompoundTagArgument.java
@@ -62,12 +99,52 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import net.minecraft.nbt.CompoundTag;
-public class CompoundTagArgument implements ArgumentType<CompoundTag> {
+public class CompoundTagArgument implements SerializableArgument.ContextFree<CompoundTag> {
+    public static final CompoundTagArgument INSTANCE;
+    public static final SerializableArgument.Type<CompoundTagArgument> TYPE;
     private CompoundTagArgument();
-    public static CompoundTagArgument compoundTag();
-    public static <S> CompoundTag getCompoundTag(CommandContext<S> context, String name);
+    public SerializableArgument.Type<CompoundTagArgument> type();
+    public static ArgumentType<CompoundTag> compoundTag();
+    public static CompoundTag getCompoundTag(CommandContext<?> context, String name);
     public CompoundTag parse(StringReader reader) throws CommandSyntaxException;
     public Collection<String> getExamples();
+}
+//// ContextFloatProviderArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+public class ContextFloatProviderArgument extends ValidatableResourceOrIdArgument<ContextFloatProvider> {
+    public static final SerializableArgument.Type<ContextFloatProviderArgument> TYPE;
+    public ContextFloatProviderArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<ContextFloatProviderArgument> type();
+    public static ArgumentType<ValidationWrapper<ContextFloatProvider>> floatProvider(ContextKeySet contextKeySet);
+    public static ValidationWrapper<ContextFloatProvider> getFloatProvider(CommandContext<?> context, String name);
+}
+//// ContextIntProviderArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+public class ContextIntProviderArgument extends ValidatableResourceOrIdArgument<ContextIntProvider> {
+    public static final SerializableArgument.Type<ContextIntProviderArgument> TYPE;
+    public ContextIntProviderArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<ContextIntProviderArgument> type();
+    public static ArgumentType<ValidationWrapper<ContextIntProvider>> intProvider(ContextKeySet contextKeySet);
+    public static ValidationWrapper<ContextIntProvider> getIntProvider(CommandContext<?> context, String name);
+}
+//// DialogArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.core.Holder;
+import net.minecraft.server.dialog.Dialog;
+public class DialogArgument extends ResourceOrIdArgument.Simple<Dialog> {
+    public static final DialogArgument INSTANCE;
+    public static final SerializableArgument.Type<DialogArgument> TYPE;
+    private DialogArgument();
+    public SerializableArgument.Type<DialogArgument> type();
+    public static ArgumentType<Holder<Dialog>> dialog();
+    public static Holder<Dialog> getDialog(CommandContext<?> context, String name);
 }
 //// DimensionArgument.java
 import com.mojang.brigadier.StringReader;
@@ -79,14 +156,34 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.resources.Identifier;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-public class DimensionArgument implements ArgumentType<Identifier> {
-    public Identifier parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+import net.minecraft.world.level.Level;
+public class DimensionArgument implements SerializableArgument.ContextFree<ResourceKey<Level>> {
+    public static final DimensionArgument INSTANCE;
+    public static final SerializableArgument.Type<DimensionArgument> TYPE;
+    private DimensionArgument();
+    public SerializableArgument.Type<DimensionArgument> type();
+    public ResourceKey<Level> parse(StringReader reader) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static DimensionArgument dimension();
+    public static ArgumentType<ResourceKey<Level>> dimension();
     public static ServerLevel getDimension(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
+}
+//// DoubleArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+public class DoubleArgument extends BrigadierWrapperArgument<Double, DoubleArgumentType> {
+    public static final SerializableArgument.Type<DoubleArgument> TYPE;
+    public DoubleArgument(MinMaxBounds.Bounds<Double> bounds);
+    public SerializableArgument.Type<DoubleArgument> type();
+    public static ArgumentType<Double> doubleArg();
+    public static ArgumentType<Double> doubleArg(double min);
+    public static ArgumentType<Double> doubleArg(double min, double max);
+    public static double getDouble(CommandContext<?> context, String name);
 }
 //// EntityAnchorArgument.java
 import com.mojang.brigadier.StringReader;
@@ -98,23 +195,27 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-public class EntityAnchorArgument implements ArgumentType<Anchor> {
-    public static Anchor getAnchor(CommandContext<CommandSourceStack> context, String name);
-    public static EntityAnchorArgument anchor();
-    public Anchor parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+public class EntityAnchorArgument implements SerializableArgument.ContextFree<EntityAnchorArgument.Anchor> {
+    public static final EntityAnchorArgument INSTANCE;
+    public static final SerializableArgument.Type<EntityAnchorArgument> TYPE;
+    private EntityAnchorArgument();
+    public SerializableArgument.Type<EntityAnchorArgument> type();
+    public static EntityAnchorArgument.Anchor getAnchor(CommandContext<?> context, String name);
+    public static ArgumentType<EntityAnchorArgument.Anchor> anchor();
+    public EntityAnchorArgument.Anchor parse(StringReader reader) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static enum Anchor {
+    public enum Anchor {
         FEET, EYES;
-        public static Anchor getByName(String name);
+        public static EntityAnchorArgument. Anchor getByName(String name);
         public Vec3 apply(Entity entity);
         public Vec3 apply(CommandSourceStack source);
     }
 }
 //// EntityArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -122,48 +223,72 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.serialization.MapCodec;
+import io.netty.buffer.ByteBuf;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.selector.EntitySelector;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-public class EntityArgument implements ArgumentType<EntitySelector> {
+public class EntityArgument implements SerializableArgument<EntitySelector> {
+    public static final MapCodec<EntityArgument> MAP_CODEC;
+    public static final StreamCodec<ByteBuf, EntityArgument> STREAM_CODEC;
+    public static final SerializableArgument.Type<EntityArgument> TYPE;
     public static final SimpleCommandExceptionType ERROR_NOT_SINGLE_ENTITY;
     public static final SimpleCommandExceptionType ERROR_NOT_SINGLE_PLAYER;
     public static final SimpleCommandExceptionType ERROR_ONLY_PLAYERS_ALLOWED;
     public static final SimpleCommandExceptionType NO_ENTITIES_FOUND;
     public static final SimpleCommandExceptionType NO_PLAYERS_FOUND;
     public static final SimpleCommandExceptionType ERROR_SELECTORS_NOT_ALLOWED;
-    protected EntityArgument(boolean single, boolean playersOnly);
-    public static EntityArgument entity();
+    public EntityArgument(boolean singleResult, boolean playersOnly);
+    public SerializableArgument.Type<EntityArgument> type();
+    public static ArgumentType<EntitySelector> entity();
     public static Entity getEntity(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static EntityArgument entities();
+    public static ArgumentType<EntitySelector> entities();
     public static Collection<? extends Entity> getEntities(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public static Collection<? extends Entity> getOptionalEntities(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public static Collection<ServerPlayer> getOptionalPlayers(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static EntityArgument player();
+    public static ArgumentType<EntitySelector> player();
     public static ServerPlayer getPlayer(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static EntityArgument players();
+    public static ArgumentType<EntitySelector> players();
     public static Collection<ServerPlayer> getPlayers(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public EntitySelector parse(StringReader reader) throws CommandSyntaxException;
-    public <S> EntitySelector parse(StringReader reader, S source) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public static Stream<? extends Entity> getSuggestedEntities(MinecraftServer server, CommandContext<? extends SuggestionContext> context, String name) throws CommandSyntaxException;
+    public EntitySelector parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class Info implements ArgumentTypeInfo<EntityArgument, Template> {
-        public void serializeToNetwork(Template template, FriendlyByteBuf out);
-        public Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Template template, JsonObject out);
-        public Template unpack(EntityArgument argument);
-        public final class Template implements ArgumentTypeInfo.Template<EntityArgument> {
-            private Template(boolean single, boolean playersOnly);
-            public EntityArgument instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<EntityArgument, ?> type();
-        }
-    }
+}
+//// FeatureArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.levelgen.feature.Feature;
+public class FeatureArgument extends ResourceOrIdArgument.Simple<Feature> {
+    public static final FeatureArgument INSTANCE;
+    public static final SerializableArgument.Type<FeatureArgument> TYPE;
+    private FeatureArgument();
+    public SerializableArgument.Type<FeatureArgument> type();
+    public static ArgumentType<Holder<Feature>> feature();
+    public static Holder<Feature> getFeature(CommandContext<?> context, String name);
+}
+//// FloatArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+public class FloatArgument extends BrigadierWrapperArgument<Float, FloatArgumentType> {
+    public static final SerializableArgument.Type<FloatArgument> TYPE;
+    public FloatArgument(MinMaxBounds.Bounds<Float> bounds);
+    public SerializableArgument.Type<FloatArgument> type();
+    public static ArgumentType<Float> floatArg();
+    public static ArgumentType<Float> floatArg(float min);
+    public static ArgumentType<Float> floatArg(float min, float max);
+    public static float getFloat(CommandContext<?> context, String name);
 }
 //// GameModeArgument.java
 import com.mojang.brigadier.StringReader;
@@ -174,14 +299,18 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.level.GameType;
-public class GameModeArgument implements ArgumentType<GameType> {
+public class GameModeArgument implements SerializableArgument.ContextFree<GameType> {
+    public static final GameModeArgument INSTANCE;
+    public static final SerializableArgument.Type<GameModeArgument> TYPE;
+    private GameModeArgument();
+    public SerializableArgument.Type<GameModeArgument> type();
     public GameType parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static GameModeArgument gameMode();
-    public static GameType getGameMode(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
+    public static ArgumentType<GameType> gameMode();
+    public static GameType getGameMode(CommandContext<?> context, String name) throws CommandSyntaxException;
 }
 //// GameProfileArgument.java
 import com.mojang.brigadier.StringReader;
@@ -194,32 +323,40 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.players.NameAndId;
-public class GameProfileArgument implements ArgumentType<Result> {
+public class GameProfileArgument implements SerializableArgument<GameProfileArgument.Result> {
+    public static final GameProfileArgument INSTANCE;
+    public static final SerializableArgument.Type<GameProfileArgument> TYPE;
     public static final SimpleCommandExceptionType ERROR_UNKNOWN_PLAYER;
+    private GameProfileArgument();
+    public SerializableArgument.Type<GameProfileArgument> type();
     public static Collection<NameAndId> getGameProfiles(CommandContext<CommandSourceStack> source, String name) throws CommandSyntaxException;
-    public static GameProfileArgument gameProfile();
-    public <S> Result parse(StringReader reader, S source) throws CommandSyntaxException;
-    public Result parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public static ArgumentType<GameProfileArgument.Result> gameProfile();
+    public GameProfileArgument.Result parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class SelectorResult implements Result {
-        public SelectorResult(EntitySelector selector);
-        public Collection<NameAndId> getNames(CommandSourceStack sender) throws CommandSyntaxException;
-    }
     public interface Result {
         Collection<NameAndId> getNames(CommandSourceStack sender) throws CommandSyntaxException;
     }
+    public static class SelectorResult implements GameProfileArgument.Result {
+        public SelectorResult(EntitySelector selector);
+        public Collection<NameAndId> getNames(CommandSourceStack sender) throws CommandSyntaxException;
+    }
 }
 //// HeightmapTypeArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 public class HeightmapTypeArgument extends StringRepresentableArgument<Heightmap.Types> {
+    public static final HeightmapTypeArgument INSTANCE;
+    public static final SerializableArgument.Type<HeightmapTypeArgument> TYPE;
     private HeightmapTypeArgument();
-    public static HeightmapTypeArgument heightmap();
-    public static Heightmap.Types getHeightmap(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<HeightmapTypeArgument> type();
+    public static ArgumentType<Heightmap.Types> heightmap();
+    public static Heightmap.Types getHeightmap(CommandContext<?> context, String name);
     protected String convertId(String id);
 }
 //// HexColorArgument.java
@@ -232,14 +369,17 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
-public class HexColorArgument implements ArgumentType<Integer> {
+import net.minecraft.commands.suggestions.SuggestionContext;
+public class HexColorArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final HexColorArgument INSTANCE;
+    public static final SerializableArgument.Type<HexColorArgument> TYPE;
     public static final DynamicCommandExceptionType ERROR_INVALID_HEX;
     private HexColorArgument();
-    public static HexColorArgument hexColor();
-    public static Integer getHexColor(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<HexColorArgument> type();
+    public static ArgumentType<Integer> hexColor();
+    public static Integer getHexColor(CommandContext<?> context, String name);
     public Integer parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
 //// IdentifierArgument.java
@@ -248,36 +388,111 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
-public class IdentifierArgument implements ArgumentType<Identifier> {
-    public static IdentifierArgument id();
-    public static Identifier getId(CommandContext<CommandSourceStack> context, String name);
+public class IdentifierArgument implements SerializableArgument.ContextFree<Identifier> {
+    public static final IdentifierArgument INSTANCE;
+    public static final SerializableArgument.Type<IdentifierArgument> TYPE;
+    private IdentifierArgument();
+    public SerializableArgument.Type<IdentifierArgument> type();
+    public static ArgumentType<Identifier> id();
+    public static Identifier getId(CommandContext<?> context, String name);
     public Identifier parse(StringReader reader) throws CommandSyntaxException;
     public Collection<String> getExamples();
 }
+//// IntegerArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+public class IntegerArgument extends BrigadierWrapperArgument<Integer, IntegerArgumentType> {
+    public static final SerializableArgument.Type<IntegerArgument> TYPE;
+    public IntegerArgument(MinMaxBounds.Bounds<Integer> bounds);
+    public SerializableArgument.Type<IntegerArgument> type();
+    public static ArgumentType<Integer> integer(MinMaxBounds.Bounds<Integer> bounds);
+    public static ArgumentType<Integer> integer();
+    public static ArgumentType<Integer> integer(int min);
+    public static ArgumentType<Integer> integer(int min, int max);
+    public static int getInteger(CommandContext<?> context, String name);
+}
+//// LongArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+public class LongArgument extends BrigadierWrapperArgument<Long, LongArgumentType> {
+    public static final SerializableArgument.Type<LongArgument> TYPE;
+    public LongArgument(MinMaxBounds.Bounds<Long> bounds);
+    public SerializableArgument.Type<LongArgument> type();
+    public static ArgumentType<Long> longArg(MinMaxBounds.Bounds<Long> bounds);
+    public static ArgumentType<Long> longArg();
+    public static ArgumentType<Long> longArg(long min);
+    public static ArgumentType<Long> longArg(long min, long max);
+    public static long getLong(CommandContext<?> context, String name);
+}
+//// LootModifierArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+public class LootModifierArgument extends ValidatableResourceOrIdArgument<LootItemFunction> {
+    public static final SerializableArgument.Type<LootModifierArgument> TYPE;
+    public LootModifierArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<LootModifierArgument> type();
+    public static ArgumentType<ValidationWrapper<LootItemFunction>> lootModifier(ContextKeySet contextKeySet);
+    public static ValidationWrapper<LootItemFunction> getLootModifier(CommandContext<?> context, String name);
+}
+//// LootPredicateArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+public class LootPredicateArgument extends ValidatableResourceOrIdArgument<LootItemCondition> {
+    public static final SerializableArgument.Type<LootPredicateArgument> TYPE;
+    public LootPredicateArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<LootPredicateArgument> type();
+    public static ArgumentType<ValidationWrapper<LootItemCondition>> lootPredicate(ContextKeySet contextKeySet);
+    public static ValidationWrapper<LootItemCondition> getLootPredicate(CommandContext<?> context, String name);
+}
+//// LootTableArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.LootTable;
+public class LootTableArgument extends ValidatableResourceOrIdArgument<LootTable> {
+    public static final SerializableArgument.Type<LootTableArgument> TYPE;
+    public LootTableArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<LootTableArgument> type();
+    public static ArgumentType<ValidationWrapper<LootTable>> lootTable(ContextKeySet contextKeySet);
+    public static ValidationWrapper<LootTable> getLootTable(CommandContext<?> context, String name) throws CommandSyntaxException;
+}
 //// MessageArgument.java
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
-public class MessageArgument implements SignedArgument<Message> {
-    public static MessageArgument message();
+public class MessageArgument implements SignedArgument<MessageArgument.Message> {
+    public static final MessageArgument INSTANCE;
+    public static final SerializableArgument.Type<MessageArgument> TYPE;
+    private MessageArgument();
+    public SerializableArgument.Type<MessageArgument> type();
+    public static ArgumentType<MessageArgument.Message> message();
     public static Component getMessage(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public static void resolveChatMessage(CommandContext<CommandSourceStack> context, String name, Consumer<PlayerChatMessage> task) throws CommandSyntaxException;
-    public Message parse(StringReader reader) throws CommandSyntaxException;
-    public <S> Message parse(StringReader reader, S source) throws CommandSyntaxException;
+    public MessageArgument.Message parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
     public Collection<String> getExamples();
-    public static record Message(String text, Part[] parts) {
+    public record Message(String text, MessageArgument.Part[] parts) {
         public Component toComponent(CommandSourceStack sender, boolean allowSelectors) throws CommandSyntaxException;
-        public static Message parseText(StringReader reader, boolean allowSelectors) throws CommandSyntaxException;
+        public static MessageArgument.Message parseText(StringReader reader, boolean allowSelectors) throws CommandSyntaxException;
     }
-    public static record Part(int start, int end, EntitySelector selector) {
+    public record Part(int start, int end, EntitySelector selector) {
         public Component toComponent(CommandSourceStack sender) throws CommandSyntaxException;
     }
 }
@@ -294,21 +509,72 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-public class NbtPathArgument implements ArgumentType<NbtPath> {
+public class NbtPathArgument implements SerializableArgument.ContextFree<NbtPathArgument.NbtPath> {
+    public static final NbtPathArgument INSTANCE;
+    public static final SerializableArgument.Type<NbtPathArgument> TYPE;
     public static final SimpleCommandExceptionType ERROR_INVALID_NODE;
     public static final SimpleCommandExceptionType ERROR_DATA_TOO_DEEP;
     public static final DynamicCommandExceptionType ERROR_NOTHING_FOUND;
-    public static NbtPathArgument nbtPath();
-    public static NbtPath getPath(CommandContext<CommandSourceStack> context, String name);
-    public NbtPath parse(StringReader reader) throws CommandSyntaxException;
+    private NbtPathArgument();
+    public SerializableArgument.Type<NbtPathArgument> type();
+    public static ArgumentType<NbtPathArgument.NbtPath> nbtPath();
+    public static NbtPathArgument.NbtPath getPath(CommandContext<?> context, String name);
+    public NbtPathArgument.NbtPath parse(StringReader reader) throws CommandSyntaxException;
     public Collection<String> getExamples();
+    static class AllElementsNode implements NbtPathArgument.Node {
+        public static final NbtPathArgument.AllElementsNode INSTANCE;
+        public void getTag(Tag parent, List<Tag> output);
+        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
+    static class CompoundChildNode implements NbtPathArgument.Node {
+        public CompoundChildNode(String name);
+        public void getTag(Tag parent, List<Tag> output);
+        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
+    static class IndexedElementNode implements NbtPathArgument.Node {
+        public IndexedElementNode(int index);
+        public void getTag(Tag parent, List<Tag> output);
+        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
+    static class MatchElementNode implements NbtPathArgument.Node {
+        public MatchElementNode(CompoundTag pattern);
+        public void getTag(Tag parent, List<Tag> output);
+        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
+    static class MatchObjectNode implements NbtPathArgument.Node {
+        public MatchObjectNode(String name, CompoundTag pattern);
+        public void getTag(Tag parent, List<Tag> output);
+        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
+    static class MatchRootObjectNode implements NbtPathArgument.Node {
+        public MatchRootObjectNode(CompoundTag pattern);
+        public void getTag(Tag self, List<Tag> output);
+        public void getOrCreateTag(Tag self, Supplier<Tag> child, List<Tag> output);
+        public Tag createPreferredParentTag();
+        public int setTag(Tag parent, Supplier<Tag> toAdd);
+        public int removeTag(Tag parent);
+    }
     public static class NbtPath {
-        public static final Codec<NbtPath> CODEC;
-        public static NbtPath of(String string) throws CommandSyntaxException;
-        public NbtPath(String original, Node[] nodes, Object2IntMap<Node> nodeToOriginalPosition);
+        public static final Codec<NbtPathArgument.NbtPath> CODEC;
+        public static NbtPathArgument.NbtPath of(String string) throws CommandSyntaxException;
+        public NbtPath(String original, NbtPathArgument.Node[] nodes, Object2IntMap<NbtPathArgument.Node> nodeToOriginalPosition);
         public List<Tag> get(Tag tag) throws CommandSyntaxException;
         public int countMatching(Tag tag);
         public List<Tag> getOrCreate(Tag tag, Supplier<Tag> newTagValue) throws CommandSyntaxException;
@@ -329,64 +595,21 @@ public class NbtPathArgument implements ArgumentType<NbtPath> {
         default List<Tag> getOrCreate(List<Tag> tags, Supplier<Tag> child);
         default List<Tag> collect(List<Tag> tags, BiConsumer<Tag, List<Tag>> collector);
     }
-    static class CompoundChildNode implements Node {
-        public CompoundChildNode(String name);
-        public void getTag(Tag parent, List<Tag> output);
-        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
-    static class IndexedElementNode implements Node {
-        public IndexedElementNode(int index);
-        public void getTag(Tag parent, List<Tag> output);
-        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
-    static class MatchElementNode implements Node {
-        public MatchElementNode(CompoundTag pattern);
-        public void getTag(Tag parent, List<Tag> output);
-        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
-    static class AllElementsNode implements Node {
-        public static final AllElementsNode INSTANCE;
-        public void getTag(Tag parent, List<Tag> output);
-        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
-    static class MatchObjectNode implements Node {
-        public MatchObjectNode(String name, CompoundTag pattern);
-        public void getTag(Tag parent, List<Tag> output);
-        public void getOrCreateTag(Tag parent, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
-    static class MatchRootObjectNode implements Node {
-        public MatchRootObjectNode(CompoundTag pattern);
-        public void getTag(Tag self, List<Tag> output);
-        public void getOrCreateTag(Tag self, Supplier<Tag> child, List<Tag> output);
-        public Tag createPreferredParentTag();
-        public int setTag(Tag parent, Supplier<Tag> toAdd);
-        public int removeTag(Tag parent);
-    }
 }
 //// NbtTagArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.Collection;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 import net.minecraft.util.parsing.packrat.commands.ParserBasedArgument;
-public class NbtTagArgument extends ParserBasedArgument<Tag> {
+public class NbtTagArgument extends ParserBasedArgument<CommandParserState, Tag> {
+    public static final NbtTagArgument INSTANCE;
+    public static final SerializableArgument.Type<NbtTagArgument> TYPE;
     private NbtTagArgument();
-    public static NbtTagArgument nbtTag();
-    public static <S> Tag getNbtTag(CommandContext<S> context, String name);
+    public SerializableArgument.Type<NbtTagArgument> type();
+    public static ArgumentType<Tag> nbtTag();
+    public static Tag getNbtTag(CommandContext<?> context, String name);
     public Collection<String> getExamples();
 }
 //// ObjectiveArgument.java
@@ -399,13 +622,18 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.scores.Objective;
-public class ObjectiveArgument implements ArgumentType<String> {
-    public static ObjectiveArgument objective();
+public class ObjectiveArgument implements SerializableArgument.ContextFree<String> {
+    public static final ObjectiveArgument INSTANCE;
+    public static final SerializableArgument.Type<ObjectiveArgument> TYPE;
+    private ObjectiveArgument();
+    public SerializableArgument.Type<ObjectiveArgument> type();
+    public static ArgumentType<String> objective();
     public static Objective getObjective(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public static Objective getWritableObjective(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public String parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
 //// ObjectiveCriteriaArgument.java
@@ -418,16 +646,19 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.stats.StatType;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-public class ObjectiveCriteriaArgument implements ArgumentType<ObjectiveCriteria> {
+public class ObjectiveCriteriaArgument implements SerializableArgument.ContextFree<ObjectiveCriteria> {
+    public static final ObjectiveCriteriaArgument INSTANCE;
+    public static final SerializableArgument.Type<ObjectiveCriteriaArgument> TYPE;
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE;
     private ObjectiveCriteriaArgument();
-    public static ObjectiveCriteriaArgument criteria();
-    public static ObjectiveCriteria getCriteria(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<ObjectiveCriteriaArgument> type();
+    public static ArgumentType<ObjectiveCriteria> criteria();
+    public static ObjectiveCriteria getCriteria(CommandContext<?> context, String name);
     public ObjectiveCriteria parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public <T> String getName(StatType<T> type, Object value);
     public Collection<String> getExamples();
 }
@@ -440,20 +671,24 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.scores.ScoreAccess;
-public class OperationArgument implements ArgumentType<Operation> {
-    public static OperationArgument operation();
-    public static Operation getOperation(CommandContext<CommandSourceStack> context, String name);
-    public Operation parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+public class OperationArgument implements SerializableArgument.ContextFree<OperationArgument.Operation> {
+    public static final OperationArgument INSTANCE;
+    public static final SerializableArgument.Type<OperationArgument> TYPE;
+    private OperationArgument();
+    public SerializableArgument.Type<OperationArgument> type();
+    public static ArgumentType<OperationArgument.Operation> operation();
+    public static OperationArgument.Operation getOperation(CommandContext<?> context, String name);
+    public OperationArgument.Operation parse(StringReader reader) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    interface SimpleOperation extends Operation {
-        int apply(int a, int b) throws CommandSyntaxException;
-        default void apply(ScoreAccess a, ScoreAccess b) throws CommandSyntaxException;
-    }
     public interface Operation {
         void apply(ScoreAccess a, ScoreAccess b) throws CommandSyntaxException;
+    }
+    interface SimpleOperation extends OperationArgument.Operation {
+        int apply(int a, int b) throws CommandSyntaxException;
+        default void apply(ScoreAccess a, ScoreAccess b) throws CommandSyntaxException;
     }
 }
 //// ParticleArgument.java
@@ -466,20 +701,34 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.particles.ParticleOptions;
-public class ParticleArgument implements ArgumentType<ParticleOptions> {
+public class ParticleArgument implements SerializableArgument<ParticleOptions> {
+    public static final ParticleArgument INSTANCE;
+    public static final SerializableArgument.Type<ParticleArgument> TYPE;
     public static final DynamicCommandExceptionType ERROR_UNKNOWN_PARTICLE;
     public static final DynamicCommandExceptionType ERROR_INVALID_OPTIONS;
-    public ParticleArgument(CommandBuildContext context);
-    public static ParticleArgument particle(CommandBuildContext context);
-    public static ParticleOptions getParticle(CommandContext<CommandSourceStack> context, String name);
-    public ParticleOptions parse(StringReader reader) throws CommandSyntaxException;
+    private ParticleArgument();
+    public SerializableArgument.Type<ParticleArgument> type();
+    public static ArgumentType<ParticleOptions> particle();
+    public static ParticleOptions getParticle(CommandContext<?> context, String name);
+    public ParticleOptions parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
     public Collection<String> getExamples();
-    public static ParticleOptions readParticle(StringReader reader, HolderLookup.Provider registries) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
+}
+//// PatternStringArgument.java
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
+public record PatternStringArgument(Pattern pattern, Optional<Component> errorMessage) implements SerializableArgument.ContextFree<String> {
+    public static final SimpleCommandExceptionType ERROR_NOT_MATCHED;
+    public static final SerializableArgument.Type<PatternStringArgument> TYPE;
+    public String parse(StringReader reader) throws CommandSyntaxException;
+    public SerializableArgument.Type<PatternStringArgument> type();
 }
 //// RangeArgument.java
 import com.mojang.brigadier.StringReader;
@@ -488,23 +737,30 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import net.minecraft.advancements.predicates.MinMaxBounds;
-import net.minecraft.commands.CommandSourceStack;
-public interface RangeArgument<T extends MinMaxBounds<?>> extends ArgumentType<T> {
-    static Ints intRange();
-    static Floats floatRange();
-    public static class Ints implements RangeArgument<MinMaxBounds.Ints> {
-        public static MinMaxBounds.Ints getRange(CommandContext<CommandSourceStack> context, String name);
-        public MinMaxBounds.Ints parse(StringReader reader) throws CommandSyntaxException;
+public interface RangeArgument<T extends MinMaxBounds<?>> extends SerializableArgument.ContextFree<T> {
+    static ArgumentType<MinMaxBounds.Ints> intRange();
+    static ArgumentType<MinMaxBounds.Doubles> floatRange();
+    SerializableArgument.Type<? extends RangeArgument<T>> type();
+    class Floats implements RangeArgument<MinMaxBounds.Doubles> {
+        public static final RangeArgument.Floats INSTANCE;
+        public static final SerializableArgument.Type<RangeArgument.Floats> TYPE;
+        private Floats();
+        public SerializableArgument.Type<RangeArgument.Floats> type();
+        public static MinMaxBounds.Doubles getRange(CommandContext<?> context, String name);
+        public MinMaxBounds.Doubles parse(StringReader reader) throws CommandSyntaxException;
         public Collection<String> getExamples();
     }
-    public static class Floats implements RangeArgument<MinMaxBounds.Doubles> {
-        public static MinMaxBounds.Doubles getRange(CommandContext<CommandSourceStack> context, String name);
-        public MinMaxBounds.Doubles parse(StringReader reader) throws CommandSyntaxException;
+    class Ints implements RangeArgument<MinMaxBounds.Ints> {
+        public static final RangeArgument.Ints INSTANCE;
+        public static final SerializableArgument.Type<RangeArgument.Ints> TYPE;
+        private Ints();
+        public SerializableArgument.Type<RangeArgument.Ints> type();
+        public static MinMaxBounds.Ints getRange(CommandContext<?> context, String name);
+        public MinMaxBounds.Ints parse(StringReader reader) throws CommandSyntaxException;
         public Collection<String> getExamples();
     }
 }
 //// ResourceArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -515,98 +771,44 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.clock.WorldClock;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.timeline.Timeline;
-public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
-    public static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE;
-    public static final Dynamic3CommandExceptionType ERROR_INVALID_RESOURCE_TYPE;
-    public ResourceArgument(CommandBuildContext context, ResourceKey<? extends Registry<T>> registryKey);
-    public static <T> ResourceArgument<T> resource(CommandBuildContext context, ResourceKey<? extends Registry<T>> key);
-    public static <T> Holder.Reference<T> getResource(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException;
-    public static Holder.Reference<Attribute> getAttribute(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<EntityType<?>> getSummonableEntityType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<MobEffect> getMobEffect(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<Enchantment> getEnchantment(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<WorldClock> getClock(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<Timeline> getTimeline(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public Holder.Reference<T> parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
-    public Collection<String> getExamples();
-    public static class Info<T> implements ArgumentTypeInfo<ResourceArgument<T>, Info<T>.Template> {
-        public void serializeToNetwork(Info<T>.Template template, FriendlyByteBuf out);
-        public Info<T>.Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Info<T>.Template template, JsonObject out);
-        public Info<T>.Template unpack(ResourceArgument<T> argument);
-        public final class Template implements ArgumentTypeInfo.Template<ResourceArgument<T>> {
-            private Template(ResourceKey<? extends Registry<T>> registryKey);
-            public ResourceArgument<T> instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ResourceArgument<T>, ?> type();
-        }
-    }
-}
-//// ResourceKeyArgument.java
-import com.google.gson.JsonObject;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import java.util.Collection;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Predicate;
-import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-public class ResourceKeyArgument<T> implements ArgumentType<ResourceKey<T>> {
-    public ResourceKeyArgument(ResourceKey<? extends Registry<T>> registryKey);
-    public ResourceKeyArgument(ResourceKey<? extends Registry<T>> registryKey, Predicate<T> filter);
-    public static <T> ResourceKeyArgument<T> key(ResourceKey<? extends Registry<T>> key);
-    public static <T> ResourceKeyArgument<T> key(ResourceKey<? extends Registry<T>> key, Predicate<T> filter);
-    public static <T> ResourceKey<T> getRegistryKey(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey, DynamicCommandExceptionType exceptionType) throws CommandSyntaxException;
-    public static Holder.Reference<Structure> getStructure(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Holder.Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static RecipeHolder<?> getRecipe(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static AdvancementHolder getAdvancement(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public ResourceKey<T> parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+import net.minecraft.world.timeline.Timeline;
+public class ResourceArgument implements SerializableArgument<Holder.Reference<?>> {
+    public static final SerializableArgument.Type<ResourceArgument> TYPE;
+    public static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE;
+    public static final Dynamic3CommandExceptionType ERROR_INVALID_RESOURCE_TYPE;
+    public ResourceArgument(ResourceKey<? extends Registry<?>> registryKey);
+    public SerializableArgument.Type<ResourceArgument> type();
+    public static <T> ArgumentType<Holder.Reference<?>> resource(ResourceKey<? extends Registry<T>> key);
+    public static <T> Holder.Reference<T> getResource(CommandContext<?> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException;
+    public static Holder.Reference<Attribute> getAttribute(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<EntityType<?>> getSummonableEntityType(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<Enchantment> getEnchantment(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<WorldClock> getClock(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<Timeline> getTimeline(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<Structure> getStructure(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<StructureTemplatePool> getStructureTemplatePool(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static RecipeHolder<Recipe<?>> getLearnableRecipe(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public static Holder.Reference<Advancement> getAdvancement(CommandContext<?> context, String name) throws CommandSyntaxException;
+    public Holder.Reference<?> parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class Info<T> implements ArgumentTypeInfo<ResourceKeyArgument<T>, Info<T>.Template> {
-        public void serializeToNetwork(Info<T>.Template template, FriendlyByteBuf out);
-        public Info<T>.Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Info<T>.Template template, JsonObject out);
-        public Info<T>.Template unpack(ResourceKeyArgument<T> argument);
-        public final class Template implements ArgumentTypeInfo.Template<ResourceKeyArgument<T>> {
-            private Template(ResourceKey<? extends Registry<T>> registryKey);
-            public ResourceKeyArgument<T> instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ResourceKeyArgument<T>, ?> type();
-        }
-    }
 }
 //// ResourceOrIdArgument.java
-import com.mojang.brigadier.ImmutableStringReader;
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
@@ -617,78 +819,44 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.dialog.Dialog;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 import net.minecraft.util.parsing.packrat.commands.Grammar;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
-import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
-public class ResourceOrIdArgument<T> implements ArgumentType<Holder<T>> {
+public abstract class ResourceOrIdArgument<Raw, Value> implements SerializableArgument<Value> {
     static final Collection<String> EXAMPLES;
     public static final DynamicCommandExceptionType ERROR_FAILED_TO_PARSE;
     public static final Dynamic2CommandExceptionType ERROR_NO_SUCH_ELEMENT;
     public static final DynamicOps<Tag> OPS;
-    protected ResourceOrIdArgument(CommandBuildContext context, ResourceKey<? extends Registry<T>> registryKey, Codec<T> codec);
-    public static <T, O> Grammar<Result<T, O>> createGrammar(ResourceKey<? extends Registry<T>> registryKey, DynamicOps<O> ops);
-    public static LootTableArgument lootTable(CommandBuildContext context);
-    public static Holder<LootTable> getLootTable(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static LootModifierArgument lootModifier(CommandBuildContext context);
-    public static Holder<LootItemFunction> getLootModifier(CommandContext<CommandSourceStack> context, String name);
-    public static LootPredicateArgument lootPredicate(CommandBuildContext context);
-    public static Holder<LootItemCondition> getLootPredicate(CommandContext<CommandSourceStack> context, String name);
-    public static ContextFloatProviderArgument floatProvider(CommandBuildContext context);
-    public static Holder<ContextFloatProvider> getFloatProvider(CommandContext<CommandSourceStack> context, String name);
-    public static ContextIntProviderArgument intProvider(CommandBuildContext context);
-    public static Holder<ContextIntProvider> getIntProvider(CommandContext<CommandSourceStack> context, String name);
-    public static FeatureArgument feature(CommandBuildContext context);
-    public static Holder<Feature> getFeature(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static DialogArgument dialog(CommandBuildContext context);
-    public static Holder<Dialog> getDialog(CommandContext<CommandSourceStack> context, String name);
-    public Holder<T> parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    protected ResourceOrIdArgument(ResourceKey<? extends Registry<Raw>> registryKey, Codec<Raw> codec);
+    public abstract SerializableArgument.Type<? extends ResourceOrIdArgument<Raw, Value>> type();
+    public static <T, O> Grammar<CommandParserState, ResourceOrIdArgument.Result<T, O>> createGrammar(ResourceKey<? extends Registry<T>> registryKey, DynamicOps<O> ops);
+    public Value parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    protected abstract Value convert(ParseContext context, Holder<Raw> raw) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class LootTableArgument extends ResourceOrIdArgument<LootTable> {
-        protected LootTableArgument(CommandBuildContext context);
+    public record InlineResult<T, O>(O value) implements ResourceOrIdArgument.Result<T, O> {
+        public Holder<T> parse(CommandParserState reader, HolderGetter.Provider registries, DynamicOps<O> ops, Codec<T> codec, HolderGetter<T> elementLookup) throws CommandSyntaxException;
     }
-    public static class LootModifierArgument extends ResourceOrIdArgument<LootItemFunction> {
-        protected LootModifierArgument(CommandBuildContext context);
-    }
-    public static class LootPredicateArgument extends ResourceOrIdArgument<LootItemCondition> {
-        protected LootPredicateArgument(CommandBuildContext context);
-    }
-    public static class ContextFloatProviderArgument extends ResourceOrIdArgument<ContextFloatProvider> {
-        protected ContextFloatProviderArgument(CommandBuildContext context);
-    }
-    public static class ContextIntProviderArgument extends ResourceOrIdArgument<ContextIntProvider> {
-        protected ContextIntProviderArgument(CommandBuildContext context);
-    }
-    public static class FeatureArgument extends ResourceOrIdArgument<Feature> {
-        protected FeatureArgument(CommandBuildContext context);
-    }
-    public static class DialogArgument extends ResourceOrIdArgument<Dialog> {
-        protected DialogArgument(CommandBuildContext context);
-    }
-    public static record InlineResult<T, O>(O value) implements Result<T, O> {
-        public Holder<T> parse(ImmutableStringReader reader, HolderLookup.Provider lookup, DynamicOps<O> ops, Codec<T> codec, HolderLookup.RegistryLookup<T> elementLookup) throws CommandSyntaxException;
-    }
-    public static record ReferenceResult<T, O>(ResourceKey<T> key) implements Result<T, O> {
-        public Holder<T> parse(ImmutableStringReader reader, HolderLookup.Provider lookup, DynamicOps<O> ops, Codec<T> codec, HolderLookup.RegistryLookup<T> elementLookup) throws CommandSyntaxException;
+    public record ReferenceResult<T, O>(ResourceKey<T> key) implements ResourceOrIdArgument.Result<T, O> {
+        public Holder<T> parse(CommandParserState reader, HolderGetter.Provider registries, DynamicOps<O> ops, Codec<T> codec, HolderGetter<T> elementLookup) throws CommandSyntaxException;
     }
     public interface Result<T, O> {
-        Holder<T> parse(ImmutableStringReader reader, HolderLookup.Provider lookup, DynamicOps<O> ops, Codec<T> codec, HolderLookup.RegistryLookup<T> elementLookup) throws CommandSyntaxException;
+        Holder<T> parse(CommandParserState reader, HolderGetter.Provider registries, DynamicOps<O> ops, Codec<T> codec, HolderGetter<T> elementLookup) throws CommandSyntaxException;
+    }
+    public static abstract class Simple<Value> extends ResourceOrIdArgument<Value, Holder<Value>> {
+        public Simple(ResourceKey<? extends Registry<Value>> registryKey, Codec<Value> codec);
+        protected Holder<Value> convert(ParseContext context, Holder<Value> raw);
+        protected static <T> Holder<T> getResource(CommandContext<?> context, String name);
+        public abstract SerializableArgument.Type<? extends ResourceOrIdArgument.Simple<Value>> type();
     }
 }
 //// ResourceOrTagArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -700,110 +868,40 @@ import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-public class ResourceOrTagArgument<T> implements ArgumentType<Result<T>> {
-    public ResourceOrTagArgument(CommandBuildContext context, ResourceKey<? extends Registry<T>> registryKey);
-    public static <T> ResourceOrTagArgument<T> resourceOrTag(CommandBuildContext context, ResourceKey<? extends Registry<T>> key);
-    public static <T> Result<T> getResourceOrTag(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException;
-    public Result<T> parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+public class ResourceOrTagArgument implements SerializableArgument<ResourceOrTagArgument.Result<?>> {
+    public static final SerializableArgument.Type<ResourceOrTagArgument> TYPE;
+    public ResourceOrTagArgument(ResourceKey<? extends Registry<?>> registryKey);
+    public SerializableArgument.Type<ResourceOrTagArgument> type();
+    public static ArgumentType<ResourceOrTagArgument.Result<?>> resourceOrTag(ResourceKey<? extends Registry<?>> key);
+    public static <T> ResourceOrTagArgument.Result<T> getResourceOrTag(CommandContext<?> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException;
+    public ResourceOrTagArgument.Result<?> parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    static record ResourceResult<T>(Holder.Reference<T> value) implements Result<T> {
+    record ResourceResult<T>(Holder.Reference<T> value) implements ResourceOrTagArgument.Result<T> {
         public Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap();
-        public <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
+        public <E> Optional<ResourceOrTagArgument.Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
         public boolean test(Holder<T> holder);
         public String asPrintable();
-    }
-    static record TagResult<T>(HolderSet.Named<T> tag) implements Result<T> {
-        public Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap();
-        public <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
-        public boolean test(Holder<T> holder);
-        public String asPrintable();
-    }
-    public static class Info<T> implements ArgumentTypeInfo<ResourceOrTagArgument<T>, Info<T>.Template> {
-        public void serializeToNetwork(Info<T>.Template template, FriendlyByteBuf out);
-        public Info<T>.Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Info<T>.Template template, JsonObject out);
-        public Info<T>.Template unpack(ResourceOrTagArgument<T> argument);
-        public final class Template implements ArgumentTypeInfo.Template<ResourceOrTagArgument<T>> {
-            private Template(ResourceKey<? extends Registry<T>> registryKey);
-            public ResourceOrTagArgument<T> instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ResourceOrTagArgument<T>, ?> type();
-        }
     }
     public interface Result<T> extends Predicate<Holder<T>> {
         Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap();
-        <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
+        <E> Optional<ResourceOrTagArgument.Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
         String asPrintable();
     }
-}
-//// ResourceOrTagKeyArgument.java
-import com.google.gson.JsonObject;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import com.mojang.datafixers.util.Either;
-import java.util.Collection;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Predicate;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
-public class ResourceOrTagKeyArgument<T> implements ArgumentType<Result<T>> {
-    public ResourceOrTagKeyArgument(ResourceKey<? extends Registry<T>> registryKey);
-    public static <T> ResourceOrTagKeyArgument<T> resourceOrTagKey(ResourceKey<? extends Registry<T>> key);
-    public static <T> Result<T> getResourceOrTagKey(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey, DynamicCommandExceptionType exceptionType) throws CommandSyntaxException;
-    public Result<T> parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
-    public Collection<String> getExamples();
-    static record ResourceResult<T>(ResourceKey<T> key) implements Result<T> {
-        public Either<ResourceKey<T>, TagKey<T>> unwrap();
-        public <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
+    record TagResult<T>(HolderSet.Named<T> tag) implements ResourceOrTagArgument.Result<T> {
+        public Either<Holder.Reference<T>, HolderSet.Named<T>> unwrap();
+        public <E> Optional<ResourceOrTagArgument.Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
         public boolean test(Holder<T> holder);
         public String asPrintable();
-    }
-    static record TagResult<T>(TagKey<T> key) implements Result<T> {
-        public Either<ResourceKey<T>, TagKey<T>> unwrap();
-        public <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
-        public boolean test(Holder<T> holder);
-        public String asPrintable();
-    }
-    public static class Info<T> implements ArgumentTypeInfo<ResourceOrTagKeyArgument<T>, Info<T>.Template> {
-        public void serializeToNetwork(Info<T>.Template template, FriendlyByteBuf out);
-        public Info<T>.Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Info<T>.Template template, JsonObject out);
-        public Info<T>.Template unpack(ResourceOrTagKeyArgument<T> argument);
-        public final class Template implements ArgumentTypeInfo.Template<ResourceOrTagKeyArgument<T>> {
-            private Template(ResourceKey<? extends Registry<T>> registryKey);
-            public ResourceOrTagKeyArgument<T> instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ResourceOrTagKeyArgument<T>, ?> type();
-        }
-    }
-    public interface Result<T> extends Predicate<Holder<T>> {
-        Either<ResourceKey<T>, TagKey<T>> unwrap();
-        <E> Optional<Result<E>> cast(ResourceKey<? extends Registry<E>> registryKey);
-        String asPrintable();
     }
 }
 //// ResourceSelectorArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -813,79 +911,75 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-public class ResourceSelectorArgument<T> implements ArgumentType<Collection<Holder.Reference<T>>> {
+public class ResourceSelectorArgument implements SerializableArgument.ContextFree<ResourceSelectorArgument.Result<?>> {
+    public static final SerializableArgument.Type<ResourceSelectorArgument> TYPE;
     public static final Dynamic2CommandExceptionType ERROR_NO_MATCHES;
-    private ResourceSelectorArgument(CommandBuildContext context, ResourceKey<? extends Registry<T>> registryKey);
-    public Collection<Holder.Reference<T>> parse(StringReader reader) throws CommandSyntaxException;
+    public ResourceSelectorArgument(ResourceKey<? extends Registry<?>> registryKey);
+    public SerializableArgument.Type<ResourceSelectorArgument> type();
+    public ResourceSelectorArgument.Result<?> parse(StringReader reader) throws CommandSyntaxException;
     public static <T> Collection<Holder.Reference<T>> parse(StringReader reader, HolderLookup<T> registry);
-    public static <T> ResourceSelectorArgument<T> resourceSelector(CommandBuildContext context, ResourceKey<? extends Registry<T>> registry);
-    public static <T> Collection<Holder.Reference<T>> getSelectedResources(CommandContext<CommandSourceStack> context, String name);
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public static ArgumentType<ResourceSelectorArgument.Result<?>> resourceSelector(ResourceKey<? extends Registry<?>> registry);
+    public static <T> ResourceSelectorArgument.Result<T> getSelectedResources(CommandContext<?> context, String name);
+    public static <T> Collection<Holder.Reference<T>> getAndLookupSelectedResources(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class Info<T> implements ArgumentTypeInfo<ResourceSelectorArgument<T>, Info<T>.Template> {
-        public void serializeToNetwork(Info<T>.Template template, FriendlyByteBuf out);
-        public Info<T>.Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Info<T>.Template template, JsonObject out);
-        public Info<T>.Template unpack(ResourceSelectorArgument<T> argument);
-        public final class Template implements ArgumentTypeInfo.Template<ResourceSelectorArgument<T>> {
-            private Template(ResourceKey<? extends Registry<T>> registryKey);
-            public ResourceSelectorArgument<T> instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ResourceSelectorArgument<T>, ?> type();
-        }
+    public static class Result<T> {
+        public Result(ResourceKey<? extends Registry<? extends T>> registryKey, String pattern);
+        public Collection<Holder.Reference<T>> selectFromRegistry(HolderLookup.Provider registries) throws CommandSyntaxException;
     }
 }
 //// ScoreHolderArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
-import java.util.function.Supplier;
-import net.minecraft.commands.CommandBuildContext;
+import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.selector.EntitySelector;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.scores.ScoreHolder;
-public class ScoreHolderArgument implements ArgumentType<Result> {
+public class ScoreHolderArgument implements SerializableArgument<ScoreHolderArgument.Result> {
+    public static final ScoreHolderArgument.WildcardSupplier EMPTY_WILDCARD;
+    public static final ScoreHolderArgument.WildcardSupplier TRACKED_PLAYERS_WILDCARD;
+    public static final SerializableArgument.Type<ScoreHolderArgument> TYPE;
     public static final SuggestionProvider<CommandSourceStack> SUGGEST_SCORE_HOLDERS;
     public ScoreHolderArgument(boolean multiple);
-    public static ScoreHolder getName(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Collection<ScoreHolder> getNames(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Collection<ScoreHolder> getNamesWithDefaultWildcard(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
-    public static Collection<ScoreHolder> getNames(CommandContext<CommandSourceStack> context, String name, Supplier<Collection<ScoreHolder>> wildcard) throws CommandSyntaxException;
-    public static ScoreHolderArgument scoreHolder();
-    public static ScoreHolderArgument scoreHolders();
-    public Result parse(StringReader reader) throws CommandSyntaxException;
-    public <S> Result parse(StringReader reader, S source) throws CommandSyntaxException;
+    public SerializableArgument.Type<ScoreHolderArgument> type();
+    public static ScoreHolder getName(CommandContext<CommandSourceStack> context, String name, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    public static ScoreHolder getName(MinecraftServer server, CommandContext<CommandSourceStack> context, String name, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    public static Collection<? extends ScoreHolder> getNames(CommandContext<CommandSourceStack> context, String name, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    public static Collection<? extends ScoreHolder> getNames(MinecraftServer server, CommandContext<CommandSourceStack> context, String name, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    public static Stream<? extends ScoreHolder> getSuggestedNames(MinecraftServer server, CommandContext<? extends SuggestionContext> context, String name, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    public static ArgumentType<ScoreHolderArgument.Result> scoreHolder();
+    public static ArgumentType<ScoreHolderArgument.Result> scoreHolders();
+    public ScoreHolderArgument.Result parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
     public Collection<String> getExamples();
-    public static class SelectorResult implements Result {
-        public SelectorResult(EntitySelector selector);
-        public Collection<ScoreHolder> getNames(CommandSourceStack sender, Supplier<Collection<ScoreHolder>> wildcard) throws CommandSyntaxException;
-    }
-    public static class Info implements ArgumentTypeInfo<ScoreHolderArgument, Template> {
-        public void serializeToNetwork(Template template, FriendlyByteBuf out);
-        public Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Template template, JsonObject out);
-        public Template unpack(ScoreHolderArgument argument);
-        public final class Template implements ArgumentTypeInfo.Template<ScoreHolderArgument> {
-            private Template(boolean multiple);
-            public ScoreHolderArgument instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<ScoreHolderArgument, ?> type();
-        }
+    public interface ContextFreeResult extends ScoreHolderArgument.Result {
+        Collection<? extends ScoreHolder> getNames(MinecraftServer server, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+        default Collection<? extends ScoreHolder> getNames(MinecraftServer server, CommandSourceStack sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+        default Stream<? extends ScoreHolder> getSuggestedNames(MinecraftServer server, SuggestionContext sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
     }
     public interface Result {
-        Collection<ScoreHolder> getNames(CommandSourceStack sender, Supplier<Collection<ScoreHolder>> wildcard) throws CommandSyntaxException;
+        Collection<? extends ScoreHolder> getNames(MinecraftServer server, CommandSourceStack sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+        Stream<? extends ScoreHolder> getSuggestedNames(MinecraftServer server, SuggestionContext sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    }
+    public static class SelectorResult implements ScoreHolderArgument.Result {
+        public SelectorResult(EntitySelector selector);
+        public Collection<? extends ScoreHolder> getNames(MinecraftServer server, CommandSourceStack sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+        public Stream<? extends ScoreHolder> getSuggestedNames(MinecraftServer server, SuggestionContext sender, ScoreHolderArgument.WildcardSupplier wildcard) throws CommandSyntaxException;
+    }
+    public interface WildcardSupplier {
+        Collection<ScoreHolder> get(MinecraftServer server);
     }
 }
 //// ScoreboardSlotArgument.java
@@ -898,20 +992,78 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.scores.DisplaySlot;
-public class ScoreboardSlotArgument implements ArgumentType<DisplaySlot> {
+public class ScoreboardSlotArgument implements SerializableArgument.ContextFree<DisplaySlot> {
+    public static final ScoreboardSlotArgument INSTANCE;
+    public static final SerializableArgument.Type<ScoreboardSlotArgument> TYPE;
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE;
     private ScoreboardSlotArgument();
-    public static ScoreboardSlotArgument displaySlot();
-    public static DisplaySlot getDisplaySlot(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<ScoreboardSlotArgument> type();
+    public static ArgumentType<DisplaySlot> displaySlot();
+    public static DisplaySlot getDisplaySlot(CommandContext<?> context, String name);
     public DisplaySlot parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
-//// SignedArgument.java
+//// SerializableArgument.java
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-public interface SignedArgument<T> extends ArgumentType<T> {
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.serialization.MapCodec;
+import java.util.Collection;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public interface SerializableArgument<T> {
+    T parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    default CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+    SerializableArgument.Type<? extends SerializableArgument<T>> type();
+    default ArgumentType<T> toBrigadier();
+    default Collection<String> getExamples();
+    static <T> SerializableArgument.BrigadierWrapper<T> castOrThrow(ArgumentType<T> original);
+    static <T> SerializableArgument<T> unwrapOrThrow(ArgumentType<T> original);
+    static <A extends SerializableArgument<?>> SerializableArgument.Type<A> singletonType(A instance);
+    interface BrigadierWrapper<T> extends ArgumentType<T> {
+        SerializableArgument<T> argument();
+        default Collection<String> getExamples();
+        default <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    }
+    interface ContextFree<T> extends SerializableArgument<T> {
+        T parse(StringReader reader) throws CommandSyntaxException;
+        default T parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+        SerializableArgument.Type<? extends SerializableArgument.ContextFree<T>> type();
+        default ArgumentType<T> toBrigadier();
+    }
+    record ContextFreeBrigadierWrapper<T>(SerializableArgument.ContextFree<T> argument) implements SerializableArgument.BrigadierWrapper<T> {
+        public T parse(StringReader reader) throws CommandSyntaxException;
+        public <S> T parse(StringReader reader, S source) throws CommandSyntaxException;
+    }
+    record ContextfulBrigadierWrapper<T>(SerializableArgument<T> argument) implements SerializableArgument.BrigadierWrapper<T> {
+        public T parse(StringReader reader) throws CommandSyntaxException;
+        public <S> T parse(StringReader reader, S source) throws CommandSyntaxException;
+    }
+    record Type<A extends SerializableArgument<?>>(MapCodec<A> codec, StreamCodec<? super RegistryFriendlyByteBuf, A> streamCodec) {
+    }
+}
+//// SerializableArgumentTypes.java
+import com.mojang.serialization.Codec;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public class SerializableArgumentTypes {
+    public static final Codec<SerializableArgument<?>> CODEC;
+    public static final StreamCodec<RegistryFriendlyByteBuf, SerializableArgument<?>> STREAM_CODEC;
+    public static void bootstrap(WritableRegistry<SerializableArgument.Type<?>> registry);
+}
+//// SignedArgument.java
+public interface SignedArgument<T> extends SerializableArgument<T> {
+    SerializableArgument.Type<? extends SignedArgument<T>> type();
 }
 //// SlotArgument.java
 import com.mojang.brigadier.StringReader;
@@ -922,12 +1074,16 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
-public class SlotArgument implements ArgumentType<Integer> {
-    public static SlotArgument slot();
-    public static int getSlot(CommandContext<CommandSourceStack> context, String name);
+import net.minecraft.commands.suggestions.SuggestionContext;
+public class SlotArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final SlotArgument INSTANCE;
+    public static final SerializableArgument.Type<SlotArgument> TYPE;
+    private SlotArgument();
+    public SerializableArgument.Type<SlotArgument> type();
+    public static ArgumentType<Integer> slot();
+    public static int getSlot(CommandContext<?> context, String name);
     public Integer parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
 //// SlotSourceArgument.java
@@ -940,29 +1096,28 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.Holder;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.inventory.SlotRange;
 import net.minecraft.world.item.slot.SlotSource;
-public class SlotSourceArgument implements ArgumentType<Result> {
-    private SlotSourceArgument(CommandBuildContext context);
-    public static SlotSourceArgument slotSource(CommandBuildContext context);
-    public static Result getSlotSource(CommandContext<CommandSourceStack> context, String name);
-    public Result parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+public class SlotSourceArgument implements SerializableArgument<SlotSourceArgument.SlotResult>, ValidatableArgument {
+    public static final SerializableArgument.Type<SlotSourceArgument> TYPE;
+    public SlotSourceArgument(ContextKeySet contextKeySet);
+    public SerializableArgument.Type<SlotSourceArgument> type();
+    public ContextKeySet contextKeySet();
+    public static ArgumentType<SlotSourceArgument.SlotResult> slotSource(ContextKeySet contextKeySet);
+    public static SlotSourceArgument.SlotResult getSlotSource(CommandContext<?> context, String name);
+    public SlotSourceArgument.SlotResult parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static record HolderResult(Holder<SlotSource> holder) implements Result {
-        public SlotSource value();
-        public Optional<String> name();
+    static class RawArgument extends ValidatableResourceOrIdArgument<SlotSource> {
+        public static final SerializableArgument.Type<SlotSourceArgument.RawArgument> TYPE;
+        private RawArgument(ContextKeySet contextKeySet);
+        public SerializableArgument.Type<SlotSourceArgument.RawArgument> type();
     }
-    public static record LiteralResult(SlotRange slotRange) implements Result {
-        public SlotSource value();
+    public record SlotResult(ValidationWrapper<SlotSource> value, Optional<SlotRange> originalSlotRange) {
         public Optional<String> name();
-    }
-    public interface Result {
-        SlotSource value();
-        Optional<String> name();
     }
 }
 //// SlotsArgument.java
@@ -974,19 +1129,52 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.inventory.SlotRange;
-public class SlotsArgument implements ArgumentType<SlotRange> {
+public class SlotsArgument implements SerializableArgument.ContextFree<SlotRange> {
+    public static final SlotsArgument INSTANCE;
+    public static final SerializableArgument.Type<SlotsArgument> TYPE;
     static final Collection<String> EXAMPLES;
-    public static SlotsArgument slots();
-    public static SlotRange getSlots(CommandContext<CommandSourceStack> context, String name);
+    private SlotsArgument();
+    public SerializableArgument.Type<SlotsArgument> type();
+    public static ArgumentType<SlotRange> slots();
+    public static SlotRange getSlots(CommandContext<?> context, String name);
     public SlotRange parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
+}
+//// StringArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+public abstract class StringArgument extends BrigadierWrapperArgument<String, StringArgumentType> {
+    public abstract SerializableArgument.Type<? extends StringArgument> type();
+    private StringArgument(StringArgumentType type);
+    public static ArgumentType<String> word();
+    public static ArgumentType<String> string();
+    public static ArgumentType<String> greedyString();
+    public static String getString(CommandContext<?> context, String name);
+    public static class Greedy extends StringArgument {
+        public static final StringArgument.Greedy INSTANCE;
+        public static final SerializableArgument.Type<StringArgument.Greedy> TYPE;
+        private Greedy();
+        public SerializableArgument.Type<StringArgument.Greedy> type();
+    }
+    public static class Quoted extends StringArgument {
+        public static final StringArgument.Quoted INSTANCE;
+        public static final SerializableArgument.Type<StringArgument.Quoted> TYPE;
+        private Quoted();
+        public SerializableArgument.Type<StringArgument.Quoted> type();
+    }
+    public static class Word extends StringArgument {
+        public static final StringArgument.Word INSTANCE;
+        public static final SerializableArgument.Type<StringArgument.Word> TYPE;
+        private Word();
+        public SerializableArgument.Type<StringArgument.Word> type();
+    }
 }
 //// StringRepresentableArgument.java
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -995,28 +1183,30 @@ import com.mojang.serialization.Codec;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.util.StringRepresentable;
-public class StringRepresentableArgument<T extends Enum<T> & StringRepresentable> implements ArgumentType<T> {
+public abstract class StringRepresentableArgument<T extends Enum<T> & StringRepresentable> implements SerializableArgument.ContextFree<T> {
     protected StringRepresentableArgument(Codec<T> codec, Supplier<T[]> values);
+    public abstract SerializableArgument.Type<? extends StringRepresentableArgument<T>> type();
     public T parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
     protected String convertId(String id);
 }
 //// StyleArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import java.util.Collection;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Style;
+import net.minecraft.util.parsing.packrat.commands.CommandArgumentParser;
 import net.minecraft.util.parsing.packrat.commands.ParserBasedArgument;
-public class StyleArgument extends ParserBasedArgument<Style> {
-    public static final DynamicCommandExceptionType ERROR_INVALID_STYLE;
-    private StyleArgument(HolderLookup.Provider registries);
-    public static Style getStyle(CommandContext<CommandSourceStack> context, String name);
-    public static StyleArgument style(CommandBuildContext context);
+public class StyleArgument extends ParserBasedArgument<CommandArgumentParser.RegistryAwareState, Style> {
+    public static final StyleArgument INSTANCE;
+    public static final SerializableArgument.Type<StyleArgument> TYPE;
+    private StyleArgument();
+    public SerializableArgument.Type<StyleArgument> type();
+    public static Style getStyle(CommandContext<?> context, String name);
+    public static ArgumentType<Style> style();
     public Collection<String> getExamples();
 }
 //// SwingAnimationArgument.java
@@ -1028,14 +1218,18 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.item.SwingAnimationType;
-public class SwingAnimationArgument implements ArgumentType<SwingAnimationType> {
+public class SwingAnimationArgument implements SerializableArgument.ContextFree<SwingAnimationType> {
+    public static final SwingAnimationArgument INSTANCE;
+    public static final SerializableArgument.Type<SwingAnimationArgument> TYPE;
+    private SwingAnimationArgument();
+    public SerializableArgument.Type<SwingAnimationArgument> type();
     public SwingAnimationType parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static SwingAnimationArgument swingAnimationType();
-    public static SwingAnimationType getSwingAnimationType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
+    public static ArgumentType<SwingAnimationType> swingAnimationType();
+    public static SwingAnimationType getSwingAnimationType(CommandContext<?> context, String name);
 }
 //// TeamArgument.java
 import com.mojang.brigadier.StringReader;
@@ -1047,12 +1241,17 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.scores.PlayerTeam;
-public class TeamArgument implements ArgumentType<String> {
-    public static TeamArgument team();
+public class TeamArgument implements SerializableArgument.ContextFree<String> {
+    public static final TeamArgument INSTANCE;
+    public static final SerializableArgument.Type<TeamArgument> TYPE;
+    private TeamArgument();
+    public SerializableArgument.Type<TeamArgument> type();
+    public static ArgumentType<String> team();
     public static PlayerTeam getTeam(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException;
     public String parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
 //// TeamColorArgument.java
@@ -1065,37 +1264,45 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.world.scores.TeamColor;
-public class TeamColorArgument implements ArgumentType<TeamColor> {
+public class TeamColorArgument implements SerializableArgument.ContextFree<TeamColor> {
+    public static final TeamColorArgument INSTANCE;
+    public static final SerializableArgument.Type<TeamColorArgument> TYPE;
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE;
     private TeamColorArgument();
-    public static TeamColorArgument teamColor();
-    public static TeamColor getTeamColor(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<TeamColorArgument> type();
+    public static ArgumentType<TeamColor> teamColor();
+    public static TeamColor getTeamColor(CommandContext<?> context, String name);
     public TeamColor parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
 }
 //// TemplateMirrorArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.block.Mirror;
 public class TemplateMirrorArgument extends StringRepresentableArgument<Mirror> {
+    public static final TemplateMirrorArgument INSTANCE;
+    public static final SerializableArgument.Type<TemplateMirrorArgument> TYPE;
     private TemplateMirrorArgument();
-    public static StringRepresentableArgument<Mirror> templateMirror();
-    public static Mirror getMirror(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<TemplateMirrorArgument> type();
+    public static ArgumentType<Mirror> templateMirror();
+    public static Mirror getMirror(CommandContext<?> context, String name);
 }
 //// TemplateRotationArgument.java
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.block.Rotation;
 public class TemplateRotationArgument extends StringRepresentableArgument<Rotation> {
+    public static final TemplateRotationArgument INSTANCE;
+    public static final SerializableArgument.Type<TemplateRotationArgument> TYPE;
     private TemplateRotationArgument();
-    public static TemplateRotationArgument templateRotation();
-    public static Rotation getRotation(CommandContext<CommandSourceStack> context, String name);
+    public SerializableArgument.Type<TemplateRotationArgument> type();
+    public static ArgumentType<Rotation> templateRotation();
+    public static Rotation getRotation(CommandContext<?> context, String name);
 }
 //// TimeArgument.java
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -1104,27 +1311,18 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
-public class TimeArgument implements ArgumentType<Integer> {
-    private TimeArgument(int minimum);
-    public static TimeArgument time();
-    public static TimeArgument time(int minimum);
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.suggestions.SuggestionContext;
+public class TimeArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final SerializableArgument.Type<TimeArgument> TYPE;
+    public TimeArgument(MinMaxBounds.Bounds<Integer> bounds);
+    public SerializableArgument.Type<TimeArgument> type();
+    public static ArgumentType<Integer> unboundedTime();
+    public static ArgumentType<Integer> time(int minimum);
+    public static ArgumentType<Integer> time(int minimum, int maximum);
     public Integer parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder);
     public Collection<String> getExamples();
-    public static class Info implements ArgumentTypeInfo<TimeArgument, Template> {
-        public void serializeToNetwork(Template template, FriendlyByteBuf out);
-        public Template deserializeFromNetwork(FriendlyByteBuf in);
-        public void serializeToJson(Template template, JsonObject out);
-        public Template unpack(TimeArgument argument);
-        public final class Template implements ArgumentTypeInfo.Template<TimeArgument> {
-            private Template(int min);
-            public TimeArgument instantiate(CommandBuildContext context);
-            public ArgumentTypeInfo<TimeArgument, ?> type();
-        }
-    }
 }
 //// UuidArgument.java
 import com.mojang.brigadier.StringReader;
@@ -1134,13 +1332,67 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Collection;
 import java.util.UUID;
-import net.minecraft.commands.CommandSourceStack;
-public class UuidArgument implements ArgumentType<UUID> {
+public class UuidArgument implements SerializableArgument.ContextFree<UUID> {
+    public static final UuidArgument INSTANCE;
+    public static final SerializableArgument.Type<UuidArgument> TYPE;
     public static final SimpleCommandExceptionType ERROR_INVALID_UUID;
-    public static UUID getUuid(CommandContext<CommandSourceStack> source, String name);
-    public static UuidArgument uuid();
+    private UuidArgument();
+    public SerializableArgument.Type<UuidArgument> type();
+    public static UUID getUuid(CommandContext<?> source, String name);
+    public static ArgumentType<UUID> uuid();
     public UUID parse(StringReader reader) throws CommandSyntaxException;
     public Collection<String> getExamples();
+}
+//// ValidatableArgument.java
+import java.util.function.Function;
+import net.minecraft.util.context.ContextKeySet;
+public interface ValidatableArgument {
+    ContextKeySet contextKeySet();
+    static <T, Self extends ValidatableArgument & SerializableArgument<T>> SerializableArgument.Type<Self> codecWithValidation(Function<ContextKeySet, Self> factory);
+}
+//// ValidatableResourceOrIdArgument.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.Codec;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.Validatable;
+public abstract class ValidatableResourceOrIdArgument<T extends Validatable> extends ResourceOrIdArgument<T, ValidationWrapper<T>> implements ValidatableArgument {
+    protected ValidatableResourceOrIdArgument(ResourceKey<? extends Registry<T>> registryKey, Codec<T> codec, ContextKeySet contextKeySet);
+    public abstract SerializableArgument.Type<? extends ValidatableResourceOrIdArgument<T>> type();
+    public ContextKeySet contextKeySet();
+    protected static <T extends Validatable> ValidationWrapper<T> getResource(CommandContext<?> context, String name);
+    protected ValidationWrapper<T> convert(ParseContext context, Holder<T> raw) throws CommandSyntaxException;
+}
+//// ValidationWrapper.java
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.Validatable;
+public class ValidationWrapper<T extends Validatable> {
+    private ValidationWrapper(Holder<T> result, ContextKeySet contextKeySet);
+    public Optional<String> getRegisteredNameIfPresent();
+    public Holder<T> validateAndGet(ContextKeySet expectedKeySet) throws CommandSyntaxException;
+    public interface Provider {
+        ValidationWrapper.Provider IMMEDIATE;
+        ValidationWrapper.Provider LAZY;
+        <V extends Validatable> ValidationWrapper<V> getOrCreate(Holder<V> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+        class Collecting implements ValidationWrapper.Provider {
+            public <V extends Validatable> ValidationWrapper<V> getOrCreate(Holder<V> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+            public void validateAll(ProblemReporter.Collector problemReporter);
+            static class HolderValidators<V extends Validatable> {
+                private HolderValidators(Holder<V> holder);
+                public ValidationWrapper<V> getOrCreateWrapper(ContextKeySet contextKeySet);
+                public void validateAll(ProblemReporter problems);
+                public void markAllAsValidated();
+            }
+        }
+    }
 }
 //// WaypointArgument.java
 import com.mojang.brigadier.context.CommandContext;

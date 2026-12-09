@@ -31,4 +31,10 @@ public record SelectorContents(CompilableString<EntitySelector> selector, Option
     public <T> Optional<T> visit(FormattedText.ContentConsumer<T> output) {
         return output.accept(selector.source());
     }
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+        return java.util.Optional.empty();
+    }
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
 }

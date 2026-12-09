@@ -35,6 +35,7 @@ public enum CaveSurface implements StringRepresentable {
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 public record CountOnEveryLayerPlacement(IntProvider count) implements PlacementModifier {
@@ -42,6 +43,7 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
     public static CountOnEveryLayerPlacement of(IntProvider count);
     public static CountOnEveryLayerPlacement of(int count);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<CountOnEveryLayerPlacement> codec();
 }
 //// CountPlacement.java
@@ -61,6 +63,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 public record EnvironmentScanPlacement(Direction directionOfSearch, BlockPredicate targetCondition, BlockPredicate allowedSearchCondition, int maxSteps) implements PlacementModifier {
@@ -68,6 +71,7 @@ public record EnvironmentScanPlacement(Direction directionOfSearch, BlockPredica
     public static EnvironmentScanPlacement scanningFor(Direction directionOfSearch, BlockPredicate targetCondition, BlockPredicate allowedSearchCondition, int maxSteps);
     public static EnvironmentScanPlacement scanningFor(Direction directionOfSearch, BlockPredicate targetCondition, int maxSteps);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<EnvironmentScanPlacement> codec();
 }
 //// FeaturePlacer.java
@@ -85,17 +89,20 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public record FixedPlacement(List<BlockPos> positions) implements PlacementModifier {
     public static final MapCodec<FixedPlacement> CODEC;
     public static FixedPlacement of(BlockPos... pos);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<FixedPlacement> codec();
 }
 //// HeightRangePlacement.java
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
@@ -105,29 +112,34 @@ public record HeightRangePlacement(HeightProvider height) implements PlacementMo
     public static HeightRangePlacement uniform(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
     public static HeightRangePlacement triangle(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<HeightRangePlacement> codec();
 }
 //// HeightmapPlacement.java
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
 public record HeightmapPlacement(Heightmap.Types heightmap) implements PlacementModifier {
     public static final MapCodec<HeightmapPlacement> CODEC;
     public static HeightmapPlacement onHeightmap(Heightmap.Types heightmap);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<HeightmapPlacement> codec();
 }
 //// InSquarePlacement.java
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public class InSquarePlacement implements PlacementModifier {
     public static final MapCodec<InSquarePlacement> CODEC;
     public static InSquarePlacement spread();
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<InSquarePlacement> codec();
 }
 //// NoiseBasedCountPlacement.java
@@ -155,6 +167,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) implements PlacementModifier {
@@ -167,6 +180,7 @@ public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) imple
     public static OffsetPlacement of(Direction direction);
     public static OffsetPlacement above();
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<OffsetPlacement> codec();
 }
 //// PlacedFeature.java
@@ -196,23 +210,22 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
-public class PlacementContext extends WorldGenerationContext {
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+public record PlacementContext(VerticalAnchor.Context verticalAnchorContext, WorldGenLevel level, ChunkGenerator generator, Optional<PlacedFeature> topFeature) {
     public PlacementContext(WorldGenLevel level, ChunkGenerator generator, Optional<PlacedFeature> topFeature);
     public int getHeight(Heightmap.Types type, int x, int z);
     public BlockState getBlockState(BlockPos pos);
     public int getMinY();
-    public WorldGenLevel getLevel();
-    public Optional<PlacedFeature> topFeature();
-    public ChunkGenerator generator();
 }
 //// PlacementFilter.java
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public interface PlacementFilter extends PlacementModifier {
     default void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    default InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos origin);
     MapCodec<? extends PlacementFilter> codec();
 }
@@ -221,17 +234,19 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public interface PlacementModifier {
     Codec<PlacementModifier> CODEC;
     void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     MapCodec<? extends PlacementModifier> codec();
 }
 //// PlacementModifierTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface PlacementModifierTypes {
-    static MapCodec<? extends PlacementModifier> bootstrap(Registry<MapCodec<? extends PlacementModifier>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends PlacementModifier>> registry);
 }
 //// RandomChancePlacement.java
 import com.mojang.serialization.MapCodec;
@@ -247,11 +262,13 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public record RandomlySelectedPlacement(List<PlacementModifier> placements) implements PlacementModifier {
     public static final MapCodec<RandomlySelectedPlacement> CODEC;
     public RandomlySelectedPlacement(PlacementModifier... placements);
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     public MapCodec<RandomlySelectedPlacement> codec();
 }
 //// RarityFilter.java
@@ -268,10 +285,12 @@ public record RarityFilter(int chance) implements PlacementFilter {
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 public interface RepeatingPlacement extends PlacementModifier {
     int count(RandomSource random, BlockPos origin);
     default void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    default InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
     MapCodec<? extends RepeatingPlacement> codec();
 }
 //// SurfaceRelativeThresholdFilter.java

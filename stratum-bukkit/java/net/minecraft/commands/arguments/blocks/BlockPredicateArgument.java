@@ -1,5 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments.blocks;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtUtils;
@@ -24,7 +26,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.properties.Property;
-public class BlockPredicateArgument implements ArgumentType<BlockPredicateArgument.Result> {
+public class BlockPredicateArgument implements SerializableArgument.ContextFree<BlockPredicateArgument.Result> {
+    public static final SerializableArgument.Type<BlockPredicateArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> kExamples = java.util.List.of("stone", "minecraft:stone", "stone[foo=bar]", "#stone", "#stone[foo=bar]{baz=nbt}");
     private final HolderLookup<Block> blocks;
 
@@ -40,8 +50,8 @@ public class BlockPredicateArgument implements ArgumentType<BlockPredicateArgume
         blocks = context.lookupOrThrow(Registries.BLOCK);
         
     }
-    public static BlockPredicateArgument blockPredicate(CommandBuildContext context) {
-        return new BlockPredicateArgument(context);
+    public static ArgumentType<BlockPredicateArgument.Result> blockPredicate(CommandBuildContext context) {
+        return new BlockPredicateArgument(context).toBrigadier();
     }
     public Result parse(StringReader reader) throws CommandSyntaxException {
         return parse(blocks, reader);
@@ -54,7 +64,7 @@ public class BlockPredicateArgument implements ArgumentType<BlockPredicateArgume
     public static Predicate<BlockInWorld> getBlockPredicate(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         return context.getArgument(name, Result.class);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return BlockStateParser.fillSuggestions(blocks, builder, true, true);
     }
     public Collection<String> getExamples() {

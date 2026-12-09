@@ -1,8 +1,9 @@
 //// ClientIntent.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 public enum ClientIntent {
     STATUS, LOGIN, TRANSFER;
-    public static ClientIntent byId(int id);
-    public int id();
+    public static final StreamCodec<ByteBuf, ClientIntent> STREAM_CODEC;
 }
 //// ClientIntentionPacket.java
 import net.minecraft.network.FriendlyByteBuf;
@@ -11,8 +12,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public record ClientIntentionPacket(int protocolVersion, String hostName, int port, ClientIntent intention) implements Packet<ServerHandshakePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ClientIntentionPacket> STREAM_CODEC;
-    public ClientIntentionPacket(int protocolVersion, String hostName, int port, ClientIntent intention);
-    private ClientIntentionPacket(FriendlyByteBuf input);
     public PacketType<ClientIntentionPacket> type();
     public void handle(ServerHandshakePacketListener listener);
     public boolean isTerminal();
@@ -32,8 +31,8 @@ public class HandshakeProtocols {
 }
 //// ServerHandshakePacketListener.java
 import net.minecraft.network.ConnectionProtocol;
-import net.minecraft.network.protocol.game.ServerPacketListener;
-public interface ServerHandshakePacketListener extends ServerPacketListener {
+import net.minecraft.network.ServerboundPacketListener;
+public interface ServerHandshakePacketListener extends ServerboundPacketListener {
     default ConnectionProtocol protocol();
     void handleIntention(ClientIntentionPacket packet);
 }

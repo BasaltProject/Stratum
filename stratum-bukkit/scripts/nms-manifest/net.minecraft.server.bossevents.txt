@@ -20,13 +20,13 @@ public class CustomBossEvent extends ServerBossEvent {
     public void setMax(int max);
     public final Component getDisplayName();
     public boolean setPlayers(Collection<ServerPlayer> players);
-    public static CustomBossEvent load(UUID id, Identifier customId, Packed packed, Runnable setDirty);
-    public Packed pack();
+    public static CustomBossEvent load(UUID id, Identifier customId, CustomBossEvent.Packed packed, Runnable setDirty);
+    public CustomBossEvent.Packed pack();
     public void onPlayerConnect(ServerPlayer player);
     public void onPlayerDisconnect(ServerPlayer player);
     public void setDirty();
-    public static record Packed(Component name, boolean visible, int value, int max, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay, boolean darkenScreen, boolean playBossMusic, boolean createWorldFog, Set<UUID> players) {
-        public static final Codec<Packed> CODEC;
+    public record Packed(Component name, boolean visible, int value, int max, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay, boolean darkenScreen, boolean playBossMusic, boolean createWorldFog, Set<UUID> players) {
+        public static final Codec<CustomBossEvent.Packed> CODEC;
     }
 }
 //// CustomBossEvents.java

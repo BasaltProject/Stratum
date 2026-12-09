@@ -115,7 +115,7 @@ public class ClientboundBossEventPacket implements Packet<ClientGamePacketListen
         public void write(RegistryFriendlyByteBuf output) {}
     };
 
-    static class AddOperation implements Operation {
+    static class AddOperation implements ClientboundBossEventPacket.Operation {
         private final Component name;
         private final float progress;
         private final BossEvent.BossBarColor color;
@@ -162,7 +162,7 @@ public class ClientboundBossEventPacket implements Packet<ClientGamePacketListen
         }
     }
 
-    static record UpdateProgressOperation(float progress) implements Operation {
+    static record UpdateProgressOperation(float progress) implements ClientboundBossEventPacket.Operation {
         public OperationType getType() {
             return OperationType.UPDATE_PROGRESS;
         }
@@ -176,7 +176,7 @@ public class ClientboundBossEventPacket implements Packet<ClientGamePacketListen
         }
     }
 
-    static record UpdateNameOperation(Component name) implements Operation {
+    static record UpdateNameOperation(Component name) implements ClientboundBossEventPacket.Operation {
         public OperationType getType() {
             return OperationType.UPDATE_NAME;
         }

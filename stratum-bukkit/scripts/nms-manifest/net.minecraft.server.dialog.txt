@@ -69,12 +69,10 @@ public interface Dialog {
 //// DialogAction.java
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum DialogAction implements StringRepresentable {
     CLOSE, NONE, WAIT_FOR_RESPONSE;
-    public static final IntFunction<DialogAction> BY_ID;
     public static final Codec<DialogAction> CODEC;
     public static final StreamCodec<ByteBuf, DialogAction> STREAM_CODEC;
     public String getSerializedName();
@@ -90,9 +88,9 @@ public record DialogListDialog(CommonDialogData common, HolderSet<Dialog> dialog
 }
 //// DialogTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class DialogTypes {
-    public static MapCodec<? extends Dialog> bootstrap(Registry<MapCodec<? extends Dialog>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends Dialog>> registry);
 }
 //// Dialogs.java
 import net.minecraft.data.worldgen.BootstrapContext;

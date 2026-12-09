@@ -102,7 +102,7 @@ public class EventLogDirectory {
         return file;
     }
 
-    public static class FileList implements Iterable<File> {
+    public static class FileList implements Iterable<EventLogDirectory.File> {
         private final List<File> files;
 
         private FileList(List<File> files) {
@@ -152,7 +152,7 @@ public class EventLogDirectory {
         }
     }
 
-    public static record RawFile(Path path, FileId id) implements File {
+    public static record RawFile(Path path, FileId id) implements EventLogDirectory.File {
         public FileChannel openChannel() throws IOException {
             return FileChannel.open(path, StandardOpenOption.WRITE, StandardOpenOption.READ);
         }
@@ -170,7 +170,7 @@ public class EventLogDirectory {
         }
     }
 
-    public static record CompressedFile(Path path, FileId id) implements File {
+    public static record CompressedFile(Path path, FileId id) implements EventLogDirectory.File {
         @Override
         public Reader openReader() throws IOException {
             if (!Files.exists(path)) {

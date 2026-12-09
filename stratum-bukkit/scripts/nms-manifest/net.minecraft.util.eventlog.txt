@@ -11,35 +11,35 @@ import java.util.stream.Stream;
 public class EventLogDirectory {
     private EventLogDirectory(Path root, String extension);
     public static EventLogDirectory open(Path root, String extension) throws IOException;
-    public FileList listFiles() throws IOException;
-    public RawFile createNewFile(LocalDate date) throws IOException;
-    public static class FileList implements Iterable<File> {
-        private FileList(List<File> files);
-        public FileList prune(LocalDate date, int expiryDays);
-        public FileList compressAll();
-        public Iterator<File> iterator();
-        public Stream<File> stream();
-        public Set<FileId> ids();
-    }
-    public static record RawFile(Path path, FileId id) implements File {
-        public FileChannel openChannel() throws IOException;
+    public EventLogDirectory.FileList listFiles() throws IOException;
+    public EventLogDirectory.RawFile createNewFile(LocalDate date) throws IOException;
+    public record CompressedFile(Path path, EventLogDirectory.FileId id) implements EventLogDirectory.File {
         public Reader openReader() throws IOException;
-        public CompressedFile compress() throws IOException;
-    }
-    public static record CompressedFile(Path path, FileId id) implements File {
-        public Reader openReader() throws IOException;
-        public CompressedFile compress();
-    }
-    public static record FileId(LocalDate date, int index) {
-        public static FileId parse(String name);
-        public String toString();
-        public String toFileName(String extension);
+        public EventLogDirectory.CompressedFile compress();
     }
     public interface File {
         Path path();
-        FileId id();
+        EventLogDirectory.FileId id();
         Reader openReader() throws IOException;
-        CompressedFile compress() throws IOException;
+        EventLogDirectory.CompressedFile compress() throws IOException;
+    }
+    public record FileId(LocalDate date, int index) {
+        public static EventLogDirectory. FileId parse(String name);
+        public String toString();
+        public String toFileName(String extension);
+    }
+    public static class FileList implements Iterable<EventLogDirectory.File> {
+        private FileList(List<EventLogDirectory.File> files);
+        public EventLogDirectory.FileList prune(LocalDate date, int expiryDays);
+        public EventLogDirectory.FileList compressAll();
+        public Iterator<EventLogDirectory.File> iterator();
+        public Stream<EventLogDirectory.File> stream();
+        public Set<EventLogDirectory.FileId> ids();
+    }
+    public record RawFile(Path path, EventLogDirectory.FileId id) implements EventLogDirectory.File {
+        public FileChannel openChannel() throws IOException;
+        public Reader openReader() throws IOException;
+        public EventLogDirectory.CompressedFile compress() throws IOException;
     }
 }
 //// JsonEventLog.java

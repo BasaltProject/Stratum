@@ -9,6 +9,8 @@ import net.minecraft.util.Interval;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.Upscaler;
 public interface DensityFunction {
     Codec<Holder<DensityFunction>> REFERENCE_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.DensityFunction.class, "REFERENCE_CODEC");
     Codec<DensityFunction> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.DensityFunction.class, "CODEC");
@@ -101,5 +103,17 @@ public interface DensityFunction {
         Noise createNoiseSampler(Holder<NormalNoise> parameters);
         RandomSource createRandom(Identifier seed);
         RandomSource createEndIslandRandom();
+            default Upscaler.Cache upscalerCache() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunction.CompileContext#upscalerCache");
+        }
+        default VerticalAnchor.Context verticalAnchors() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunction.CompileContext#verticalAnchors");
+        }
+}
+    static String idShortString(Holder<?> inner) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunction#idShortString");
+    }
+    default String getDebugName() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunction#getDebugName");
     }
 }

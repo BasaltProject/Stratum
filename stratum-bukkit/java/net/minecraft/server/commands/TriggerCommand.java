@@ -5,6 +5,8 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.server.MinecraftServer;
 public class TriggerCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "trigger");
@@ -22,5 +24,8 @@ public class TriggerCommand {
             }
         }
         return net.minecraft.commands.SharedSuggestionProvider.suggest(names, builder);
+    }
+    public static CompletableFuture<Suggestions> suggestTriggers(MinecraftServer server, SuggestionContext source, SuggestionsBuilder builder) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.commands.TriggerCommand#suggestTriggers");
     }
 }

@@ -226,7 +226,7 @@ public class FollowPlayerRiddenEntityGoal extends Goal {
     public void start();
     public void stop();
     public void tick();
-    static enum FollowEntityGoal {
+    enum FollowEntityGoal {
         GO_TO_ENTITY, GO_IN_ENTITY_DIRECTION;
     }
 }
@@ -243,14 +243,14 @@ public abstract class Goal {
     public void stop();
     public boolean requiresUpdateEveryTick();
     public void tick();
-    public void setFlags(EnumSet<Flag> requiredControlFlags);
+    public void setFlags(EnumSet<Goal.Flag> requiredControlFlags);
     public String toString();
-    public EnumSet<Flag> getFlags();
+    public EnumSet<Goal.Flag> getFlags();
     protected int adjustedTickDelay(int ticks);
     protected static int reducedTickDelay(int ticks);
     protected static ServerLevel getServerLevel(Entity entity);
     protected static ServerLevel getServerLevel(Level level);
-    public static enum Flag {
+    public enum Flag {
         MOVE, LOOK, JUMP, TARGET;
     }
 }
@@ -347,6 +347,7 @@ import net.minecraft.world.entity.PathfinderMob;
 public class MeleeAttackGoal extends Goal {
     protected final PathfinderMob mob;
     public MeleeAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen);
+    public MeleeAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen, int attackInterval);
     public boolean canUse();
     public boolean canContinueToUse();
     public void start();
@@ -539,15 +540,18 @@ public class RandomSwimmingGoal extends RandomStrollGoal {
     protected Vec3 getPosition();
 }
 //// RangedAttackGoal.java
+import java.util.function.IntSupplier;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 public class RangedAttackGoal extends Goal {
     public RangedAttackGoal(RangedAttackMob mob, double speedModifier, int attackInterval, float attackRadius);
-    public RangedAttackGoal(RangedAttackMob mob, double speedModifier, int attackIntervalMin, int attackIntervalMax, float attackRadius);
+    public RangedAttackGoal(RangedAttackMob mob, double speedModifier, IntSupplier attackInterval, float attackRadius);
+    public RangedAttackGoal(RangedAttackMob mob, double speedModifier, IntSupplier attackIntervalMin, IntSupplier attackIntervalMax, float attackRadius);
     public boolean canUse();
     public boolean canContinueToUse();
     public void stop();
     public boolean requiresUpdateEveryTick();
     public void tick();
+    protected boolean stopWhenInRange();
 }
 //// RangedBowAttackGoal.java
 import net.minecraft.world.entity.monster.Monster;
@@ -576,7 +580,7 @@ public class RangedCrossbowAttackGoal<T extends Monster & RangedAttackMob & Cros
     public void stop();
     public boolean requiresUpdateEveryTick();
     public void tick();
-    static enum CrossbowState {
+    enum CrossbowState {
         UNCHARGED, CHARGING, CHARGED, READY_TO_ATTACK;
     }
 }
@@ -756,6 +760,7 @@ public class WrappedGoal extends Goal {
 import net.minecraft.world.entity.monster.zombie.Zombie;
 public class ZombieAttackGoal extends MeleeAttackGoal {
     public ZombieAttackGoal(Zombie zombie, double speedModifier, boolean trackTarget);
+    public ZombieAttackGoal(Zombie zombie, double speedModifier, boolean trackTarget, int attackInterval);
     public void start();
     public void stop();
     public void tick();

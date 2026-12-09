@@ -33,4 +33,9 @@ public class CavePlacements {
     private static ResourceKey<PlacedFeature> k(String n) {
         return PlacementUtils.createKey(n);
     }
+    public static final ResourceKey<PlacedFeature> ICICLE_CLUSTER = null;
+    public static final ResourceKey<PlacedFeature> LARGE_ICICLE = null;
+    public static final ResourceKey<PlacedFeature> SNOW_LAYERS = null;
+    public static final ResourceKey<PlacedFeature> ICE_CRYSTALS = null;
+    public static final ResourceKey<PlacedFeature> ICE_CREVASSE = null;
 }

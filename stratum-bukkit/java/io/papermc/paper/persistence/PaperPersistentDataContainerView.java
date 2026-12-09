@@ -16,6 +16,29 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 public abstract class PaperPersistentDataContainerView implements PersistentDataContainerView {
+    @Override
+    public PersistentDataType<?, ?> getPrimitiveStorageType(net.kyori.adventure.key.Key key) {
+        NamespacedKey name = NamespacedKey.fromString(key.asString());
+        for (PersistentDataType<?, ?> type : new PersistentDataType<?, ?>[] {
+            PersistentDataType.BYTE,
+            PersistentDataType.SHORT,
+            PersistentDataType.INTEGER,
+            PersistentDataType.LONG,
+            PersistentDataType.FLOAT,
+            PersistentDataType.DOUBLE,
+            PersistentDataType.STRING,
+            PersistentDataType.BYTE_ARRAY,
+            PersistentDataType.INTEGER_ARRAY,
+            PersistentDataType.LONG_ARRAY,
+            PersistentDataType.TAG_CONTAINER,
+            PersistentDataType.TAG_CONTAINER_ARRAY}) {
+            if (has(name, type)) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     private static final PersistentDataAdapterContext kContext = CraftPersistentDataContainer::newContainer;
 
     protected final PdcStore store;

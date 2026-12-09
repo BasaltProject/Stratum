@@ -21,7 +21,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 public record MapDecoration(Holder<MapDecorationType> type, byte x, byte y, byte rot, Optional<Component> name) {
     public static final StreamCodec<RegistryFriendlyByteBuf, MapDecoration> STREAM_CODEC;
-    public MapDecoration(Holder<MapDecorationType> type, byte x, byte y, byte rot, Optional<Component> name);
     public Identifier getSpriteLocation();
     public boolean renderOnFrame();
 }
@@ -37,7 +36,6 @@ public record MapDecorationType(Identifier assetId, boolean showOnItemFrame, boo
 }
 //// MapDecorationTypes.java
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 public class MapDecorationTypes {
     public static final Holder<MapDecorationType> PLAYER;
     public static final Holder<MapDecorationType> FRAME;
@@ -79,7 +77,6 @@ public class MapDecorationTypes {
     public static final Holder<MapDecorationType> DESERT_PYRAMID;
     public static final Holder<MapDecorationType> MINESHAFT;
     public static final Holder<MapDecorationType> OCEAN_RUIN_WARM;
-    public static Holder<MapDecorationType> bootstrap(Registry<MapDecorationType> registry);
 }
 //// MapFrame.java
 import com.mojang.serialization.Codec;
@@ -156,7 +153,7 @@ public class MapItemSavedData extends SavedData {
     public void tickCarriedBy(Player tickingPlayer, ItemStack itemStack, ItemFrame placedInFrame);
     public static void addTargetDecoration(ItemStack itemStack, BlockPos position, String key, Holder<MapDecorationType> decorationType);
     public Packet<?> getUpdatePacket(MapId id, Player player);
-    public HoldingPlayer getHoldingPlayer(Player player);
+    public MapItemSavedData.HoldingPlayer getHoldingPlayer(Player player);
     public boolean toggleBanner(LevelAccessor level, BlockPos pos);
     public void checkBanners(BlockGetter level, int x, int z);
     public Collection<MapBanner> getBanners();
@@ -166,15 +163,15 @@ public class MapItemSavedData extends SavedData {
     public void addClientSideDecorations(List<MapDecoration> decorations);
     public Iterable<MapDecoration> getDecorations();
     public boolean isTrackedCountOverLimit(int limit);
-    public static record MapPatch(int startX, int startY, int width, int height, byte[] mapColors) {
-        public static final StreamCodec<ByteBuf, Optional<MapPatch>> STREAM_CODEC;
-        public void applyToMap(MapItemSavedData map);
-    }
     public class HoldingPlayer {
         public final Player player;
         public int step;
         private HoldingPlayer(Player player);
     }
-    static record MapDecorationLocation(Holder<MapDecorationType> type, byte x, byte y, byte rot) {
+    record MapDecorationLocation(Holder<MapDecorationType> type, byte x, byte y, byte rot) {
+    }
+    public record MapPatch(int startX, int startY, int width, int height, byte[] mapColors) {
+        public static final StreamCodec<ByteBuf, Optional<MapItemSavedData.MapPatch>> STREAM_CODEC;
+        public void applyToMap(MapItemSavedData map);
     }
 }

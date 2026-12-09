@@ -8,6 +8,20 @@ public class AmbientDesertBlockSoundsPlayer {
     public static void playAmbientDeadBushSounds(Level level, BlockPos pos, RandomSource random);
     public static boolean shouldPlayDesertDryVegetationBlockSounds(Level level, BlockPos belowPos);
 }
+//// AmbientIceBlockSoundsPlayer.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+public class AmbientIceBlockSoundsPlayer {
+    public static void playAmbientIceSounds(Level level, BlockPos pos, RandomSource random);
+}
+//// AmbientIceCrystalBlockSoundsPlayer.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+public class AmbientIceCrystalBlockSoundsPlayer {
+    public static void playAmbientIceCrystalSounds(Level level, BlockPos pos, RandomSource random);
+}
 //// AmbientLeavesBlockSoundPlayer.java
 import com.mojang.serialization.Codec;
 import java.util.Optional;
@@ -18,9 +32,186 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-public record AmbientLeavesBlockSoundPlayer(Optional<Holder<SoundEvent>> ambientSound, int chance, Optional<TagKey<Block>> satisfyingBlocks, int nearbySatisfyingBlocksRequired, int nearbySameLeavesRequired) {
+public record AmbientLeavesBlockSoundPlayer(Holder<SoundEvent> ambientSound, int chance, Optional<TagKey<Block>> satisfyingBlocks, int nearbySatisfyingBlocksRequired, int nearbySameLeavesRequired) {
     public static final Codec<AmbientLeavesBlockSoundPlayer> CODEC;
     public static AmbientLeavesBlockSoundPlayer of(Holder<SoundEvent> ambientSound, TagKey<Block> satisfyingBlocks);
-    public static AmbientLeavesBlockSoundPlayer noAmbientSound();
     public void playAmbientLeavesSounds(Level level, BlockPos pos, Block block, RandomSource random);
+}
+//// BlockSoundCollection.java
+import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+public record BlockSoundCollection<T>(T breakSound, T stepSound, T placeSound, T hitSound, T fallSound) {
+    public static final BlockSoundCollection<Boolean> SELECT_ALL;
+    public static final BlockSoundCollection<Boolean> SELECT_NONE;
+    public static <T> BlockSoundCollection<T> create(T value);
+    public static BlockSoundCollection<Identifier> createIds(Identifier base);
+    public static BlockSoundCollection<Identifier> createIdsForBlockSoundSet(ResourceKey<BlockSoundSet> blockSoundSet);
+    public BlockSoundCollection<T> withBreak(T breakSound);
+    public BlockSoundCollection<T> withStep(T stepSound);
+    public BlockSoundCollection<T> withPlace(T placeSound);
+    public BlockSoundCollection<T> withHit(T hitSound);
+    public BlockSoundCollection<T> withFall(T fallSound);
+    public <S> BlockSoundCollection<S> map(Function<T, S> mapper);
+    public static <T, U, R> BlockSoundCollection<R> zipMap(BlockSoundCollection<T> first, BlockSoundCollection<U> second, BiFunction<T, U, R> operation);
+    public static <T> BlockSoundCollection<Optional<T>> mask(BlockSoundCollection<T> inputs, BlockSoundCollection<Boolean> mask);
+}
+//// BlockSoundSet.java
+import com.mojang.serialization.Codec;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+public record BlockSoundSet(float volume, float pitch, Optional<Holder<SoundEvent>> breakSound, Optional<Holder<SoundEvent>> stepSound, Optional<Holder<SoundEvent>> placeSound, Optional<Holder<SoundEvent>> hitSound, Optional<Holder<SoundEvent>> fallSound) {
+    public static final BlockSoundSet EMPTY;
+    public static final Codec<BlockSoundSet> DIRECT_CODEC;
+    public BlockSoundSet(float volume, float pitch, BlockSoundCollection<Optional<Holder<SoundEvent>>> soundCollection);
+    public BlockSoundSet(BlockSoundCollection<Optional<Holder<SoundEvent>>> soundCollection);
+    public BlockSoundSet(float volume, float pitch, Holder<SoundEvent> breakSound, Holder<SoundEvent> stepSound, Holder<SoundEvent> placeSound, Holder<SoundEvent> hitSound, Holder<SoundEvent> fallSound);
+    public BlockSoundSet(Holder<SoundEvent> breakSound, Holder<SoundEvent> stepSound, Holder<SoundEvent> placeSound, Holder<SoundEvent> hitSound, Holder<SoundEvent> fallSound);
+}
+//// BlockSoundSets.java
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.ResourceKey;
+public class BlockSoundSets {
+    public static final ResourceKey<BlockSoundSet> WOOD;
+    public static final ResourceKey<BlockSoundSet> GRAVEL;
+    public static final ResourceKey<BlockSoundSet> GRASS;
+    public static final ResourceKey<BlockSoundSet> LILY_PAD;
+    public static final ResourceKey<BlockSoundSet> STONE;
+    public static final ResourceKey<BlockSoundSet> METAL;
+    public static final ResourceKey<BlockSoundSet> GLASS;
+    public static final ResourceKey<BlockSoundSet> WOOL;
+    public static final ResourceKey<BlockSoundSet> FIRE;
+    public static final ResourceKey<BlockSoundSet> SAND;
+    public static final ResourceKey<BlockSoundSet> SNOW;
+    public static final ResourceKey<BlockSoundSet> POWDER_SNOW;
+    public static final ResourceKey<BlockSoundSet> LADDER;
+    public static final ResourceKey<BlockSoundSet> ANVIL;
+    public static final ResourceKey<BlockSoundSet> SLIME_BLOCK;
+    public static final ResourceKey<BlockSoundSet> HONEY_BLOCK;
+    public static final ResourceKey<BlockSoundSet> WET_GRASS;
+    public static final ResourceKey<BlockSoundSet> CORAL_BLOCK;
+    public static final ResourceKey<BlockSoundSet> BAMBOO;
+    public static final ResourceKey<BlockSoundSet> BAMBOO_SAPLING;
+    public static final ResourceKey<BlockSoundSet> SCAFFOLDING;
+    public static final ResourceKey<BlockSoundSet> SWEET_BERRY_BUSH;
+    public static final ResourceKey<BlockSoundSet> CROP;
+    public static final ResourceKey<BlockSoundSet> HARD_CROP;
+    public static final ResourceKey<BlockSoundSet> VINE;
+    public static final ResourceKey<BlockSoundSet> NETHER_WART;
+    public static final ResourceKey<BlockSoundSet> LANTERN;
+    public static final ResourceKey<BlockSoundSet> STEM;
+    public static final ResourceKey<BlockSoundSet> NYLIUM;
+    public static final ResourceKey<BlockSoundSet> FUNGUS;
+    public static final ResourceKey<BlockSoundSet> ROOTS;
+    public static final ResourceKey<BlockSoundSet> SHROOMLIGHT;
+    public static final ResourceKey<BlockSoundSet> WEEPING_VINES;
+    public static final ResourceKey<BlockSoundSet> SOUL_SAND;
+    public static final ResourceKey<BlockSoundSet> SOUL_SOIL;
+    public static final ResourceKey<BlockSoundSet> BASALT;
+    public static final ResourceKey<BlockSoundSet> WART_BLOCK;
+    public static final ResourceKey<BlockSoundSet> NETHERRACK;
+    public static final ResourceKey<BlockSoundSet> NETHER_BRICKS;
+    public static final ResourceKey<BlockSoundSet> NETHER_SPROUTS;
+    public static final ResourceKey<BlockSoundSet> NETHER_ORE;
+    public static final ResourceKey<BlockSoundSet> BONE_BLOCK;
+    public static final ResourceKey<BlockSoundSet> NETHERITE_BLOCK;
+    public static final ResourceKey<BlockSoundSet> ANCIENT_DEBRIS;
+    public static final ResourceKey<BlockSoundSet> LODESTONE;
+    public static final ResourceKey<BlockSoundSet> CHAIN;
+    public static final ResourceKey<BlockSoundSet> NETHER_GOLD_ORE;
+    public static final ResourceKey<BlockSoundSet> GILDED_BLACKSTONE;
+    public static final ResourceKey<BlockSoundSet> CANDLE;
+    public static final ResourceKey<BlockSoundSet> AMETHYST_BLOCK;
+    public static final ResourceKey<BlockSoundSet> AMETHYST_CLUSTER;
+    public static final ResourceKey<BlockSoundSet> SMALL_AMETHYST_BUD;
+    public static final ResourceKey<BlockSoundSet> MEDIUM_AMETHYST_BUD;
+    public static final ResourceKey<BlockSoundSet> LARGE_AMETHYST_BUD;
+    public static final ResourceKey<BlockSoundSet> TUFF;
+    public static final ResourceKey<BlockSoundSet> TUFF_BRICKS;
+    public static final ResourceKey<BlockSoundSet> POLISHED_TUFF;
+    public static final ResourceKey<BlockSoundSet> CALCITE;
+    public static final ResourceKey<BlockSoundSet> DRIPSTONE_BLOCK;
+    public static final ResourceKey<BlockSoundSet> POINTED_DRIPSTONE;
+    public static final ResourceKey<BlockSoundSet> COPPER;
+    public static final ResourceKey<BlockSoundSet> COPPER_BULB;
+    public static final ResourceKey<BlockSoundSet> COPPER_GRATE;
+    public static final ResourceKey<BlockSoundSet> COPPER_GOLEM_STATUE;
+    public static final ResourceKey<BlockSoundSet> CAVE_VINES;
+    public static final ResourceKey<BlockSoundSet> SPORE_BLOSSOM;
+    public static final ResourceKey<BlockSoundSet> CACTUS_FLOWER;
+    public static final ResourceKey<BlockSoundSet> AZALEA;
+    public static final ResourceKey<BlockSoundSet> FLOWERING_AZALEA;
+    public static final ResourceKey<BlockSoundSet> MOSS_CARPET;
+    public static final ResourceKey<BlockSoundSet> PINK_PETALS;
+    public static final ResourceKey<BlockSoundSet> LEAF_LITTER;
+    public static final ResourceKey<BlockSoundSet> MOSS;
+    public static final ResourceKey<BlockSoundSet> BIG_DRIPLEAF;
+    public static final ResourceKey<BlockSoundSet> SMALL_DRIPLEAF;
+    public static final ResourceKey<BlockSoundSet> ROOTED_DIRT;
+    public static final ResourceKey<BlockSoundSet> HANGING_ROOTS;
+    public static final ResourceKey<BlockSoundSet> AZALEA_LEAVES;
+    public static final ResourceKey<BlockSoundSet> SCULK_SENSOR;
+    public static final ResourceKey<BlockSoundSet> SCULK_CATALYST;
+    public static final ResourceKey<BlockSoundSet> SCULK;
+    public static final ResourceKey<BlockSoundSet> SCULK_VEIN;
+    public static final ResourceKey<BlockSoundSet> SCULK_SHRIEKER;
+    public static final ResourceKey<BlockSoundSet> GLOW_LICHEN;
+    public static final ResourceKey<BlockSoundSet> DEEPSLATE;
+    public static final ResourceKey<BlockSoundSet> DEEPSLATE_BRICKS;
+    public static final ResourceKey<BlockSoundSet> DEEPSLATE_TILES;
+    public static final ResourceKey<BlockSoundSet> POLISHED_DEEPSLATE;
+    public static final ResourceKey<BlockSoundSet> FROGLIGHT;
+    public static final ResourceKey<BlockSoundSet> FROGSPAWN;
+    public static final ResourceKey<BlockSoundSet> MANGROVE_ROOTS;
+    public static final ResourceKey<BlockSoundSet> MUDDY_MANGROVE_ROOTS;
+    public static final ResourceKey<BlockSoundSet> MUD;
+    public static final ResourceKey<BlockSoundSet> MUD_BRICKS;
+    public static final ResourceKey<BlockSoundSet> PACKED_MUD;
+    public static final ResourceKey<BlockSoundSet> HANGING_SIGN;
+    public static final ResourceKey<BlockSoundSet> NETHER_WOOD_HANGING_SIGN;
+    public static final ResourceKey<BlockSoundSet> BAMBOO_WOOD_HANGING_SIGN;
+    public static final ResourceKey<BlockSoundSet> BAMBOO_WOOD;
+    public static final ResourceKey<BlockSoundSet> NETHER_WOOD;
+    public static final ResourceKey<BlockSoundSet> CHERRY_WOOD;
+    public static final ResourceKey<BlockSoundSet> CHERRY_SAPLING;
+    public static final ResourceKey<BlockSoundSet> CHERRY_LEAVES;
+    public static final ResourceKey<BlockSoundSet> CHERRY_WOOD_HANGING_SIGN;
+    public static final ResourceKey<BlockSoundSet> CHISELED_BOOKSHELF;
+    public static final ResourceKey<BlockSoundSet> SHELF;
+    public static final ResourceKey<BlockSoundSet> SUSPICIOUS_SAND;
+    public static final ResourceKey<BlockSoundSet> SUSPICIOUS_GRAVEL;
+    public static final ResourceKey<BlockSoundSet> DECORATED_POT;
+    public static final ResourceKey<BlockSoundSet> DECORATED_POT_CRACKED;
+    public static final ResourceKey<BlockSoundSet> TRIAL_SPAWNER;
+    public static final ResourceKey<BlockSoundSet> SPONGE;
+    public static final ResourceKey<BlockSoundSet> WET_SPONGE;
+    public static final ResourceKey<BlockSoundSet> VAULT;
+    public static final ResourceKey<BlockSoundSet> CREAKING_HEART;
+    public static final ResourceKey<BlockSoundSet> HEAVY_CORE;
+    public static final ResourceKey<BlockSoundSet> COBWEB;
+    public static final ResourceKey<BlockSoundSet> SPAWNER;
+    public static final ResourceKey<BlockSoundSet> RESIN;
+    public static final ResourceKey<BlockSoundSet> RESIN_BRICKS;
+    public static final ResourceKey<BlockSoundSet> IRON;
+    public static final ResourceKey<BlockSoundSet> DRIED_GHAST;
+    public static final ResourceKey<BlockSoundSet> SULFUR;
+    public static final ResourceKey<BlockSoundSet> POTENT_SULFUR;
+    public static final ResourceKey<BlockSoundSet> SULFUR_SPIKE;
+    public static final ResourceKey<BlockSoundSet> CINNABAR;
+    public static final ResourceKey<BlockSoundSet> SHELF_MUSHROOM;
+    public static final ResourceKey<BlockSoundSet> POPLAR_LEAVES;
+    public static final ResourceKey<BlockSoundSet> STRAW_BED;
+    public static final ResourceKey<BlockSoundSet> RED_SHRUB;
+    public static final ResourceKey<BlockSoundSet> ICE;
+    public static final ResourceKey<BlockSoundSet> BLUE_ICE;
+    public static final ResourceKey<BlockSoundSet> BRITTLE_ICE;
+    public static final ResourceKey<BlockSoundSet> FROSTED_ICE;
+    public static final ResourceKey<BlockSoundSet> PACKED_ICE;
+    public static final ResourceKey<BlockSoundSet> ICE_CRYSTAL;
+    public static final ResourceKey<BlockSoundSet> ICICLE;
+    public static final ResourceKey<BlockSoundSet> CHISELED_SOULSHALE;
+    public static void bootstrap(BootstrapContext<BlockSoundSet> context);
 }

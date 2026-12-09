@@ -10,7 +10,7 @@ public class TargetingConditions {
     public TargetingConditions range(double range);
     public TargetingConditions ignoreLineOfSight();
     public TargetingConditions ignoreInvisibilityTesting();
-    public TargetingConditions selector(Selector selector);
+    public TargetingConditions selector(TargetingConditions. Selector selector);
     public boolean test(ServerLevel level, LivingEntity targeter, LivingEntity target);
     public interface Selector {
         boolean test(LivingEntity target, ServerLevel level);

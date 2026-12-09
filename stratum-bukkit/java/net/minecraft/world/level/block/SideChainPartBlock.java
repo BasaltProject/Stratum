@@ -119,7 +119,7 @@ public interface SideChainPartBlock {
             return;
         }
     }
-    public static record EmptyNeighbor(BlockPos pos) implements Neighbor {
+    public static record EmptyNeighbor(BlockPos pos) implements SideChainPartBlock.Neighbor {
         public boolean isConnectable() {
             return false;
         }
@@ -130,7 +130,7 @@ public interface SideChainPartBlock {
             return false;
         }
     }
-    public static record SideChainNeighbor(LevelAccessor level, SideChainPartBlock block, BlockPos pos, SideChainPart part) implements Neighbor {
+    public static record SideChainNeighbor(LevelAccessor level, SideChainPartBlock block, BlockPos pos, SideChainPart part) implements SideChainPartBlock.Neighbor {
         public boolean isConnectable() {
             return true;
         }

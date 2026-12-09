@@ -61,16 +61,17 @@ public class Chicken extends Animal {
 }
 //// ChickenSoundVariant.java
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
-public record ChickenSoundVariant(ChickenSoundSet adultSounds, ChickenSoundSet babySounds) {
+import net.minecraft.world.entity.animal.AgeableSoundVariant;
+public record ChickenSoundVariant(ChickenSoundVariant.ChickenSoundSet adultSounds, ChickenSoundVariant.ChickenSoundSet babySounds) implements AgeableSoundVariant<ChickenSoundVariant.ChickenSoundSet> {
     public static final Codec<ChickenSoundVariant> DIRECT_CODEC;
-    public static final Codec<ChickenSoundVariant> NETWORK_CODEC;
     public static final Codec<Holder<ChickenSoundVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<ChickenSoundVariant>> STREAM_CODEC;
-    public static record ChickenSoundSet(Holder<SoundEvent> ambientSound, Holder<SoundEvent> hurtSound, Holder<SoundEvent> deathSound, Holder<SoundEvent> stepSound) {
+    public record ChickenSoundSet(Optional<Holder<SoundEvent>> ambientSound, Optional<Holder<SoundEvent>> hurtSound, Optional<Holder<SoundEvent>> deathSound, Optional<Holder<SoundEvent>> stepSound) {
     }
 }
 //// ChickenSoundVariants.java
@@ -84,7 +85,7 @@ public class ChickenSoundVariants {
     public static final ResourceKey<ChickenSoundVariant> PICKY;
     public static void bootstrap(BootstrapContext<ChickenSoundVariant> context);
     public static Holder<ChickenSoundVariant> pickRandomSoundVariant(RegistryAccess registryAccess, RandomSource random);
-    public static enum SoundSet {
+    public enum SoundSet {
         CLASSIC, PICKY;
         public String getIdentifier();
         public String getSoundEventIdentifier();
@@ -103,16 +104,16 @@ import net.minecraft.world.entity.variant.PriorityProvider;
 import net.minecraft.world.entity.variant.SpawnCondition;
 import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
-public record ChickenVariant(ModelAndTexture<ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
+public record ChickenVariant(ModelAndTexture<ChickenVariant.ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
     public static final Codec<ChickenVariant> DIRECT_CODEC;
     public static final Codec<ChickenVariant> NETWORK_CODEC;
     public static final Codec<Holder<ChickenVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<ChickenVariant>> STREAM_CODEC;
-    private ChickenVariant(ModelAndTexture<ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
+    private ChickenVariant(ModelAndTexture<ChickenVariant.ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
     public List<PriorityProvider.Selector<SpawnContext, SpawnCondition>> selectors();
-    public static enum ModelType implements StringRepresentable {
+    public enum ModelType implements StringRepresentable {
         NORMAL, COLD;
-        public static final Codec<ModelType> CODEC;
+        public static final Codec<ChickenVariant.ModelType> CODEC;
         public String getSerializedName();
     }
 }

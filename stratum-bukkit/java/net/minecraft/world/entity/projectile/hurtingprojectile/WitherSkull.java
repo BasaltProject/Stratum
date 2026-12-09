@@ -51,4 +51,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
     }
     protected void readAdditionalSaveData(ValueInput input) {
     }
+    public void killFromHeight() {
+        super.killFromHeight();
+    }
 }

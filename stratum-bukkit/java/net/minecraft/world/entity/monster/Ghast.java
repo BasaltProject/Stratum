@@ -257,4 +257,6 @@ public class Ghast extends Mob implements Enemy {
     public boolean supportQuadLeashAsHolder() {
         return super.supportQuadLeashAsHolder();
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

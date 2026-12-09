@@ -62,5 +62,8 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, MinMaxBounds.Ints c
         public ItemPredicate build() {
             return new ItemPredicate(items, count, components);
         }
-    }
+            public ItemPredicate.Builder of(HolderSet<Item> items) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.ItemPredicate.Builder#of");
+        }
+}
 }

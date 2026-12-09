@@ -31,6 +31,13 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.tags.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 public class ShearsItem extends Item {
     public ShearsItem(Item.Properties properties) {
@@ -80,5 +87,8 @@ public class ShearsItem extends Item {
             return InteractionResult.SUCCESS;
         }
         return super.useOn(context);
+    }
+    public static Tool createToolProperties(HolderGetter.Provider context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.ShearsItem#createToolProperties");
     }
 }

@@ -191,4 +191,13 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
         return registryAccess().lookupOrThrow(key);
     }
     EnvironmentAttributeReader environmentAttributes();
+    default boolean anyHeightMatches(Heightmap.Types type, int minX, int minZ, int maxX, int maxZ, int requiredMinY, int requiredMaxY) {
+        return false;
+    }
+    default Holder<Biome> getBiome(int x, int y, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.LevelReader#getBiome");
+    }
+    default Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.LevelReader#getUncachedBiome");
+    }
 }

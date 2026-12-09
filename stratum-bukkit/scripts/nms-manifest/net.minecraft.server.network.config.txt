@@ -30,12 +30,12 @@ public class PrepareSpawnTask implements ConfigurationTask {
     public void keepAlive();
     public void close();
     public ConfigurationTask.Type type();
-    final class Preparing implements State {
+    final class Preparing implements PrepareSpawnTask.State {
         private Preparing(ServerLevel spawnLevel, CompletableFuture<Vec3> spawnPosition, Vec2 spawnAngle);
         public void cancel();
-        public Ready tick();
+        public PrepareSpawnTask. Ready tick();
     }
-    final class Ready implements State {
+    final class Ready implements PrepareSpawnTask.State {
         private Ready(ServerLevel spawnLevel, Vec3 spawnPosition, Vec2 spawnAngle);
         public void keepAlive();
         public ServerPlayer spawn(Connection connection, CommonListenerCookie cookie);

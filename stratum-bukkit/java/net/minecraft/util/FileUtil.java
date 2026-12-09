@@ -108,4 +108,5 @@ public class FileUtil {
     public static boolean isEmptyPath(Path path) {
         return path.getNameCount() == 1 && path.getFileName().toString().isEmpty();
     }
+    public static final char[] ILLEGAL_FILE_CHARACTERS = null;
 }

@@ -39,4 +39,7 @@ public class SequenceFunction extends LootItemConditionalFunction {
     public MapCodec<SequenceFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
+    public void validateCustom(ValidationContext output) {
+        super.validateCustom(output);
+    }
 }

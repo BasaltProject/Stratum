@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -14,9 +15,20 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
-public class SlotArgument implements ArgumentType<Integer> {
-    public static SlotArgument slot() {
-        return new SlotArgument();
+public class SlotArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final SerializableArgument.Type<SlotArgument> TYPE = SerializableArgument.singletonType(new SlotArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private SlotArgument() {
+    }
+
+    public static ArgumentType<Integer> slot() {
+        return new SlotArgument().toBrigadier();
     }
     public static int getSlot(CommandContext<CommandSourceStack> context, String name) {
         return context.getArgument(name, Integer.class);
@@ -29,7 +41,7 @@ public class SlotArgument implements ArgumentType<Integer> {
         }
         return range.slots().getInt(0);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggest(SlotRanges.singleSlotNames(), builder);
     }
     public Collection<String> getExamples() {

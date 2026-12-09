@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record LootItemRandomChanceCondition(Holder<ContextFloatProvider> chance) implements LootItemCondition, org.basaltmc.stratum.bukkit.loot.LootJson.Node {
     public void writeJson(StringBuilder out) {
         out.append("{\"type\":\"minecraft:random_chance\",\"chance\":");
@@ -22,5 +23,10 @@ public record LootItemRandomChanceCondition(Holder<ContextFloatProvider> chance)
     }
     public static LootItemCondition.Builder randomChance(Holder<ContextFloatProvider> probability) {
         return () -> new LootItemRandomChanceCondition(probability);
+    }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition#constantValue");
+    }
+    public void validate(ValidationContext context) {
     }
 }

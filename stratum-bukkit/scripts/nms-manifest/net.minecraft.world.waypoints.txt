@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class TrackedWaypoint implements Waypoint {
     public static final StreamCodec<ByteBuf, TrackedWaypoint> STREAM_CODEC;
     protected final Either<UUID, String> identifier;
-    private TrackedWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, Type type);
+    private TrackedWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, TrackedWaypoint.Type type);
     public Either<UUID, String> id();
     public abstract void update(TrackedWaypoint other);
     public void write(ByteBuf buf);
@@ -26,59 +26,59 @@ public abstract class TrackedWaypoint implements Waypoint {
     public static TrackedWaypoint setChunk(UUID identifier, Waypoint.Icon icon, ChunkPos chunk);
     public static TrackedWaypoint setAzimuth(UUID identifier, Waypoint.Icon icon, float angle);
     public static TrackedWaypoint empty(UUID identifier);
-    public abstract double yawAngleToCamera(Level level, Camera camera, PartialTickSupplier partialTickSupplier);
-    public abstract PitchDirection pitchDirectionToCamera(Level level, Projector projector, PartialTickSupplier partialTickSupplier);
+    public abstract double yawAngleToCamera(Level level, TrackedWaypoint.Camera camera, PartialTickSupplier partialTickSupplier);
+    public abstract TrackedWaypoint.PitchDirection pitchDirectionToCamera(Level level, TrackedWaypoint.Projector projector, PartialTickSupplier partialTickSupplier);
     public abstract double distanceSquared(Entity fromEntity);
     public Waypoint.Icon icon();
-    public static enum PitchDirection {
-        NONE, UP, DOWN;
-    }
-    static enum Type {
-        EMPTY, VEC3I, CHUNK, AZIMUTH;
-    }
-    static class EmptyWaypoint extends TrackedWaypoint {
-        private EmptyWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
-        private EmptyWaypoint(UUID identifier);
-        public void update(TrackedWaypoint other);
-        public void writeContents(ByteBuf buf);
-        public double yawAngleToCamera(Level level, Camera camera, PartialTickSupplier partialTickSupplier);
-        public PitchDirection pitchDirectionToCamera(Level level, Projector projector, PartialTickSupplier partialTickSupplier);
-        public double distanceSquared(Entity fromEntity);
-    }
-    static class Vec3iWaypoint extends TrackedWaypoint {
-        public Vec3iWaypoint(UUID identifier, Waypoint.Icon icon, Vec3i vector);
-        public Vec3iWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
-        public void update(TrackedWaypoint other);
-        public void writeContents(ByteBuf buf);
-        public double yawAngleToCamera(Level level, Camera camera, PartialTickSupplier partialTickSupplier);
-        public PitchDirection pitchDirectionToCamera(Level level, Projector projector, PartialTickSupplier partialTickSupplier);
-        public double distanceSquared(Entity fromEntity);
-    }
-    static class ChunkWaypoint extends TrackedWaypoint {
-        public ChunkWaypoint(UUID identifier, Waypoint.Icon icon, ChunkPos chunkPos);
-        public ChunkWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
-        public void update(TrackedWaypoint other);
-        public void writeContents(ByteBuf buf);
-        public double yawAngleToCamera(Level level, Camera camera, PartialTickSupplier partialTickSupplier);
-        public PitchDirection pitchDirectionToCamera(Level level, Projector projector, PartialTickSupplier partialTickSupplier);
-        public double distanceSquared(Entity fromEntity);
-    }
     static class AzimuthWaypoint extends TrackedWaypoint {
         public AzimuthWaypoint(UUID identifier, Waypoint.Icon icon, float angle);
         public AzimuthWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
         public void update(TrackedWaypoint other);
         public void writeContents(ByteBuf buf);
-        public double yawAngleToCamera(Level level, Camera camera, PartialTickSupplier partialTickSupplier);
-        public PitchDirection pitchDirectionToCamera(Level level, Projector projector, PartialTickSupplier partialTickSupplier);
+        public double yawAngleToCamera(Level level, TrackedWaypoint.Camera camera, PartialTickSupplier partialTickSupplier);
+        public TrackedWaypoint.PitchDirection pitchDirectionToCamera(Level level, TrackedWaypoint.Projector projector, PartialTickSupplier partialTickSupplier);
         public double distanceSquared(Entity fromEntity);
     }
     public interface Camera {
         float yaw();
         Vec3 position();
     }
+    static class ChunkWaypoint extends TrackedWaypoint {
+        public ChunkWaypoint(UUID identifier, Waypoint.Icon icon, ChunkPos chunkPos);
+        public ChunkWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
+        public void update(TrackedWaypoint other);
+        public void writeContents(ByteBuf buf);
+        public double yawAngleToCamera(Level level, TrackedWaypoint.Camera camera, PartialTickSupplier partialTickSupplier);
+        public TrackedWaypoint.PitchDirection pitchDirectionToCamera(Level level, TrackedWaypoint.Projector projector, PartialTickSupplier partialTickSupplier);
+        public double distanceSquared(Entity fromEntity);
+    }
+    static class EmptyWaypoint extends TrackedWaypoint {
+        private EmptyWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
+        private EmptyWaypoint(UUID identifier);
+        public void update(TrackedWaypoint other);
+        public void writeContents(ByteBuf buf);
+        public double yawAngleToCamera(Level level, TrackedWaypoint.Camera camera, PartialTickSupplier partialTickSupplier);
+        public TrackedWaypoint.PitchDirection pitchDirectionToCamera(Level level, TrackedWaypoint.Projector projector, PartialTickSupplier partialTickSupplier);
+        public double distanceSquared(Entity fromEntity);
+    }
+    public enum PitchDirection {
+        NONE, UP, DOWN;
+    }
     public interface Projector {
         Vec3 projectPointToScreen(Vec3 point);
         double projectHorizonToScreen();
+    }
+    enum Type {
+        EMPTY, VEC3I, CHUNK, AZIMUTH;
+    }
+    static class Vec3iWaypoint extends TrackedWaypoint {
+        public Vec3iWaypoint(UUID identifier, Waypoint.Icon icon, Vec3i vector);
+        public Vec3iWaypoint(Either<UUID, String> identifier, Waypoint.Icon icon, FriendlyByteBuf byteBuf);
+        public void update(TrackedWaypoint other);
+        public void writeContents(ByteBuf buf);
+        public double yawAngleToCamera(Level level, TrackedWaypoint.Camera camera, PartialTickSupplier partialTickSupplier);
+        public TrackedWaypoint.PitchDirection pitchDirectionToCamera(Level level, TrackedWaypoint.Projector projector, PartialTickSupplier partialTickSupplier);
+        public double distanceSquared(Entity fromEntity);
     }
 }
 //// TrackedWaypointManager.java
@@ -96,17 +96,17 @@ import net.minecraft.world.item.Item;
 public interface Waypoint {
     AttributeModifier WAYPOINT_TRANSMIT_RANGE_HIDE_MODIFIER;
     static Item.Properties addHideAttribute(Item.Properties properties);
-    public static class Icon {
-        public static final Codec<Icon> CODEC;
-        public static final StreamCodec<ByteBuf, Icon> STREAM_CODEC;
-        public static final Icon NULL;
+    class Icon {
+        public static final Codec<Waypoint.Icon> CODEC;
+        public static final StreamCodec<ByteBuf, Waypoint.Icon> STREAM_CODEC;
+        public static final Waypoint.Icon NULL;
         public ResourceKey<WaypointStyleAsset> style;
         public Optional<Integer> color;
         public Icon();
         private Icon(ResourceKey<WaypointStyleAsset> style, Optional<Integer> color);
         public boolean hasData();
-        public Icon cloneAndAssignStyle(LivingEntity livingEntity);
-        public void copyFrom(Icon other);
+        public Waypoint.Icon cloneAndAssignStyle(LivingEntity livingEntity);
+        public void copyFrom(Waypoint.Icon other);
     }
 }
 //// WaypointManager.java
@@ -135,16 +135,33 @@ import net.minecraft.world.level.ChunkPos;
 public interface WaypointTransmitter extends Waypoint {
     int REALLY_FAR_DISTANCE;
     boolean isTransmittingWaypoint();
-    Optional<Connection> makeWaypointConnectionWith(ServerPlayer player);
+    Optional<WaypointTransmitter.Connection> makeWaypointConnectionWith(ServerPlayer player);
     Waypoint.Icon waypointIcon();
     static boolean doesSourceIgnoreReceiver(LivingEntity source, ServerPlayer receiver);
     static boolean isChunkVisible(ChunkPos chunkPos, ServerPlayer receiver);
     static boolean isReallyFar(LivingEntity source, ServerPlayer receiver);
-    public interface BlockConnection extends Connection {
+    interface BlockConnection extends WaypointTransmitter.Connection {
         int distanceManhattan();
         default boolean isBroken();
     }
-    public static class EntityBlockConnection implements BlockConnection {
+    interface ChunkConnection extends WaypointTransmitter.Connection {
+        int distanceChessboard();
+        default boolean isBroken();
+    }
+    interface Connection {
+        void connect();
+        void disconnect();
+        void update();
+        boolean isBroken();
+    }
+    class EntityAzimuthConnection implements WaypointTransmitter.Connection {
+        public EntityAzimuthConnection(LivingEntity source, Waypoint.Icon icon, ServerPlayer receiver);
+        public boolean isBroken();
+        public void connect();
+        public void disconnect();
+        public void update();
+    }
+    class EntityBlockConnection implements WaypointTransmitter.BlockConnection {
         public EntityBlockConnection(LivingEntity source, Waypoint.Icon icon, ServerPlayer receiver);
         public void connect();
         public void disconnect();
@@ -152,29 +169,12 @@ public interface WaypointTransmitter extends Waypoint {
         public int distanceManhattan();
         public boolean isBroken();
     }
-    public interface ChunkConnection extends Connection {
-        int distanceChessboard();
-        default boolean isBroken();
-    }
-    public static class EntityChunkConnection implements ChunkConnection {
+    class EntityChunkConnection implements WaypointTransmitter.ChunkConnection {
         public EntityChunkConnection(LivingEntity source, Waypoint.Icon icon, ServerPlayer receiver);
         public int distanceChessboard();
         public void connect();
         public void disconnect();
         public void update();
         public boolean isBroken();
-    }
-    public static class EntityAzimuthConnection implements Connection {
-        public EntityAzimuthConnection(LivingEntity source, Waypoint.Icon icon, ServerPlayer receiver);
-        public boolean isBroken();
-        public void connect();
-        public void disconnect();
-        public void update();
-    }
-    public interface Connection {
-        void connect();
-        void disconnect();
-        void update();
-        boolean isBroken();
     }
 }

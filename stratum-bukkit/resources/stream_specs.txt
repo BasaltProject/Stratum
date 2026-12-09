@@ -23,7 +23,7 @@ C net.minecraft.world.item.component.BlocksAttacks#STREAM_CODEC|blockDelaySecond
 C net.minecraft.world.item.component.BrewingFuel#STREAM_CODEC|uses:@net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt#STREAM_CODEC;speedMultiplier:@net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat#STREAM_CODEC
 C net.minecraft.world.item.component.ChargedProjectiles#STREAM_CODEC|items:list(@net.minecraft.world.item.ItemStackTemplate#STREAM_CODEC)
 C net.minecraft.world.item.component.Compostable#STREAM_CODEC|layers:@net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt#STREAM_CODEC
-C net.minecraft.world.item.component.Consumable#STREAM_CODEC|consumeSeconds:float;animation:@net.minecraft.world.item.ItemUseAnimation#STREAM_CODEC;sound:@net.minecraft.sounds.SoundEvent#STREAM_CODEC;hasConsumeParticles:bool;onConsumeEffects:list(@net.minecraft.world.item.consume_effects.ConsumeEffect#STREAM_CODEC)
+C net.minecraft.world.item.component.Consumable#STREAM_CODEC|consumeSeconds:float;animation:@net.minecraft.world.item.ItemUseAnimation#STREAM_CODEC;sound:opt(@net.minecraft.sounds.SoundEvent#STREAM_CODEC);hasConsumeParticles:bool;onConsumeEffects:list(@net.minecraft.world.item.consume_effects.ConsumeEffect#STREAM_CODEC)
 C net.minecraft.world.item.component.CookingFuel#STREAM_CODEC|burnTime:@net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt#STREAM_CODEC;speedMultiplier:@net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat#STREAM_CODEC
 C net.minecraft.world.item.component.CustomModelData#STREAM_CODEC|floats:list(float);flags:list(bool);strings:list(string);colors:list(int)
 C net.minecraft.world.item.component.DamageResistant#STREAM_CODEC|types:holderset:DAMAGE_TYPE
@@ -47,7 +47,7 @@ C net.minecraft.world.item.component.SuspiciousStewEffects#STREAM_CODEC|effects:
 C net.minecraft.world.item.component.SwingAnimation#STREAM_CODEC|type:@net.minecraft.world.item.SwingAnimationType#STREAM_CODEC;duration:varint
 C net.minecraft.world.item.component.Tool$Rule#STREAM_CODEC|blocks:holderset:BLOCK;speed:opt(float);correctForDrops:opt(bool)
 C net.minecraft.world.item.component.Tool#STREAM_CODEC|rules:list(@net.minecraft.world.item.component.Tool$Rule#STREAM_CODEC);defaultMiningSpeed:float;damagePerBlock:varint;canDestroyBlocksInCreative:bool
-C net.minecraft.world.item.component.TooltipDisplay#STREAM_CODEC|hideTooltip:bool;hiddenComponents:list(@net.minecraft.core.component.DataComponentType#STREAM_CODEC)
+C net.minecraft.world.item.component.TooltipDisplay#STREAM_CODEC|splitLines:bool;hideTooltip:bool;hiddenComponents:list(@net.minecraft.core.component.DataComponentType#STREAM_CODEC)
 C net.minecraft.world.item.component.UseCooldown#STREAM_CODEC|seconds:float;cooldownGroup:opt(id)
 C net.minecraft.world.item.component.UseEffects#STREAM_CODEC|canSprint:bool;interactVibrations:bool;speedMultiplier:float
 C net.minecraft.world.item.component.UseRemainder#STREAM_CODEC|convertInto:@net.minecraft.world.item.ItemStackTemplate#STREAM_CODEC
@@ -84,7 +84,7 @@ C net.minecraft.world.item.crafting.display.SmithingRecipeDisplay#STREAM_CODEC|t
 C net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay#STREAM_CODEC|input:@net.minecraft.world.item.crafting.display.SlotDisplay#STREAM_CODEC;result:@net.minecraft.world.item.crafting.display.SlotDisplay#STREAM_CODEC;craftingStation:@net.minecraft.world.item.crafting.display.SlotDisplay#STREAM_CODEC
 C net.minecraft.world.item.enchantment.Enchantable#STREAM_CODEC|value:varint
 C net.minecraft.world.item.enchantment.Repairable#STREAM_CODEC|items:holderset:ITEM
-C net.minecraft.world.item.equipment.Equippable#STREAM_CODEC|slot:@net.minecraft.world.entity.EquipmentSlot#STREAM_CODEC;equipSound:@net.minecraft.sounds.SoundEvent#STREAM_CODEC;assetId:opt(rkey:net.minecraft.world.item.equipment.EquipmentAssets#ROOT_ID);cameraOverlay:opt(id);allowedEntities:opt(holderset:ENTITY_TYPE);dispensable:bool;swappable:bool;damageOnHurt:bool;equipOnInteract:bool;canBeSheared:bool;shearingSound:@net.minecraft.sounds.SoundEvent#STREAM_CODEC
+C net.minecraft.world.item.equipment.Equippable#STREAM_CODEC|slot:@net.minecraft.world.entity.EquipmentSlot#STREAM_CODEC;equipSound:opt(@net.minecraft.sounds.SoundEvent#STREAM_CODEC);assetId:opt(rkey:net.minecraft.world.item.equipment.EquipmentAssets#ROOT_ID);cameraOverlay:opt(id);allowedEntities:opt(holderset:ENTITY_TYPE);dispensable:bool;swappable:bool;damageOnHurt:bool;equipOnInteract:bool;canBeSheared:bool;shearingSound:opt(@net.minecraft.sounds.SoundEvent#STREAM_CODEC)
 C net.minecraft.world.item.equipment.trim.ArmorTrim#STREAM_CODEC|material:@net.minecraft.world.item.equipment.trim.TrimMaterial#STREAM_CODEC;pattern:@net.minecraft.world.item.equipment.trim.TrimPattern#STREAM_CODEC
 C net.minecraft.world.item.equipment.trim.TrimMaterial#STREAM_CODEC|=holder:TRIM_MATERIAL
 C net.minecraft.world.item.equipment.trim.TrimPattern#STREAM_CODEC|=holder:TRIM_PATTERN
@@ -210,5 +210,5 @@ K wolf/variant|@net.minecraft.world.entity.animal.wolf.WolfVariant#STREAM_CODEC
 K writable_book_content|@net.minecraft.world.item.component.WritableBookContent#STREAM_CODEC
 K written_book_content|@net.minecraft.world.item.component.WrittenBookContent#STREAM_CODEC
 K zombie_nautilus/variant|@net.minecraft.world.entity.animal.nautilus.ZombieNautilusVariant#STREAM_CODEC
-C net.minecraft.network.protocol.game.CommonPlayerSpawnInfo#STREAM_CODEC|dimensionType:holder:DIMENSION_TYPE;dimension:rkey:net.minecraft.core.registries.Registries#DIMENSION;seed:long;gameType:@net.minecraft.world.level.GameType#STREAM_CODEC;previousGameType:@net.minecraft.world.level.GameType#OPTIONAL_STREAM_CODEC;isDebug:bool;isFlat:bool;lastDeathLocation:opt(@net.minecraft.core.GlobalPos#STREAM_CODEC);portalCooldown:varint;seaLevel:varint
+C net.minecraft.network.protocol.game.CommonPlayerSpawnInfo#STREAM_CODEC|dimensionType:holder:DIMENSION_TYPE;dimension:rkey:net.minecraft.core.registries.Registries#DIMENSION;gameType:@net.minecraft.world.level.GameType#STREAM_CODEC;previousGameType:@net.minecraft.world.level.GameType#OPTIONAL_STREAM_CODEC;isFlat:bool;lastDeathLocation:opt(@net.minecraft.core.GlobalPos#STREAM_CODEC);portalCooldown:varint;seaLevel:varint
 C net.minecraft.world.level.storage.LevelData$RespawnData#STREAM_CODEC|globalPos:@net.minecraft.core.GlobalPos#STREAM_CODEC;yaw:float;pitch:float

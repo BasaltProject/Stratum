@@ -27,6 +27,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 public class ArmorStand extends LivingEntity {
     private org.bukkit.entity.ArmorStand stand() {
         return live() instanceof org.bukkit.entity.ArmorStand stand ? stand : null;
@@ -341,5 +342,13 @@ public class ArmorStand extends LivingEntity {
     }
     public ItemStack getPickResult() {
         return super.getPickResult();
+    }
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+    }
+    protected void kill(ServerLevel level, DamageSource source) {
+        }
+    public void kill(ServerLevel level) {
+        super.kill(level);
     }
 }

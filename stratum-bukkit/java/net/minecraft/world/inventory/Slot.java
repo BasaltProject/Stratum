@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
 
 public class Slot {
     public final Container container;
@@ -159,5 +160,18 @@ public class Slot {
 
     public boolean isFake() {
         return false;
+    }
+    public Slot(Container container, int slot, int x, int y, Slot.Section section) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.Slot#<init>");
+    }
+    public Component getNarrationName() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.Slot#getNarrationName");
+    }
+    public Slot.Section getSection() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.Slot#getSection");
+    }
+    public enum Section {
+        EQUIPMENT, CONTAINER, INPUT, SECOND_INPUT, FUEL, RESULT, INVENTORY, HOTBAR, DESTROY_ITEM;
     }
 }

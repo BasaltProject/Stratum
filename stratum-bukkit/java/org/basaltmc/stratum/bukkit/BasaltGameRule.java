@@ -8,6 +8,21 @@ import org.bukkit.GameRule;
 import org.bukkit.NamespacedKey;
 
 public final class BasaltGameRule<T> extends GameRule<T> {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.GameRule<T>> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.GameRule<T>> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private static final Map<String, String> kLegacy = Map.ofEntries(
         Map.entry("doDaylightCycle", "advance_time"), Map.entry("doWeatherCycle", "advance_weather"),
         Map.entry("announceAdvancements", "show_advancement_messages"),
@@ -111,6 +126,21 @@ public final class BasaltGameRule<T> extends GameRule<T> {
 
     /** A rule under the name and type an older Bukkit gave it, read and written through the rule it became. */
     static final class Legacy<M, L> extends GameRule<L> {
+        @Override
+        public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.GameRule<L>> other) {
+            return getKey().asString().equals(other.key().asString());
+        }
+
+        @Override
+        public boolean is(net.kyori.adventure.key.Key other) {
+            return getKey().asString().equals(other.asString());
+        }
+
+        @Override
+        public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.GameRule<L>> tag) {
+            return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+        }
+
         final GameRule<M> modern;
         final Function<L, M> toModern;
         final Function<M, L> fromModern;

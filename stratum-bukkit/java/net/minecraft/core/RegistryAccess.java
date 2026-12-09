@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
+import net.minecraft.core.registries.IdMapProvider;
 
-public interface RegistryAccess extends HolderLookup.Provider {
+public interface RegistryAccess extends HolderLookup.Provider, IdMapProvider {
     @SuppressWarnings("unchecked")
     <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key);
 
@@ -74,5 +75,11 @@ public interface RegistryAccess extends HolderLookup.Provider {
         public Stream<RegistryEntry<?>> registries() {
             return registries.entrySet().stream().map(entry -> (RegistryEntry<?>) new RegistryEntry((ResourceKey) entry.getKey(), entry.getValue()));
         }
+    }
+    default <T> IdMap<Holder<T>> idHolderMapOrThrow(ResourceKey<? extends Registry<T>> registryKey) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.RegistryAccess#idHolderMapOrThrow");
+    }
+    default <T> IdMap<T> idMapOrThrow(ResourceKey<? extends Registry<T>> registryKey) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.RegistryAccess#idMapOrThrow");
     }
 }

@@ -2,6 +2,7 @@
 package net.minecraft.world.level.storage.loot.providers.number.ints;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class ContextIntProviderTypes {
     public static MapCodec<? extends ContextIntProvider> bootstrap(Registry<MapCodec<? extends ContextIntProvider>> registry) {
         Registry.register(registry, "abs", Absolute.MAP_CODEC);
@@ -27,5 +28,7 @@ public class ContextIntProviderTypes {
         Registry.register(registry, "add", Sum.MAP_CODEC);
         Registry.register(registry, "uniform", UniformGenerator.MAP_CODEC);
         return Registry.register(registry, "weighted_list", WeightedListValue.MAP_CODEC);
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends ContextIntProvider>> registry) {
     }
 }

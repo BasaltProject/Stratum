@@ -18,16 +18,16 @@ public abstract class AbstractPoiSectionFix extends DataFix {
     protected abstract <T> Stream<Dynamic<T>> processRecords(Stream<Dynamic<T>> records);
 }
 //// AbstractUUIDFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import java.util.Optional;
 import java.util.function.Function;
 public abstract class AbstractUUIDFix extends DataFix {
-    protected final DSL.TypeReference typeReference;
-    public AbstractUUIDFix(Schema outputSchema, DSL.TypeReference typeReference);
+    protected final TypeReference typeReference;
+    public AbstractUUIDFix(Schema outputSchema, TypeReference typeReference);
     protected Typed<?> updateNamedChoice(Typed<?> input, String name, Function<Dynamic<?>, Dynamic<?>> function);
     protected static Optional<Dynamic<?>> replaceUUIDString(Dynamic<?> tag, String oldKey, String newKey);
     protected static Optional<Dynamic<?>> replaceUUIDMLTag(Dynamic<?> tag, String oldKey, String newKey);
@@ -37,33 +37,22 @@ public abstract class AbstractUUIDFix extends DataFix {
     protected static Optional<Dynamic<?>> createUUIDFromLongs(Dynamic<?> tag, String mostKey, String leastKey);
     protected static Optional<Dynamic<?>> createUUIDTag(Dynamic<?> tag, long mostSignificantBits, long leastSignificantBits);
 }
-//// AddFieldFix.java
-import com.mojang.datafixers.DSL;
-import com.mojang.datafixers.DataFix;
-import com.mojang.datafixers.TypeRewriteRule;
-import com.mojang.datafixers.schemas.Schema;
-import com.mojang.serialization.Dynamic;
-import java.util.function.Function;
-public class AddFieldFix extends DataFix {
-    public AddFieldFix(Schema outputSchema, DSL.TypeReference type, String fieldName, Function<Dynamic<?>, Dynamic<?>> fieldGenerator, String... path);
-    protected TypeRewriteRule makeRule();
-}
 //// AddFlagIfNotPresentFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class AddFlagIfNotPresentFix extends DataFix {
-    public AddFlagIfNotPresentFix(Schema outputSchema, DSL.TypeReference typeReference, String flagKey, boolean flagValue);
+    public AddFlagIfNotPresentFix(Schema outputSchema, TypeReference typeReference, String flagKey, boolean flagValue);
     protected TypeRewriteRule makeRule();
 }
 //// AddNewChoices.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class AddNewChoices extends DataFix {
-    public AddNewChoices(Schema outputSchema, String name, DSL.TypeReference type);
+    public AddNewChoices(Schema outputSchema, String name, TypeReference type);
     public TypeRewriteRule makeRule();
 }
 //// AdvancementsFix.java
@@ -180,6 +169,7 @@ import com.mojang.datafixers.schemas.Schema;
 public class BlendingDataFix extends DataFix {
     public BlendingDataFix(Schema outputSchema);
     protected TypeRewriteRule makeRule();
+    public static int blockToSectionCoord(int blockCoord);
 }
 //// BlendingDataNoValueHeightFix.java
 import com.mojang.datafixers.DataFix;
@@ -427,15 +417,35 @@ import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
-import net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap;
 public class ChunkPalettedStorageFix extends DataFix {
     public ChunkPalettedStorageFix(Schema outputSchema, boolean changesType);
     public static String getName(Dynamic<?> state);
     public static String getProperty(Dynamic<?> state, String property);
-    public static int idFor(CrudeIncrementalIntIdentityHashBiMap<Dynamic<?>> states, Dynamic<?> state);
     public TypeRewriteRule makeRule();
     public static int getSideMask(boolean west, boolean east, boolean north, boolean south);
+    static class DataLayer {
+        public DataLayer();
+        public DataLayer(byte[] data);
+        public int get(int x, int y, int z);
+    }
+    public enum Direction {
+        DOWN, UP, NORTH, SOUTH, WEST, EAST;
+        public ChunkPalettedStorageFix.Direction.AxisDirection getAxisDirection();
+        public ChunkPalettedStorageFix.Direction.Axis getAxis();
+        public enum Axis {
+            X, Y, Z;
+        }
+        public enum AxisDirection {
+            POSITIVE, NEGATIVE;
+            public int getStep();
+        }
+    }
     static class MappingConstants {
+    }
+    static final class Palette {
+        public Palette();
+        public int idFor(Dynamic<?> state);
+        public Dynamic<?> byId(int id);
     }
     static class Section {
         public final int y;
@@ -447,26 +457,9 @@ public class ChunkPalettedStorageFix extends DataFix {
     }
     static final class UpgradeChunk {
         public UpgradeChunk(Dynamic<?> level);
-        public static int relative(int pos, Direction direction);
+        public static int relative(int pos, ChunkPalettedStorageFix.Direction direction);
         public Dynamic<?> getBlock(int pos);
         public Dynamic<?> write();
-    }
-    static class DataLayer {
-        public DataLayer();
-        public DataLayer(byte[] data);
-        public int get(int x, int y, int z);
-    }
-    public static enum Direction {
-        DOWN, UP, NORTH, SOUTH, WEST, EAST;
-        public AxisDirection getAxisDirection();
-        public Axis getAxis();
-        public static enum Axis {
-            X, Y, Z;
-        }
-        public static enum AxisDirection {
-            POSITIVE, NEGATIVE;
-            public int getStep();
-        }
     }
 }
 //// ChunkProtoTickListFix.java
@@ -539,6 +532,21 @@ import com.mojang.datafixers.schemas.Schema;
 public class ColorlessShulkerEntityFix extends NamedEntityFix {
     public ColorlessShulkerEntityFix(Schema outputSchema, boolean changesType);
     protected Typed<?> fix(Typed<?> entity);
+}
+//// CommandBlockBlockEntityCustomNameFix.java
+import com.mojang.datafixers.schemas.Schema;
+import com.mojang.serialization.Dynamic;
+public class CommandBlockBlockEntityCustomNameFix extends NamedEntityWriteReadFix {
+    public CommandBlockBlockEntityCustomNameFix(Schema outputSchema);
+    protected <T> Dynamic<T> fix(Dynamic<T> input);
+}
+//// CommandBlockMinecartCustomNameFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.schemas.Schema;
+public class CommandBlockMinecartCustomNameFix extends DataFix {
+    public CommandBlockMinecartCustomNameFix(Schema outputSchema, boolean changesType);
+    protected TypeRewriteRule makeRule();
 }
 //// ContainerBlockEntityLockPredicateFix.java
 import com.mojang.datafixers.DataFix;
@@ -622,6 +630,14 @@ import com.mojang.datafixers.schemas.Schema;
 public class DecoratedPotFieldRenameFix extends DataFix {
     public DecoratedPotFieldRenameFix(Schema outputSchema);
     protected TypeRewriteRule makeRule();
+}
+//// DefaultComponentSoundRemainderFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.schemas.Schema;
+public class DefaultComponentSoundRemainderFix extends DataFix {
+    public DefaultComponentSoundRemainderFix(Schema outputSchema);
+    public final TypeRewriteRule makeRule();
 }
 //// DropChancesFormatFix.java
 import com.mojang.datafixers.DataFix;
@@ -745,12 +761,12 @@ public class EntityEquipmentToArmorAndHandFix extends DataFix {
     public TypeRewriteRule makeRule();
 }
 //// EntityFallDistanceFloatToDoubleFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class EntityFallDistanceFloatToDoubleFix extends DataFix {
-    public EntityFallDistanceFloatToDoubleFix(Schema outputSchema, DSL.TypeReference type);
+    public EntityFallDistanceFloatToDoubleFix(Schema outputSchema, TypeReference type);
     protected TypeRewriteRule makeRule();
 }
 //// EntityFieldsRenameFix.java
@@ -973,12 +989,12 @@ public class EntityUUIDFix extends AbstractUUIDFix {
     public static Dynamic<?> updateEntityUUID(Dynamic<?> tag);
 }
 //// EntityVariantFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import java.util.function.IntFunction;
 public class EntityVariantFix extends NamedEntityFix {
-    public EntityVariantFix(Schema outputSchema, String name, DSL.TypeReference type, String entityName, String fieldName, IntFunction<String> idConversions);
+    public EntityVariantFix(Schema outputSchema, String name, TypeReference type, String entityName, String fieldName, IntFunction<String> idConversions);
     protected Typed<?> fix(Typed<?> typed);
 }
 //// EntityWolfColorFix.java
@@ -1088,6 +1104,13 @@ import com.mojang.datafixers.schemas.Schema;
 public class FixWolfHealth extends NamedEntityFix {
     public FixWolfHealth(Schema outputSchema);
     protected Typed<?> fix(Typed<?> entity);
+}
+//// FluidRenameFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.schemas.Schema;
+import java.util.function.Function;
+public class FluidRenameFix {
+    public static DataFix create(Schema outputSchema, String name, Function<String, String> renamer);
 }
 //// FoodToConsumableFix.java
 import com.mojang.datafixers.DataFix;
@@ -1234,13 +1257,9 @@ public class ItemPotionFix extends DataFix {
 }
 //// ItemRenameFix.java
 import com.mojang.datafixers.DataFix;
-import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
 import java.util.function.Function;
-public abstract class ItemRenameFix extends DataFix {
-    public ItemRenameFix(Schema outputSchema, String name);
-    public TypeRewriteRule makeRule();
-    protected abstract String fixItem(String item);
+public abstract class ItemRenameFix {
     public static DataFix create(Schema outputSchema, String name, Function<String, String> fixItem);
 }
 //// ItemShulkerBoxColorFix.java
@@ -1275,7 +1294,7 @@ public class ItemStackComponentizationFix extends DataFix {
     protected TypeRewriteRule makeRule();
     static class ItemStackData {
         private ItemStackData(String item, int count, Dynamic<?> remainder);
-        public static Optional<ItemStackData> read(Dynamic<?> dynamic);
+        public static Optional<ItemStackComponentizationFix.ItemStackData> read(Dynamic<?> dynamic);
         public OptionalDynamic<?> removeTag(String key);
         public void setComponent(String type, Dynamic<?> value);
         public void setComponent(String type, OptionalDynamic<?> optionalValue);
@@ -1400,6 +1419,12 @@ public class LeavesFix extends DataFix {
     protected TypeRewriteRule makeRule();
     public static int getIndex(int x, int y, int z);
     public static int getSideMask(boolean west, boolean east, boolean north, boolean south);
+    public static final class LeavesSection extends LeavesFix.Section {
+        public LeavesSection(Typed<?> section, Schema inputSchema);
+        protected boolean skippable();
+        public boolean isLog(int block);
+        public boolean isLeaf(int block);
+    }
     public static abstract class Section {
         protected static final String BLOCK_STATES_TAG = "BlockStates";
         protected static final String NAME_TAG = "Name";
@@ -1416,12 +1441,6 @@ public class LeavesFix extends DataFix {
         protected static int getStateId(String blockName, boolean persistent, int distance);
         public int getIndex();
         protected abstract boolean skippable();
-    }
-    public static final class LeavesSection extends Section {
-        public LeavesSection(Typed<?> section, Schema inputSchema);
-        protected boolean skippable();
-        public boolean isLog(int block);
-        public boolean isLeaf(int block);
     }
 }
 //// LegacyAbstractBlockPropertyFix.java
@@ -1525,7 +1544,7 @@ import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
 public class LevelFlatGeneratorInfoFix extends DataFix {
-    static final String DEFAULT = "minecraft:bedrock,2*minecraft:dirt,minecraft:grass_block;1;village";
+    static final String DEFAULT = "minecraft:bedrock, 2*minecraft:dirt, minecraft:grass_block;1;village";
     public LevelFlatGeneratorInfoFix(Schema outputSchema, boolean changesType);
     public TypeRewriteRule makeRule();
     String fixString(String generatorOptions);
@@ -1543,6 +1562,15 @@ import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.schemas.Schema;
 public class LevelUUIDFix extends AbstractUUIDFix {
     public LevelUUIDFix(Schema outputSchema);
+    protected TypeRewriteRule makeRule();
+}
+//// LocatorBarIconStyleFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
+import com.mojang.datafixers.schemas.Schema;
+public class LocatorBarIconStyleFix extends DataFix {
+    public LocatorBarIconStyleFix(Schema outputSchema, TypeReference type);
     protected TypeRewriteRule makeRule();
 }
 //// LockComponentPredicateFix.java
@@ -1570,13 +1598,6 @@ public class MapBannerBlockPosFormatFix extends DataFix {
     public MapBannerBlockPosFormatFix(Schema outputSchema);
     protected TypeRewriteRule makeRule();
 }
-//// MapColorComponentRemovalFix.java
-import com.mojang.datafixers.schemas.Schema;
-import com.mojang.serialization.Dynamic;
-public class MapColorComponentRemovalFix extends DataComponentRemainderFix {
-    public MapColorComponentRemovalFix(Schema outputSchema);
-    protected <T> Dynamic<T> fixComponent(Dynamic<T> input);
-}
 //// MapIdFix.java
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
@@ -1602,7 +1623,7 @@ import com.mojang.datafixers.schemas.Schema;
 public class MergeTerrainChunkStatusFix extends DataFix {
     public MergeTerrainChunkStatusFix(Schema schema);
     protected TypeRewriteRule makeRule();
-    static record FixedAndStatuses(Typed<?> fixed, String oldStatus, String oldTargetStatus) {
+    record FixedAndStatuses(Typed<?> fixed, String oldStatus, String oldTargetStatus) {
     }
 }
 //// MissingDimensionFix.java
@@ -1639,46 +1660,66 @@ public class MobSpawnerEntityIdentifiersFix extends DataFix {
     public MobSpawnerEntityIdentifiersFix(Schema outputSchema, boolean changesType);
     public TypeRewriteRule makeRule();
 }
+//// MoveNoiseBiomesFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.schemas.Schema;
+public class MoveNoiseBiomesFix extends DataFix {
+    public MoveNoiseBiomesFix(Schema schema);
+    protected TypeRewriteRule makeRule();
+}
 //// NamedEntityConvertUncheckedFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class NamedEntityConvertUncheckedFix extends NamedEntityFix {
-    public NamedEntityConvertUncheckedFix(Schema outputSchema, String name, DSL.TypeReference type, String entityName);
+    public NamedEntityConvertUncheckedFix(Schema outputSchema, String name, TypeReference type, String entityName);
     protected Typed<?> fix(Typed<?> entity);
 }
 //// NamedEntityFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
 import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public abstract class NamedEntityFix extends DataFix {
     protected final String entityName;
-    protected final DSL.TypeReference type;
-    public NamedEntityFix(Schema outputSchema, boolean changesType, String name, DSL.TypeReference type, String entityName);
+    protected final TypeReference type;
+    public NamedEntityFix(Schema outputSchema, boolean changesType, String name, TypeReference type, String entityName);
     public TypeRewriteRule makeRule();
     protected abstract Typed<?> fix(Typed<?> entity);
 }
 //// NamedEntityWriteReadFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 public abstract class NamedEntityWriteReadFix extends DataFix {
-    public NamedEntityWriteReadFix(Schema outputSchema, boolean changesType, String name, DSL.TypeReference type, String entityName);
+    public NamedEntityWriteReadFix(Schema outputSchema, boolean changesType, String name, TypeReference type, String entityName);
     public TypeRewriteRule makeRule();
     protected abstract <T> Dynamic<T> fix(Dynamic<T> input);
 }
-//// NamespacedTypeRenameFix.java
-import com.mojang.datafixers.DSL;
+//// NamespacedStringRenameFix.java
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
+import com.mojang.datafixers.schemas.Schema;
+import java.util.function.Function;
+public abstract class NamespacedStringRenameFix extends DataFix {
+    public NamespacedStringRenameFix(Schema outputSchema, TypeReference namespacedStringType, String name);
+    public TypeRewriteRule makeRule();
+    protected abstract String fixName(String name);
+    public static DataFix create(Schema outputSchema, TypeReference namespacedStringType, String name, Function<String, String> fixItem);
+}
+//// NamespacedTypeRenameFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import java.util.function.UnaryOperator;
 public class NamespacedTypeRenameFix extends DataFix {
-    public NamespacedTypeRenameFix(Schema outputSchema, String name, DSL.TypeReference type, UnaryOperator<String> renamer);
+    public NamespacedTypeRenameFix(Schema outputSchema, String name, TypeReference type, UnaryOperator<String> renamer);
     protected TypeRewriteRule makeRule();
 }
 //// NewVillageFix.java
@@ -1971,62 +2012,63 @@ public class RedstoneWireConnectionsFix extends DataFix {
     protected TypeRewriteRule makeRule();
 }
 //// References.java
-import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 public class References {
-    public static final DSL.TypeReference LEVEL;
-    public static final DSL.TypeReference LIGHTWEIGHT_LEVEL;
-    public static final DSL.TypeReference PLAYER;
-    public static final DSL.TypeReference CHUNK;
-    public static final DSL.TypeReference HOTBAR;
-    public static final DSL.TypeReference OPTIONS;
-    public static final DSL.TypeReference STRUCTURE;
-    public static final DSL.TypeReference STATS;
-    public static final DSL.TypeReference SAVED_DATA_COMMAND_STORAGE;
-    public static final DSL.TypeReference SAVED_DATA_CUSTOM_BOSS_EVENTS;
-    public static final DSL.TypeReference SAVED_DATA_ENDER_DRAGON_FIGHT;
-    public static final DSL.TypeReference SAVED_DATA_GAME_RULES;
-    public static final DSL.TypeReference SAVED_DATA_TICKETS;
-    public static final DSL.TypeReference SAVED_DATA_MAP_DATA;
-    public static final DSL.TypeReference SAVED_DATA_MAP_INDEX;
-    public static final DSL.TypeReference SAVED_DATA_RAIDS;
-    public static final DSL.TypeReference SAVED_DATA_RANDOM_SEQUENCES;
-    public static final DSL.TypeReference SAVED_DATA_SCHEDULED_EVENTS;
-    public static final DSL.TypeReference SAVED_DATA_SCOREBOARD;
-    public static final DSL.TypeReference SAVED_DATA_STOPWATCHES;
-    public static final DSL.TypeReference SAVED_DATA_STRUCTURE_FEATURE_INDICES;
-    public static final DSL.TypeReference SAVED_DATA_WANDERING_TRADER;
-    public static final DSL.TypeReference SAVED_DATA_WEATHER;
-    public static final DSL.TypeReference SAVED_DATA_WORLD_BORDER;
-    public static final DSL.TypeReference SAVED_DATA_WORLD_CLOCKS;
-    public static final DSL.TypeReference SAVED_DATA_WORLD_GEN_SETTINGS;
-    public static final DSL.TypeReference ADVANCEMENTS;
-    public static final DSL.TypeReference POI_CHUNK;
-    public static final DSL.TypeReference ENTITY_CHUNK;
-    public static final DSL.TypeReference DEBUG_PROFILE;
-    public static final DSL.TypeReference BLOCK_ENTITY;
-    public static final DSL.TypeReference ITEM_STACK;
-    public static final DSL.TypeReference BLOCK_STATE;
-    public static final DSL.TypeReference FLAT_BLOCK_STATE;
-    public static final DSL.TypeReference DATA_COMPONENTS;
-    public static final DSL.TypeReference VILLAGER_TRADE;
-    public static final DSL.TypeReference PARTICLE;
-    public static final DSL.TypeReference TEXT_COMPONENT;
-    public static final DSL.TypeReference ENTITY_EQUIPMENT;
-    public static final DSL.TypeReference ENTITY_NAME;
-    public static final DSL.TypeReference ENTITY_TREE;
-    public static final DSL.TypeReference ENTITY;
-    public static final DSL.TypeReference BLOCK_NAME;
-    public static final DSL.TypeReference ITEM_NAME;
-    public static final DSL.TypeReference GAME_EVENT_NAME;
-    public static final DSL.TypeReference UNTAGGED_SPAWNER;
-    public static final DSL.TypeReference STRUCTURE_FEATURE;
-    public static final DSL.TypeReference OBJECTIVE;
-    public static final DSL.TypeReference TEAM;
-    public static final DSL.TypeReference RECIPE;
-    public static final DSL.TypeReference BIOME;
-    public static final DSL.TypeReference MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST;
-    public static final DSL.TypeReference WORLD_GEN_SETTINGS;
-    public static DSL.TypeReference reference(String id);
+    public static final TypeReference LEVEL;
+    public static final TypeReference LIGHTWEIGHT_LEVEL;
+    public static final TypeReference PLAYER;
+    public static final TypeReference CHUNK;
+    public static final TypeReference HOTBAR;
+    public static final TypeReference OPTIONS;
+    public static final TypeReference STRUCTURE;
+    public static final TypeReference STATS;
+    public static final TypeReference SAVED_DATA_COMMAND_STORAGE;
+    public static final TypeReference SAVED_DATA_CUSTOM_BOSS_EVENTS;
+    public static final TypeReference SAVED_DATA_ENDER_DRAGON_FIGHT;
+    public static final TypeReference SAVED_DATA_GAME_RULES;
+    public static final TypeReference SAVED_DATA_TICKETS;
+    public static final TypeReference SAVED_DATA_MAP_DATA;
+    public static final TypeReference SAVED_DATA_MAP_INDEX;
+    public static final TypeReference SAVED_DATA_RAIDS;
+    public static final TypeReference SAVED_DATA_RANDOM_SEQUENCES;
+    public static final TypeReference SAVED_DATA_SCHEDULED_EVENTS;
+    public static final TypeReference SAVED_DATA_SCOREBOARD;
+    public static final TypeReference SAVED_DATA_STOPWATCHES;
+    public static final TypeReference SAVED_DATA_STRUCTURE_FEATURE_INDICES;
+    public static final TypeReference SAVED_DATA_WANDERING_TRADER;
+    public static final TypeReference SAVED_DATA_WEATHER;
+    public static final TypeReference SAVED_DATA_WORLD_BORDER;
+    public static final TypeReference SAVED_DATA_WORLD_CLOCKS;
+    public static final TypeReference SAVED_DATA_WORLD_GEN_SETTINGS;
+    public static final TypeReference ADVANCEMENTS;
+    public static final TypeReference POI_CHUNK;
+    public static final TypeReference ENTITY_CHUNK;
+    public static final TypeReference DEBUG_PROFILE;
+    public static final TypeReference BLOCK_ENTITY;
+    public static final TypeReference ITEM_STACK;
+    public static final TypeReference BLOCK_STATE;
+    public static final TypeReference FLAT_BLOCK_STATE;
+    public static final TypeReference DATA_COMPONENTS;
+    public static final TypeReference VILLAGER_TRADE;
+    public static final TypeReference PARTICLE;
+    public static final TypeReference TEXT_COMPONENT;
+    public static final TypeReference ENTITY_EQUIPMENT;
+    public static final TypeReference ENTITY_NAME;
+    public static final TypeReference ENTITY_TREE;
+    public static final TypeReference ENTITY;
+    public static final TypeReference BLOCK_NAME;
+    public static final TypeReference FLUID_NAME;
+    public static final TypeReference ITEM_NAME;
+    public static final TypeReference GAME_EVENT_NAME;
+    public static final TypeReference UNTAGGED_SPAWNER;
+    public static final TypeReference STRUCTURE_FEATURE;
+    public static final TypeReference OBJECTIVE;
+    public static final TypeReference TEAM;
+    public static final TypeReference RECIPE;
+    public static final TypeReference BIOME;
+    public static final TypeReference MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST;
+    public static final TypeReference WORLD_GEN_SETTINGS;
+    public static TypeReference reference(String id);
 }
 //// RemapChunkStatusFix.java
 import com.mojang.datafixers.DataFix;
@@ -2054,6 +2096,14 @@ import com.mojang.datafixers.schemas.Schema;
 public class RemoveBlockTransformerComponentFix extends DataFix {
     public RemoveBlockTransformerComponentFix(Schema outputSchema);
     protected TypeRewriteRule makeRule();
+}
+//// RemoveDataComponentFix.java
+import com.mojang.datafixers.DataFix;
+import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.schemas.Schema;
+public class RemoveDataComponentFix extends DataFix {
+    public RemoveDataComponentFix(Schema outputSchema, String name, String componentId);
+    public final TypeRewriteRule makeRule();
 }
 //// RemoveEmptyItemInBrushableBlockFix.java
 import com.mojang.datafixers.schemas.Schema;
@@ -2127,12 +2177,12 @@ public class SavedDataUUIDFix extends AbstractUUIDFix {
     protected TypeRewriteRule makeRule();
 }
 //// ScoreboardDisplayNameFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class ScoreboardDisplayNameFix extends DataFix {
-    public ScoreboardDisplayNameFix(Schema outputSchema, String name, DSL.TypeReference type);
+    public ScoreboardDisplayNameFix(Schema outputSchema, String name, TypeReference type);
     protected TypeRewriteRule makeRule();
 }
 //// ScoreboardDisplaySlotFix.java
@@ -2192,7 +2242,7 @@ import com.mojang.datafixers.schemas.Schema;
 public class StatsCounterFix extends DataFix {
     public StatsCounterFix(Schema outputSchema, boolean changesType);
     public TypeRewriteRule makeRule();
-    static record StatType(String type, String typeKey) {
+    record StatType(String type, String typeKey) {
     }
 }
 //// StatsRenameFix.java
@@ -2244,9 +2294,9 @@ import java.util.Map;
 public class StructuresBecomeConfiguredFix extends DataFix {
     public StructuresBecomeConfiguredFix(Schema outputSchema);
     protected TypeRewriteRule makeRule();
-    static record Conversion(Map<String, String> biomeMapping, String fallback) {
-        public static Conversion trivial(String result);
-        public static Conversion biomeMapped(Map<List<String>, String> mapping, String fallback);
+    record Conversion(Map<String, String> biomeMapping, String fallback) {
+        public static StructuresBecomeConfiguredFix.Conversion trivial(String result);
+        public static StructuresBecomeConfiguredFix.Conversion biomeMapped(Map<List<String>, String> mapping, String fallback);
     }
 }
 //// SwingAnimationComponentSplitFix.java
@@ -2281,7 +2331,7 @@ import com.mojang.datafixers.util.Pair;
 public class ThrownPotionSplitFix extends EntityRenameFix {
     public ThrownPotionSplitFix(Schema outputSchema);
     protected Pair<String, Typed<?>> fix(String name, Typed<?> entity);
-    static record ItemIdFinder(OpticFinder<?> itemFinder, OpticFinder<Pair<String, String>> itemIdFinder) {
+    record ItemIdFinder(OpticFinder<?> itemFinder, OpticFinder<Pair<String, String>> itemIdFinder) {
         public String getItemId(Typed<?> entity);
     }
 }
@@ -2327,14 +2377,12 @@ import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Dynamic;
 import java.util.Map;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
 public class TrialSpawnerConfigInRegistryFix extends NamedEntityFix {
     public TrialSpawnerConfigInRegistryFix(Schema outputSchema);
-    public Dynamic<?> fixTag(Dynamic<Tag> input);
+    public <T> Dynamic<T> fixTag(Dynamic<T> input);
     protected Typed<?> fix(Typed<?> entity);
     static final class VanillaTrialChambers {
-        public static final Map<Pair<Dynamic<Tag>, Dynamic<Tag>>, Identifier> CONFIGS_TO_KEY;
+        public static final Map<Pair<Dynamic<Object>, Dynamic<Object>>, String> CONFIGS_TO_KEY;
     }
 }
 //// TridentAnimationFix.java
@@ -2361,12 +2409,12 @@ public class UnflattenTextComponentFix extends DataFix {
     protected TypeRewriteRule makeRule();
 }
 //// VariantRenameFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import java.util.Map;
 public class VariantRenameFix extends NamedEntityFix {
-    public VariantRenameFix(Schema outputSchema, String name, DSL.TypeReference type, String entityName, Map<String, String> renames);
+    public VariantRenameFix(Schema outputSchema, String name, TypeReference type, String entityName, Map<String, String> renames);
     protected Typed<?> fix(Typed<?> typed);
 }
 //// VillagerDataFix.java
@@ -2458,7 +2506,7 @@ public class WorldGenSettingsFix extends DataFix {
     protected static <T> Dynamic<T> defaultOverworld(Dynamic<T> input, long seed);
     protected static <T> T vanillaLevels(Dynamic<T> input, long seed, Dynamic<T> overworldGenerator, boolean caves);
     static final class StructureFeatureConfiguration {
-        public static final Codec<StructureFeatureConfiguration> CODEC;
+        public static final Codec<WorldGenSettingsFix.StructureFeatureConfiguration> CODEC;
         public StructureFeatureConfiguration(int spacing, int separation, int salt);
         public <T> Dynamic<T> serialize(DynamicOps<T> ops);
     }
@@ -2481,12 +2529,12 @@ public class WorldSpawnDataFix extends DataFix {
     protected TypeRewriteRule makeRule();
 }
 //// WriteAndReadFix.java
-import com.mojang.datafixers.DSL;
 import com.mojang.datafixers.DataFix;
 import com.mojang.datafixers.TypeRewriteRule;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 public class WriteAndReadFix extends DataFix {
-    public WriteAndReadFix(Schema outputSchema, String name, DSL.TypeReference type);
+    public WriteAndReadFix(Schema outputSchema, String name, TypeReference type);
     protected TypeRewriteRule makeRule();
 }
 //// WrittenBookPagesStrictJsonFix.java

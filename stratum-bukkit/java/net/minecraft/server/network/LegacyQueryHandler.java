@@ -9,6 +9,7 @@ import java.util.Locale;
 import net.minecraft.server.ServerInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.network.Connection;
 
 public class LegacyQueryHandler extends ChannelInboundHandlerAdapter {
     private static final Logger LOG = LoggerFactory.getLogger(LegacyQueryHandler.class);
@@ -73,5 +74,9 @@ public class LegacyQueryHandler extends ChannelInboundHandlerAdapter {
         }
         LegacyProtocolUtils.readLegacyString(in);
         return in.readInt() <= 65535;
+    }
+    public LegacyQueryHandler(ServerInfo server, Connection connection) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.network.LegacyQueryHandler#<init>");
     }
 }

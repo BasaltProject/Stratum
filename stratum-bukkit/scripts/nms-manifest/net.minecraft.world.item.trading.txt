@@ -314,16 +314,16 @@ public class VillagerTrade implements Validatable {
     private VillagerTrade(TradeCost wants, Optional<TradeCost> additionalWants, ItemStackTemplate gives, Holder<ContextIntProvider> maxUses, Holder<ContextIntProvider> xp, Holder<ContextFloatProvider> reputationDiscount, Optional<Holder<LootItemCondition>> merchantPredicate, Optional<Holder<LootItemFunction>> givenItemModifier, Optional<HolderSet<Enchantment>> doubleTradePriceEnchantments);
     public void validate(ValidationContext context);
     public MerchantOffer getOffer(LootContext lootContext);
-    public static Builder builder(TradeCost wants, ItemStackTemplate gives, int maxUses, int xp, float reputationDiscount);
-    public static Builder builder(TradeCost wants, TradeCost additionalWants, ItemStackTemplate gives, int maxUses, int xp, float reputationDiscount);
+    public static VillagerTrade.Builder builder(TradeCost wants, ItemStackTemplate gives, int maxUses, int xp, float reputationDiscount);
+    public static VillagerTrade.Builder builder(TradeCost wants, TradeCost additionalWants, ItemStackTemplate gives, int maxUses, int xp, float reputationDiscount);
     public static class Builder {
         public Builder(TradeCost wants, ItemStackTemplate gives, Holder<ContextIntProvider> maxUses, Holder<ContextIntProvider> xp, Holder<ContextFloatProvider> reputationDiscount);
-        public Builder additionalWants(TradeCost additionalWants);
-        public Builder merchantPredicate(Holder<LootItemCondition> merchantPredicate);
-        public Builder addModifier(LootItemFunction.Builder function);
-        public final Builder addModifiers(Holder<LootItemFunction>... functions);
-        public Builder addModifiers(Collection<Holder<LootItemFunction>> function);
-        public Builder doubleTradePriceEnchantments(HolderSet<Enchantment> doubleTradePriceEnchantments);
+        public VillagerTrade.Builder additionalWants(TradeCost additionalWants);
+        public VillagerTrade.Builder merchantPredicate(Holder<LootItemCondition> merchantPredicate);
+        public VillagerTrade.Builder addModifier(LootItemFunction.Builder function);
+        public final VillagerTrade.Builder addModifiers(Holder<LootItemFunction>... functions);
+        public VillagerTrade.Builder addModifiers(Collection<Holder<LootItemFunction>> function);
+        public VillagerTrade.Builder doubleTradePriceEnchantments(HolderSet<Enchantment> doubleTradePriceEnchantments);
         public VillagerTrade build();
     }
 }
@@ -620,6 +620,7 @@ public class VillagerTrades {
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_RED_SAND;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_POINTED_DRIPSTONE;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_SULFUR_SPIKE;
+    public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_ICICLE;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_ROOTED_DIRT;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_MOSS_BLOCK;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_PALE_MOSS_BLOCK;
@@ -628,6 +629,7 @@ public class VillagerTrades {
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_FIREFLY_BUSH;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_NAME_TAG;
     public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_SHELF_MUSHROOM;
+    public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_ICE_CRYSTAL;
     public static void bootstrap(BootstrapContext<VillagerTrade> context);
     public static Holder.Reference<VillagerTrade> register(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> resourceKey, VillagerTrade villagerTrade);
     public static ResourceKey<VillagerTrade> resourceKey(String path);

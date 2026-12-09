@@ -29,7 +29,18 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 
-public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
+public class NbtPathArgument implements SerializableArgument.ContextFree<NbtPathArgument.NbtPath> {
+    public static final SerializableArgument.Type<NbtPathArgument> TYPE = SerializableArgument.singletonType(new NbtPathArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    public NbtPathArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo.bar", "foo[0]", "[0]", "[]", "{foo=bar}");
     public static final SimpleCommandExceptionType ERROR_INVALID_NODE = new SimpleCommandExceptionType(Component.translatable("arguments.nbtpath.node.invalid"));
     public static final SimpleCommandExceptionType ERROR_DATA_TOO_DEEP = new SimpleCommandExceptionType(Component.translatable("arguments.nbtpath.too_deep"));
@@ -42,8 +53,8 @@ public class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPath> {
     private static final char kSingleQuote = '\'';
     private static final int kMaxDepth = 512;
 
-    public static NbtPathArgument nbtPath() {
-        return new NbtPathArgument();
+    public static ArgumentType<NbtPathArgument.NbtPath> nbtPath() {
+        return new NbtPathArgument().toBrigadier();
     }
 
     public static NbtPath getPath(CommandContext<CommandSourceStack> context, String name) {

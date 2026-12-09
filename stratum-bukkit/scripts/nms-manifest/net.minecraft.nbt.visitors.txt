@@ -34,21 +34,21 @@ public class CollectToTag implements StreamTagVisitor {
     public StreamTagVisitor.EntryResult visitEntry(TagType<?> type, String id);
     public StreamTagVisitor.ValueResult visitContainerEnd();
     public StreamTagVisitor.ValueResult visitRootEntry(TagType<?> type);
+    static class CompoundBuilder implements CollectToTag.ContainerBuilder {
+        public void acceptKey(String id);
+        public void acceptValue(Tag tag);
+        public Tag build();
+    }
     interface ContainerBuilder {
         default void acceptKey(String id);
         void acceptValue(Tag tag);
         Tag build();
     }
-    static class RootBuilder implements ContainerBuilder {
+    static class ListBuilder implements CollectToTag.ContainerBuilder {
         public void acceptValue(Tag tag);
         public Tag build();
     }
-    static class CompoundBuilder implements ContainerBuilder {
-        public void acceptKey(String id);
-        public void acceptValue(Tag tag);
-        public Tag build();
-    }
-    static class ListBuilder implements ContainerBuilder {
+    static class RootBuilder implements CollectToTag.ContainerBuilder {
         public void acceptValue(Tag tag);
         public Tag build();
     }

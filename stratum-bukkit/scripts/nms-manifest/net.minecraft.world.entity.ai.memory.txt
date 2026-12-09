@@ -12,22 +12,22 @@ import com.mojang.serialization.Codec;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.stream.Stream;
-public final class MemoryMap implements Iterable<Value<?>> {
+public final class MemoryMap implements Iterable<MemoryMap.Value<?>> {
     public static final Codec<MemoryMap> CODEC;
     public static final MemoryMap EMPTY;
     private MemoryMap(Map<MemoryModuleType<?>, ExpirableValue<?>> memories);
-    public static MemoryMap of(Stream<Value<?>> memories);
+    public static MemoryMap of(Stream<MemoryMap.Value<?>> memories);
     public <U> ExpirableValue<U> get(MemoryModuleType<U> type);
     public boolean equals(Object obj);
     public int hashCode();
     public String toString();
-    public Iterator<Value<?>> iterator();
-    public static record Value<U>(MemoryModuleType<U> type, ExpirableValue<U> value) {
-        public static <U> Value<U> createUnchecked(MemoryModuleType<U> type, ExpirableValue<?> value);
-    }
+    public Iterator<MemoryMap.Value<?>> iterator();
     public static class Builder {
-        public <U> Builder add(MemoryModuleType<U> type, ExpirableValue<U> value);
+        public <U> MemoryMap.Builder add(MemoryModuleType<U> type, ExpirableValue<U> value);
         public MemoryMap build();
+    }
+    public record Value<U>(MemoryModuleType<U> type, ExpirableValue<U> value) {
+        public static <U> MemoryMap.Value<U> createUnchecked(MemoryModuleType<U> type, ExpirableValue<?> value);
     }
 }
 //// MemoryModuleType.java

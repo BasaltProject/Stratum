@@ -4,13 +4,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 public interface DisplayContentsFactory<T> {
-    public interface ForStacks<T> extends DisplayContentsFactory<T> {
+    interface ForRemainders<T> extends DisplayContentsFactory<T> {
+        T addRemainder(T entry, List<T> remainders);
+    }
+    interface ForStacks<T> extends DisplayContentsFactory<T> {
         default T forStack(Holder<Item> item);
         default T forStack(Item item);
         T forStack(ItemStack stack);
-    }
-    public interface ForRemainders<T> extends DisplayContentsFactory<T> {
-        T addRemainder(T entry, List<T> remainders);
     }
 }
 //// FurnaceRecipeDisplay.java
@@ -36,9 +36,9 @@ public interface RecipeDisplay {
     StreamCodec<RegistryFriendlyByteBuf, RecipeDisplay> STREAM_CODEC;
     SlotDisplay result();
     SlotDisplay craftingStation();
-    Type<? extends RecipeDisplay> type();
+    RecipeDisplay.Type<? extends RecipeDisplay> type();
     default boolean isEnabled(FeatureFlagSet enabledFeatures);
-    public static record Type<T extends RecipeDisplay>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+    record Type<T extends RecipeDisplay>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
     }
 }
 //// RecipeDisplayEntry.java
@@ -64,9 +64,9 @@ public record RecipeDisplayId(int index) {
     public static final StreamCodec<ByteBuf, RecipeDisplayId> STREAM_CODEC;
 }
 //// RecipeDisplays.java
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class RecipeDisplays {
-    public static RecipeDisplay.Type<?> bootstrap(Registry<RecipeDisplay.Type<?>> registry);
+    public static void bootstrap(WritableRegistry<RecipeDisplay.Type<?>> registry);
 }
 //// ShapedCraftingRecipeDisplay.java
 import com.mojang.serialization.MapCodec;
@@ -114,101 +114,101 @@ public interface SlotDisplay {
     Codec<SlotDisplay> CODEC;
     StreamCodec<RegistryFriendlyByteBuf, SlotDisplay> STREAM_CODEC;
     <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> builder);
-    Type<? extends SlotDisplay> type();
+    SlotDisplay.Type<? extends SlotDisplay> type();
     default boolean isEnabled(FeatureFlagSet enabledFeatures);
     default List<ItemStack> resolveForStacks(ContextMap context);
     default ItemStack resolveForFirstStack(ContextMap context);
-    public static record Type<T extends SlotDisplay>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+    class AnyFuel implements SlotDisplay {
+        public static final SlotDisplay.AnyFuel INSTANCE;
+        public static final MapCodec<SlotDisplay.AnyFuel> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.AnyFuel> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.AnyFuel> TYPE;
+        private AnyFuel();
+        public SlotDisplay.Type<SlotDisplay.AnyFuel> type();
+        public String toString();
+        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
     }
-    public static class ItemStackContentsFactory implements DisplayContentsFactory.ForStacks<ItemStack> {
-        public static final ItemStackContentsFactory INSTANCE;
+    record Composite(List<SlotDisplay> contents) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.Composite> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.Composite> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.Composite> TYPE;
+        public SlotDisplay.Type<SlotDisplay.Composite> type();
+        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
+        public boolean isEnabled(FeatureFlagSet enabledFeatures);
+    }
+    record DyedSlotDemo(SlotDisplay dye, SlotDisplay target) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.DyedSlotDemo> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.DyedSlotDemo> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.DyedSlotDemo> TYPE;
+        public SlotDisplay.Type<SlotDisplay.DyedSlotDemo> type();
+        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
+    }
+    class Empty implements SlotDisplay {
+        public static final SlotDisplay.Empty INSTANCE;
+        public static final MapCodec<SlotDisplay.Empty> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.Empty> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.Empty> TYPE;
+        private Empty();
+        public SlotDisplay.Type<SlotDisplay.Empty> type();
+        public String toString();
+        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
+    }
+    record ItemSlotDisplay(Holder<Item> item) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.ItemSlotDisplay> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.ItemSlotDisplay> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.ItemSlotDisplay> TYPE;
+        public ItemSlotDisplay(Item item);
+        public SlotDisplay.Type<SlotDisplay.ItemSlotDisplay> type();
+        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
+        public boolean isEnabled(FeatureFlagSet enabledFeatures);
+    }
+    class ItemStackContentsFactory implements DisplayContentsFactory.ForStacks<ItemStack> {
+        public static final SlotDisplay.ItemStackContentsFactory INSTANCE;
         public ItemStack forStack(ItemStack stack);
     }
-    public static class Empty implements SlotDisplay {
-        public static final Empty INSTANCE;
-        public static final MapCodec<Empty> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Empty> STREAM_CODEC;
-        public static final Type<Empty> TYPE;
-        private Empty();
-        public Type<Empty> type();
-        public String toString();
+    record ItemStackSlotDisplay(ItemStackTemplate stack) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.ItemStackSlotDisplay> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.ItemStackSlotDisplay> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.ItemStackSlotDisplay> TYPE;
+        public SlotDisplay.Type<SlotDisplay.ItemStackSlotDisplay> type();
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
+        public boolean isEnabled(FeatureFlagSet enabledFeatures);
     }
-    public static class AnyFuel implements SlotDisplay {
-        public static final AnyFuel INSTANCE;
-        public static final MapCodec<AnyFuel> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, AnyFuel> STREAM_CODEC;
-        public static final Type<AnyFuel> TYPE;
-        private AnyFuel();
-        public Type<AnyFuel> type();
-        public String toString();
-        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
-    }
-    public static record WithAnyPotion(SlotDisplay display) implements SlotDisplay {
-        public static final MapCodec<WithAnyPotion> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, WithAnyPotion> STREAM_CODEC;
-        public static final Type<WithAnyPotion> TYPE;
-        public Type<WithAnyPotion> type();
-        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
-    }
-    public static record OnlyWithComponent(SlotDisplay source, DataComponentType<?> component) implements SlotDisplay {
-        public static final MapCodec<OnlyWithComponent> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, OnlyWithComponent> STREAM_CODEC;
-        public static final Type<OnlyWithComponent> TYPE;
+    record OnlyWithComponent(SlotDisplay source, DataComponentType<?> component) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.OnlyWithComponent> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.OnlyWithComponent> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.OnlyWithComponent> TYPE;
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> builder);
-        public Type<OnlyWithComponent> type();
+        public SlotDisplay.Type<SlotDisplay.OnlyWithComponent> type();
     }
-    public static record DyedSlotDemo(SlotDisplay dye, SlotDisplay target) implements SlotDisplay {
-        public static final MapCodec<DyedSlotDemo> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, DyedSlotDemo> STREAM_CODEC;
-        public static final Type<DyedSlotDemo> TYPE;
-        public Type<DyedSlotDemo> type();
+    record SmithingTrimDemoSlotDisplay(SlotDisplay base, SlotDisplay material, Holder<TrimPattern> pattern) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.SmithingTrimDemoSlotDisplay> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.SmithingTrimDemoSlotDisplay> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.SmithingTrimDemoSlotDisplay> TYPE;
+        public SlotDisplay.Type<SlotDisplay.SmithingTrimDemoSlotDisplay> type();
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
     }
-    public static record SmithingTrimDemoSlotDisplay(SlotDisplay base, SlotDisplay material, Holder<TrimPattern> pattern) implements SlotDisplay {
-        public static final MapCodec<SmithingTrimDemoSlotDisplay> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, SmithingTrimDemoSlotDisplay> STREAM_CODEC;
-        public static final Type<SmithingTrimDemoSlotDisplay> TYPE;
-        public Type<SmithingTrimDemoSlotDisplay> type();
+    record TagSlotDisplay(HolderSet<Item> tag) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.TagSlotDisplay> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.TagSlotDisplay> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.TagSlotDisplay> TYPE;
+        public SlotDisplay.Type<SlotDisplay.TagSlotDisplay> type();
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
     }
-    public static record ItemSlotDisplay(Holder<Item> item) implements SlotDisplay {
-        public static final MapCodec<ItemSlotDisplay> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, ItemSlotDisplay> STREAM_CODEC;
-        public static final Type<ItemSlotDisplay> TYPE;
-        public ItemSlotDisplay(Item item);
-        public Type<ItemSlotDisplay> type();
-        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
-        public boolean isEnabled(FeatureFlagSet enabledFeatures);
+    record Type<T extends SlotDisplay>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
     }
-    public static record ItemStackSlotDisplay(ItemStackTemplate stack) implements SlotDisplay {
-        public static final MapCodec<ItemStackSlotDisplay> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, ItemStackSlotDisplay> STREAM_CODEC;
-        public static final Type<ItemStackSlotDisplay> TYPE;
-        public Type<ItemStackSlotDisplay> type();
-        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
-        public boolean isEnabled(FeatureFlagSet enabledFeatures);
-    }
-    public static record TagSlotDisplay(HolderSet<Item> tag) implements SlotDisplay {
-        public static final MapCodec<TagSlotDisplay> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, TagSlotDisplay> STREAM_CODEC;
-        public static final Type<TagSlotDisplay> TYPE;
-        public Type<TagSlotDisplay> type();
+    record WithAnyPotion(SlotDisplay display) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.WithAnyPotion> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.WithAnyPotion> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.WithAnyPotion> TYPE;
+        public SlotDisplay.Type<SlotDisplay.WithAnyPotion> type();
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
     }
-    public static record Composite(List<SlotDisplay> contents) implements SlotDisplay {
-        public static final MapCodec<Composite> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Composite> STREAM_CODEC;
-        public static final Type<Composite> TYPE;
-        public Type<Composite> type();
-        public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
-        public boolean isEnabled(FeatureFlagSet enabledFeatures);
-    }
-    public static record WithRemainder(SlotDisplay input, SlotDisplay remainder) implements SlotDisplay {
-        public static final MapCodec<WithRemainder> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, WithRemainder> STREAM_CODEC;
-        public static final Type<WithRemainder> TYPE;
-        public Type<WithRemainder> type();
+    record WithRemainder(SlotDisplay input, SlotDisplay remainder) implements SlotDisplay {
+        public static final MapCodec<SlotDisplay.WithRemainder> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SlotDisplay.WithRemainder> STREAM_CODEC;
+        public static final SlotDisplay.Type<SlotDisplay.WithRemainder> TYPE;
+        public SlotDisplay.Type<SlotDisplay.WithRemainder> type();
         public <T> Stream<T> resolve(ContextMap context, DisplayContentsFactory<T> factory);
         public boolean isEnabled(FeatureFlagSet enabledFeatures);
     }
@@ -225,9 +225,9 @@ public class SlotDisplayContext {
     public static ContextMap fromLevel(Level level);
 }
 //// SlotDisplays.java
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class SlotDisplays {
-    public static SlotDisplay.Type<?> bootstrap(Registry<SlotDisplay.Type<?>> registry);
+    public static void bootstrap(WritableRegistry<SlotDisplay.Type<?>> registry);
 }
 //// SmithingRecipeDisplay.java
 import com.mojang.serialization.MapCodec;

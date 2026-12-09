@@ -87,30 +87,31 @@ public class Wolf extends TamableAnimal implements NeutralMob {
     public boolean canBeLeashed();
     public Vec3 getLeashOffset();
     public static boolean checkWolfSpawnRules(EntityType<Wolf> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    public static class WolfPackData extends AgeableMob.AgeableMobGroupData {
-        public final Holder<WolfVariant> type;
-        public WolfPackData(Holder<WolfVariant> type);
-    }
     class WolfAvoidEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {
         public WolfAvoidEntityGoal(Wolf wolf, Class<T> avoidClass, float maxDist, double walkSpeedModifier, double sprintSpeedModifier);
         public boolean canUse();
         public void start();
         public void tick();
     }
+    public static class WolfPackData extends AgeableMob.AgeableMobGroupData {
+        public final Holder<WolfVariant> type;
+        public WolfPackData(Holder<WolfVariant> type);
+    }
 }
 //// WolfSoundVariant.java
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
-public record WolfSoundVariant(WolfSoundSet adultSounds, WolfSoundSet babySounds) {
+import net.minecraft.world.entity.animal.AgeableSoundVariant;
+public record WolfSoundVariant(WolfSoundVariant.WolfSoundSet adultSounds, WolfSoundVariant.WolfSoundSet babySounds) implements AgeableSoundVariant<WolfSoundVariant.WolfSoundSet> {
     public static final Codec<WolfSoundVariant> DIRECT_CODEC;
-    public static final Codec<WolfSoundVariant> NETWORK_CODEC;
     public static final Codec<Holder<WolfSoundVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<WolfSoundVariant>> STREAM_CODEC;
-    public static record WolfSoundSet(Holder<SoundEvent> ambientSound, Holder<SoundEvent> deathSound, Holder<SoundEvent> growlSound, Holder<SoundEvent> hurtSound, Holder<SoundEvent> pantSound, Holder<SoundEvent> whineSound, Holder<SoundEvent> stepSound) {
-        public static final Codec<WolfSoundSet> CODEC;
+    public record WolfSoundSet(Optional<Holder<SoundEvent>> ambientSound, Optional<Holder<SoundEvent>> deathSound, Optional<Holder<SoundEvent>> growlSound, Optional<Holder<SoundEvent>> hurtSound, Optional<Holder<SoundEvent>> pantSound, Optional<Holder<SoundEvent>> whineSound, Optional<Holder<SoundEvent>> stepSound) {
+        public static final Codec<WolfSoundVariant.WolfSoundSet> CODEC;
     }
 }
 //// WolfSoundVariants.java
@@ -129,7 +130,7 @@ public class WolfSoundVariants {
     public static final ResourceKey<WolfSoundVariant> CUTE;
     public static void bootstrap(BootstrapContext<WolfSoundVariant> context);
     public static Holder<WolfSoundVariant> pickRandomSoundVariant(RegistryAccess registryAccess, RandomSource random);
-    public static enum SoundSet {
+    public enum SoundSet {
         CLASSIC, PUGLIN, SAD, ANGRY, GRUMPY, BIG, CUTE;
         public String getIdentifier();
         public String getSoundEventIdentifier();
@@ -146,15 +147,15 @@ import net.minecraft.world.entity.variant.PriorityProvider;
 import net.minecraft.world.entity.variant.SpawnCondition;
 import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
-public record WolfVariant(AssetInfo adultInfo, AssetInfo babyInfo, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
+public record WolfVariant(WolfVariant.AssetInfo adultInfo, WolfVariant.AssetInfo babyInfo, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
     public static final Codec<WolfVariant> DIRECT_CODEC;
     public static final Codec<WolfVariant> NETWORK_CODEC;
     public static final Codec<Holder<WolfVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<WolfVariant>> STREAM_CODEC;
-    private WolfVariant(AssetInfo adultInfo, AssetInfo babyInfo);
+    private WolfVariant(WolfVariant.AssetInfo adultInfo, WolfVariant.AssetInfo babyInfo);
     public List<PriorityProvider.Selector<SpawnContext, SpawnCondition>> selectors();
-    public static record AssetInfo(ClientAsset.ResourceTexture wild, ClientAsset.ResourceTexture tame, ClientAsset.ResourceTexture angry) {
-        public static final Codec<AssetInfo> CODEC;
+    public record AssetInfo(ClientAsset.ResourceTexture wild, ClientAsset.ResourceTexture tame, ClientAsset.ResourceTexture angry) {
+        public static final Codec<WolfVariant.AssetInfo> CODEC;
     }
 }
 //// WolfVariants.java

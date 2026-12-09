@@ -24,4 +24,7 @@ public record CircleGizmo(Vec3 pos, float radius, GizmoStyle style) implements G
             }
         }
     }
+    public enum Plane {
+        XZ, XY, YZ;
+    }
 }

@@ -133,4 +133,21 @@ public class FlowingFluid extends Fluid {
             return false;
         }
     }
+    public static final BooleanProperty SOURCE = null;
+    protected FlowingFluid(Fluid.Properties properties) {
+        super();
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.FlowingFluid#<init>");
+    }
+    protected FluidState makeDefaultState(FluidState state) {
+        return super.makeDefaultState(state);
+    }
+    public FluidState getFlowing(int amount) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.FlowingFluid#getFlowing");
+    }
+    public boolean isSource(FluidState fluidState) {
+        return super.isSource(fluidState);
+    }
+    public boolean isFalling(FluidState fluidState) {
+        return false;
+    }
 }

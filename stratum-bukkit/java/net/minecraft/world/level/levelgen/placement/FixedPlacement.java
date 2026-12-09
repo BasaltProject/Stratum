@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.InclusiveRange;
 public record FixedPlacement(List<BlockPos> positions) implements PlacementModifier {
     public static final MapCodec<FixedPlacement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.placement.FixedPlacement.class, "CODEC");
     public static FixedPlacement of(BlockPos... pos) {
@@ -21,5 +22,8 @@ public record FixedPlacement(List<BlockPos> positions) implements PlacementModif
     }
     public MapCodec<FixedPlacement> codec() {
         return CODEC;
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.FixedPlacement#modifyXzDomain");
     }
 }

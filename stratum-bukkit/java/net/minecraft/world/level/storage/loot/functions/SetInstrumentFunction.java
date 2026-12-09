@@ -8,6 +8,7 @@ import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetInstrumentFunction extends LootItemConditionalFunction {
     public static final MapCodec<SetInstrumentFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetInstrumentFunction.class, "MAP_CODEC");
     private final HolderSet<Instrument> options;
@@ -27,5 +28,8 @@ public class SetInstrumentFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> setInstrumentOptions(HolderSet<Instrument> options) {
         return simpleBuilder(condition -> new SetInstrumentFunction(condition, options));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

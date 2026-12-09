@@ -123,6 +123,11 @@ public final class TypedInventories {
             new Handler(base, slotsOf(base.getType()), recipe, state));
     }
 
+    static JukeboxInventory jukebox(Inventory base) {
+        return (JukeboxInventory) Proxy.newProxyInstance(JukeboxInventory.class.getClassLoader(),
+            new Class<?>[] {JukeboxInventory.class}, new Handler(base, kJukebox, null, Map.of()));
+    }
+
     public static Inventory unwrap(Inventory inventory) {
         if (inventory != null && Proxy.isProxyClass(inventory.getClass())
             && Proxy.getInvocationHandler(inventory) instanceof Handler handler) {

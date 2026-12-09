@@ -53,7 +53,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 public class EuclideanGameEventListenerRegistry implements GameEventListenerRegistry {
-    public EuclideanGameEventListenerRegistry(ServerLevel level, int sectionY, OnEmptyAction onEmptyAction);
+    public EuclideanGameEventListenerRegistry(ServerLevel level, int sectionY, EuclideanGameEventListenerRegistry.OnEmptyAction onEmptyAction);
     public boolean isEmpty();
     public void register(GameEventListener listener);
     public void unregister(GameEventListener listener);
@@ -65,7 +65,6 @@ public class EuclideanGameEventListenerRegistry implements GameEventListenerRegi
 //// GameEvent.java
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -133,18 +132,17 @@ public record GameEvent(int notificationRadius) {
     public static final Holder.Reference<GameEvent> RESONATE_15;
     public static final int DEFAULT_NOTIFICATION_RADIUS = 16;
     public static final Codec<Holder<GameEvent>> CODEC;
-    public static Holder<GameEvent> bootstrap(Registry<GameEvent> registry);
-    public static record Context(Entity sourceEntity, BlockState affectedState) {
-        public static Context of(Entity sourceEntity);
-        public static Context of(BlockState state);
-        public static Context of(Entity sourceEntity, BlockState state);
+    public record Context(Entity sourceEntity, BlockState affectedState) {
+        public static GameEvent.Context of(Entity sourceEntity);
+        public static GameEvent.Context of(BlockState state);
+        public static GameEvent.Context of(Entity sourceEntity, BlockState state);
     }
-    public static final class ListenerInfo implements Comparable<ListenerInfo> {
-        public ListenerInfo(Holder<GameEvent> gameEvent, Vec3 source, Context context, GameEventListener recipient, Vec3 recipientPos);
-        public int compareTo(ListenerInfo other);
+    public static final class ListenerInfo implements Comparable<GameEvent.ListenerInfo> {
+        public ListenerInfo(Holder<GameEvent> gameEvent, Vec3 source, GameEvent.Context context, GameEventListener recipient, Vec3 recipientPos);
+        public int compareTo(GameEvent.ListenerInfo other);
         public Holder<GameEvent> gameEvent();
         public Vec3 source();
-        public Context context();
+        public GameEvent.Context context();
         public GameEventListener recipient();
     }
 }
@@ -164,11 +162,11 @@ public interface GameEventListener {
     PositionSource getListenerSource();
     int getListenerRadius();
     boolean handleGameEvent(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 sourcePosition);
-    default DeliveryMode getDeliveryMode();
-    public static enum DeliveryMode {
+    default GameEventListener.DeliveryMode getDeliveryMode();
+    enum DeliveryMode {
         UNSPECIFIED, BY_DISTANCE;
     }
-    public interface Provider<T extends GameEventListener> {
+    interface Provider<T extends GameEventListener> {
         T getListener();
     }
 }
@@ -180,8 +178,8 @@ public interface GameEventListenerRegistry {
     boolean isEmpty();
     void register(GameEventListener listener);
     void unregister(GameEventListener listener);
-    boolean visitInRangeListeners(Holder<GameEvent> event, Vec3 sourcePosition, GameEvent.Context context, ListenerVisitor action);
-    public interface ListenerVisitor {
+    boolean visitInRangeListeners(Holder<GameEvent> event, Vec3 sourcePosition, GameEvent.Context context, GameEventListenerRegistry.ListenerVisitor action);
+    interface ListenerVisitor {
         void visit(GameEventListener listener, Vec3 position);
     }
 }

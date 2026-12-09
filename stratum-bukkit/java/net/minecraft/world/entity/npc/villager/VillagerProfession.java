@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.core.WritableRegistry;
 public record VillagerProfession(Component name, Predicate<Holder<PoiType>> heldJobSite, Predicate<Holder<PoiType>> acquirableJobSite, ImmutableSet<Item> requestedItems, ImmutableSet<Block> secondaryPoi, SoundEvent workSound, Int2ObjectMap<ResourceKey<TradeSet>> tradeSetsByLevel) {
     public static final Predicate<Holder<PoiType>> ALL_ACQUIRABLE_JOBS = holder -> holder.is(PoiTypeTags.ACQUIRABLE_JOB_SITE);
     public static final ResourceKey<VillagerProfession> NONE = key("none");
@@ -83,5 +84,7 @@ public record VillagerProfession(Component name, Predicate<Holder<PoiType>> held
     }
     public ResourceKey<TradeSet> getTrades(int level) {
         return tradeSetsByLevel.get(level);
+    }
+    public static void bootstrap(WritableRegistry<VillagerProfession> registry) {
     }
 }

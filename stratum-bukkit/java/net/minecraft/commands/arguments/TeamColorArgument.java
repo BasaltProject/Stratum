@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -15,15 +16,23 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.TeamColor;
 
-public class TeamColorArgument implements ArgumentType<TeamColor> {
+public class TeamColorArgument implements SerializableArgument.ContextFree<TeamColor> {
+    public static final SerializableArgument.Type<TeamColorArgument> TYPE = SerializableArgument.singletonType(new TeamColorArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("red", "green");
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE = new DynamicCommandExceptionType(
         name -> Component.translatable("argument.color.invalid", name));
 
     private TeamColorArgument() {}
 
-    public static TeamColorArgument teamColor() {
-        return new TeamColorArgument();
+    public static ArgumentType<TeamColor> teamColor() {
+        return new TeamColorArgument().toBrigadier();
     }
 
     public static TeamColor getTeamColor(CommandContext<CommandSourceStack> context, String name) {
@@ -39,7 +48,7 @@ public class TeamColorArgument implements ArgumentType<TeamColor> {
         return color;
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         for (TeamColor color : TeamColor.values()) {
             if (color.getSerializedName().startsWith(builder.getRemaining())) {
                 builder.suggest(color.getSerializedName());

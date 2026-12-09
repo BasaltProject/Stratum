@@ -15,6 +15,21 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 
 public final class BasaltPotionEffectType extends PotionEffectType {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.potion.PotionEffectType> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.potion.PotionEffectType> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private static final Set<String> kBeneficial = Set.of("speed", "haste", "strength", "instant_health", "jump_boost",
         "regeneration", "resistance", "fire_resistance", "water_breathing", "invisibility", "night_vision",
         "health_boost", "absorption", "saturation", "luck", "slow_falling", "conduit_power", "dolphins_grace",

@@ -7,37 +7,37 @@ import net.minecraft.util.StringRepresentable;
 public abstract class BossEvent {
     protected Component name;
     protected float progress;
-    protected BossBarColor color;
-    protected BossBarOverlay overlay;
+    protected BossEvent.BossBarColor color;
+    protected BossEvent.BossBarOverlay overlay;
     protected boolean darkenScreen;
     protected boolean playBossMusic;
     protected boolean createWorldFog;
-    public BossEvent(UUID id, Component name, BossBarColor color, BossBarOverlay overlay);
+    public BossEvent(UUID id, Component name, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay);
     public UUID getId();
     public Component getName();
     public void setName(Component name);
     public float getProgress();
     public void setProgress(float progress);
-    public BossBarColor getColor();
-    public void setColor(BossBarColor color);
-    public BossBarOverlay getOverlay();
-    public void setOverlay(BossBarOverlay overlay);
+    public BossEvent.BossBarColor getColor();
+    public void setColor(BossEvent.BossBarColor color);
+    public BossEvent.BossBarOverlay getOverlay();
+    public void setOverlay(BossEvent.BossBarOverlay overlay);
     public boolean shouldDarkenScreen();
     public BossEvent setDarkenScreen(boolean darkenScreen);
     public boolean shouldPlayBossMusic();
     public BossEvent setPlayBossMusic(boolean playBossMusic);
     public BossEvent setCreateWorldFog(boolean createWorldFog);
     public boolean shouldCreateWorldFog();
-    public static enum BossBarColor implements StringRepresentable {
+    public enum BossBarColor implements StringRepresentable {
         PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE;
-        public static final Codec<BossBarColor> CODEC;
+        public static final Codec<BossEvent.BossBarColor> CODEC;
         public ChatFormatting getFormatting();
         public String getName();
         public String getSerializedName();
     }
-    public static enum BossBarOverlay implements StringRepresentable {
+    public enum BossBarOverlay implements StringRepresentable {
         PROGRESS, NOTCHED_6, NOTCHED_10, NOTCHED_12, NOTCHED_20;
-        public static final Codec<BossBarOverlay> CODEC;
+        public static final Codec<BossEvent.BossBarOverlay> CODEC;
         public String getName();
         public String getSerializedName();
     }
@@ -103,7 +103,7 @@ public interface Container extends Clearable, Iterable<ItemStack>, SlotProvider 
     static boolean stillValidBlockEntity(BlockEntity blockEntity, Player player, float distanceBuffer);
     default SlotAccess getSlot(int slot);
     default Iterator<ItemStack> iterator();
-    public static class ContainerIterator implements Iterator<ItemStack> {
+    class ContainerIterator implements Iterator<ItemStack> {
         public ContainerIterator(Container container);
         public boolean hasNext();
         public ItemStack next();
@@ -141,14 +141,13 @@ public class Containers {
     public static void updateNeighboursAfterDestroy(BlockState state, Level level, BlockPos pos);
 }
 //// Difficulty.java
-import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum Difficulty implements StringRepresentable {
     PEACEFUL, EASY, NORMAL, HARD;
     public static final StringRepresentable.EnumCodec<Difficulty> CODEC;
-    public static final StreamCodec<ByteBuf, Difficulty> STREAM_CODEC;
+    public static final EnumStreamCodec<Difficulty> STREAM_CODEC;
     public int getId();
     public Component getDisplayName();
     public Component getInfo();
@@ -179,33 +178,33 @@ public enum InteractionHand {
 //// InteractionResult.java
 import net.minecraft.world.item.ItemStack;
 public interface InteractionResult {
-    Success SUCCESS;
-    Success SUCCESS_SERVER;
-    Success CONSUME;
-    Fail FAIL;
-    Pass PASS;
-    TryEmptyHandInteraction TRY_WITH_EMPTY_HAND;
+    InteractionResult.Success SUCCESS;
+    InteractionResult.Success SUCCESS_SERVER;
+    InteractionResult.Success CONSUME;
+    InteractionResult.Fail FAIL;
+    InteractionResult.Pass PASS;
+    InteractionResult.TryEmptyHandInteraction TRY_WITH_EMPTY_HAND;
     default boolean consumesAction();
-    public static enum SwingSource {
-        NONE, PREDICTED, SERVER_ONLY;
+    record Fail() implements InteractionResult {
     }
-    public static record Success(SwingSource swingSource, ItemContext itemContext) implements InteractionResult {
+    record ItemContext(boolean wasItemInteraction, ItemStack heldItemTransformedTo) {
+        public static final InteractionResult.ItemContext NONE;
+        public static final InteractionResult.ItemContext DEFAULT;
+    }
+    record Pass() implements InteractionResult {
+    }
+    record Success(InteractionResult.SwingSource swingSource, InteractionResult.ItemContext itemContext) implements InteractionResult {
         public boolean shouldSwing();
         public boolean consumesAction();
-        public Success heldItemTransformedTo(ItemStack itemStack);
-        public Success withoutItem();
+        public InteractionResult.Success heldItemTransformedTo(ItemStack itemStack);
+        public InteractionResult.Success withoutItem();
         public boolean wasItemInteraction();
         public ItemStack heldItemTransformedTo();
     }
-    public static record ItemContext(boolean wasItemInteraction, ItemStack heldItemTransformedTo) {
-        public static final ItemContext NONE;
-        public static final ItemContext DEFAULT;
+    enum SwingSource {
+        NONE, PREDICTED, SERVER_ONLY;
     }
-    public static record Fail() implements InteractionResult {
-    }
-    public static record Pass() implements InteractionResult {
-    }
-    public static record TryEmptyHandInteraction() implements InteractionResult {
+    record TryEmptyHandInteraction() implements InteractionResult {
     }
 }
 //// ItemStackWithSlot.java
@@ -397,7 +396,6 @@ public class TickRateManager {
     protected int frozenTicksToRun;
     protected boolean runGameElements;
     protected boolean isFrozen;
-    public TickRateManager();
     public void setTickRate(float rate);
     public float tickrate();
     public float millisecondsPerTick();

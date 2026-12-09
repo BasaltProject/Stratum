@@ -17,6 +17,7 @@ import java.util.Map;
 import net.minecraft.core.component.DataComponentLookup;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.util.RandomSource;
+import java.util.Map.Entry;
 
 public interface Registry<T> extends IdMap<T>, HolderLookup.RegistryLookup<T>, Keyable {
     @Override
@@ -162,5 +163,17 @@ public interface Registry<T> extends IdMap<T>, HolderLookup.RegistryLookup<T>, K
         ResourceKey<? extends Registry<? extends T>> key();
         void apply();
         net.minecraft.core.HolderLookup.RegistryLookup<T> lookup();
+    }
+    static <T> T register(WritableRegistry<? super T> registry, String name, T value) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.Registry#register");
+    }
+    static <V, T extends V> T register(WritableRegistry<V> registry, Identifier location, T value) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.Registry#register");
+    }
+    static <V, T extends V> T register(WritableRegistry<V> registry, ResourceKey<V> key, T value) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.Registry#register");
+    }
+    default Iterable<Holder.Reference<T>> holders() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.Registry#holders");
     }
 }

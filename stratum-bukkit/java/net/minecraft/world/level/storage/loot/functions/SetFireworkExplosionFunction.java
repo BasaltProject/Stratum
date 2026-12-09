@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetFireworkExplosionFunction extends LootItemConditionalFunction {
     private FireworkExplosion overlay(FireworkExplosion base) {
         return new FireworkExplosion(shape.orElse(base.shape()), colors.orElse(base.colors()), fadeColors.orElse(base.fadeColors()),
@@ -36,5 +37,8 @@ public class SetFireworkExplosionFunction extends LootItemConditionalFunction {
     }
     public MapCodec<SetFireworkExplosionFunction> codec() {
         return MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

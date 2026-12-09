@@ -21,26 +21,25 @@ public class BootstrapRegistry<T> implements HolderLookup.RegistryLookup<T> {
     public Stream<Holder.Reference<T>> listElements();
     public Optional<HolderSet.Named<T>> get(TagKey<T> id);
     public Stream<HolderSet.Named<T>> listTags();
-    class RegistrationStorage implements Storage<T> {
-        private RegistrationStorage();
-        public Storage<T> freeze();
-        public void removeIf(Predicate<Holder.Reference<T>> predicate);
-        public Holder.Reference<T> get(ResourceKey<T> id);
-        public Collection<Holder.Reference<T>> listElements();
-        public HolderSet.Named<T> get(TagKey<T> id);
-        public Collection<HolderSet.Named<T>> listTags();
-    }
-    static class FrozenStorage<T> implements Storage<T> {
+    static class FrozenStorage<T> implements BootstrapRegistry.Storage<T> {
         private FrozenStorage(Map<ResourceKey<T>, Holder.Reference<T>> holders, Map<TagKey<T>, HolderSet.Named<T>> holderSets);
-        public Storage<T> freeze();
+        public BootstrapRegistry.Storage<T> freeze();
         public void removeIf(Predicate<Holder.Reference<T>> predicate);
         public Holder. Reference<T> get(ResourceKey<T> id);
         public Collection<Holder.Reference<T>> listElements();
         public HolderSet. Named<T> get(TagKey<T> id);
         public Collection<HolderSet.Named<T>> listTags();
     }
+    class RegistrationStorage implements BootstrapRegistry.Storage<T> {
+        public BootstrapRegistry.Storage<T> freeze();
+        public void removeIf(Predicate<Holder.Reference<T>> predicate);
+        public Holder.Reference<T> get(ResourceKey<T> id);
+        public Collection<Holder.Reference<T>> listElements();
+        public HolderSet.Named<T> get(TagKey<T> id);
+        public Collection<HolderSet.Named<T>> listTags();
+    }
     interface Storage<T> {
-        Storage<T> freeze();
+        BootstrapRegistry.Storage<T> freeze();
         void removeIf(Predicate<Holder.Reference<T>> predicate);
         Holder. Reference<T> get(ResourceKey<T> id);
         Collection<Holder.Reference<T>> listElements();
@@ -54,13 +53,14 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.advancements.predicates.entity.EntitySubPredicate;
 import net.minecraft.advancements.triggers.CriterionTrigger;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
 import net.minecraft.core.DefaultedRegistry;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.predicates.DataComponentPredicate;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
@@ -138,7 +138,7 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasBinding;
 import net.minecraft.world.level.levelgen.structure.templatesystem.PosRuleTestType;
-import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTestType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.rule.blockentity.RuleBlockEntityModifierType;
 import net.minecraft.world.level.material.Fluid;
@@ -156,6 +156,7 @@ public class BuiltInRegistries {
     public static final Registry<SoundEvent> SOUND_EVENT;
     public static final DefaultedRegistry<Fluid> FLUID;
     public static final Registry<MobEffect> MOB_EFFECT;
+    public static final Registry<MapCodec<? extends DispenseBehavior>> DISPENSE_BEHAVIOR_TYPE;
     public static final DefaultedRegistry<Block> BLOCK;
     public static final Registry<DebugSubscription<?>> DEBUG_SUBSCRIPTION;
     public static final DefaultedRegistry<EntityType<?>> ENTITY_TYPE;
@@ -165,7 +166,7 @@ public class BuiltInRegistries {
     public static final Registry<BlockEntityType<?>> BLOCK_ENTITY_TYPE;
     public static final Registry<Identifier> CUSTOM_STAT;
     public static final DefaultedRegistry<ChunkStatus> CHUNK_STATUS;
-    public static final Registry<RuleTestType<?>> RULE_TEST;
+    public static final Registry<MapCodec<? extends RuleTest>> RULE_TEST_TYPE;
     public static final Registry<RuleBlockEntityModifierType<?>> RULE_BLOCK_ENTITY_MODIFIER;
     public static final Registry<PosRuleTestType<?>> POS_RULE_TEST;
     public static final Registry<MenuType<?>> MENU;
@@ -173,7 +174,8 @@ public class BuiltInRegistries {
     public static final Registry<RecipeSerializer<?>> RECIPE_SERIALIZER;
     public static final Registry<Attribute> ATTRIBUTE;
     public static final Registry<PositionSourceType<?>> POSITION_SOURCE_TYPE;
-    public static final Registry<ArgumentTypeInfo<?, ?>> COMMAND_ARGUMENT_TYPE;
+    public static final Registry<SerializableArgument.Type<?>> COMMAND_ARGUMENT_TYPE;
+    public static final Registry<SerializableCustomSuggestion.Type<?>> COMMAND_SUGGESTION_TYPE;
     public static final Registry<StatType<?>> STAT_TYPE;
     public static final DefaultedRegistry<VillagerType> VILLAGER_TYPE;
     public static final DefaultedRegistry<VillagerProfession> VILLAGER_PROFESSION;
@@ -249,9 +251,27 @@ public class BuiltInRegistries {
     public static final Registry<Consumer<GameTestHelper>> TEST_FUNCTION;
     public static final Registry<? extends Registry<?>> REGISTRY;
     public static void bootStrap();
-    public static <T> HolderGetter<T> acquireBootstrapRegistrationLookup(Registry<T> registry);
-    interface RegistryBootstrap<T> {
-        Object run(Registry<T> registry);
+}
+//// BuiltinRegistryBuilder.java
+import net.minecraft.core.DefaultedRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+public class BuiltinRegistryBuilder {
+    public BuiltinRegistryBuilder(Identifier root);
+    public <T> Registry<T> registerSimple(ResourceKey<? extends Registry<T>> name, BuiltinRegistryBuilder.RegistryBootstrap<T> loader);
+    public <T> Registry<T> registerSimpleWithIntrusiveHolders(ResourceKey<? extends Registry<T>> name, BuiltinRegistryBuilder.RegistryBootstrap<T> loader);
+    public <T> DefaultedRegistry<T> registerDefaulted(ResourceKey<? extends Registry<T>> name, String defaultKey, BuiltinRegistryBuilder.RegistryBootstrap<T> loader);
+    public <T> DefaultedRegistry<T> registerDefaultedWithIntrusiveHolders(ResourceKey<? extends Registry<T>> name, String defaultKey, BuiltinRegistryBuilder.RegistryBootstrap<T> loader);
+    public void bootStrap();
+    public static <T> BuiltinRegistryBuilder.RegistryBootstrap<T> staticFieldBootstrap(BuiltinRegistryBuilder.StaticFieldRegistryBootstrap<T> bootstrap);
+    public Registry<? extends Registry<?>> build();
+    public interface RegistryBootstrap<T> {
+        void run(WritableRegistry<T> registry);
+    }
+    public interface StaticFieldRegistryBootstrap<T> {
+        Object run();
     }
 }
 //// ConcurrentHolderGetter.java
@@ -283,6 +303,15 @@ public record EmptyTagLookupWrapper<T>(HolderLookup.RegistryLookup<T> parent) im
     public boolean canSerialize(HolderOwner<T> owner);
     public Stream<HolderSet.Named<T>> listTags();
 }
+//// IdMapProvider.java
+import net.minecraft.core.Holder;
+import net.minecraft.core.IdMap;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+public interface IdMapProvider {
+    <T> IdMap<T> idMapOrThrow(ResourceKey<? extends Registry<T>> registryKey);
+    <T> IdMap<Holder<T>> idHolderMapOrThrow(ResourceKey<? extends Registry<T>> registryKey);
+}
 //// MultiRegistryBootstrap.java
 import java.util.Set;
 import net.minecraft.core.Registry;
@@ -290,8 +319,8 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 public interface MultiRegistryBootstrap {
     Set<ResourceKey<? extends Registry<?>>> requestedRegistries();
-    void run(BootstrapGetter registries);
-    public interface BootstrapGetter {
+    void run(MultiRegistryBootstrap.BootstrapGetter registries);
+    interface BootstrapGetter {
         <T> BootstrapContext<T> get(ResourceKey<? extends Registry<T>> key);
     }
 }
@@ -326,15 +355,18 @@ public class PatchedRegistry<T> implements HolderLookup.RegistryLookup<T> {
 //// Registries.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.predicates.entity.EntitySubPredicate;
 import net.minecraft.advancements.triggers.CriterionTrigger;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.predicates.DataComponentPredicate;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
@@ -419,6 +451,7 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.DecoratedPotPattern;
 import net.minecraft.world.level.block.entity.trialspawner.TrialSpawnerConfig;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -453,7 +486,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementTy
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasBinding;
 import net.minecraft.world.level.levelgen.structure.templatesystem.PosRuleTestType;
-import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTestType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.rule.blockentity.RuleBlockEntityModifierType;
@@ -481,7 +514,8 @@ public class Registries {
     public static final ResourceKey<Registry<MapCodec<? extends WorldCarver>>> CARVER_TYPE;
     public static final ResourceKey<Registry<MapCodec<? extends ChunkGenerator>>> CHUNK_GENERATOR;
     public static final ResourceKey<Registry<ChunkStatus>> CHUNK_STATUS;
-    public static final ResourceKey<Registry<ArgumentTypeInfo<?, ?>>> COMMAND_ARGUMENT_TYPE;
+    public static final ResourceKey<Registry<SerializableArgument.Type<?>>> COMMAND_ARGUMENT_TYPE;
+    public static final ResourceKey<Registry<SerializableCustomSuggestion.Type<?>>> COMMAND_SUGGESTION_TYPE;
     public static final ResourceKey<Registry<ConsumeEffect.Type<?>>> CONSUME_EFFECT_TYPE;
     public static final ResourceKey<Registry<CreativeModeTab>> CREATIVE_MODE_TAB;
     public static final ResourceKey<Registry<Identifier>> CUSTOM_STAT;
@@ -491,6 +525,7 @@ public class Registries {
     public static final ResourceKey<Registry<DebugSubscription<?>>> DEBUG_SUBSCRIPTION;
     public static final ResourceKey<Registry<MapCodec<? extends DensityFunction>>> DENSITY_FUNCTION_TYPE;
     public static final ResourceKey<Registry<MapCodec<? extends DialogBody>>> DIALOG_BODY_TYPE;
+    public static final ResourceKey<Registry<MapCodec<? extends DispenseBehavior>>> DISPENSE_BEHAVIOR_TYPE;
     public static final ResourceKey<Registry<MapCodec<? extends Dialog>>> DIALOG_TYPE;
     public static final ResourceKey<Registry<DataComponentType<?>>> ENCHANTMENT_EFFECT_COMPONENT_TYPE;
     public static final ResourceKey<Registry<MapCodec<? extends EnchantmentEntityEffect>>> ENCHANTMENT_ENTITY_EFFECT_TYPE;
@@ -540,7 +575,7 @@ public class Registries {
     public static final ResourceKey<Registry<RecipeType<?>>> RECIPE_TYPE;
     public static final ResourceKey<Registry<RootPlacerType<?>>> ROOT_PLACER_TYPE;
     public static final ResourceKey<Registry<RuleBlockEntityModifierType<?>>> RULE_BLOCK_ENTITY_MODIFIER;
-    public static final ResourceKey<Registry<RuleTestType<?>>> RULE_TEST;
+    public static final ResourceKey<Registry<MapCodec<? extends RuleTest>>> RULE_TEST_TYPE;
     public static final ResourceKey<Registry<SensorType<?>>> SENSOR_TYPE;
     public static final ResourceKey<Registry<SlotDisplay.Type<?>>> SLOT_DISPLAY;
     public static final ResourceKey<Registry<SoundEvent>> SOUND_EVENT;
@@ -567,6 +602,7 @@ public class Registries {
     public static final ResourceKey<Registry<ContextKeySet>> CONTEXT_KEY_SET;
     public static final ResourceKey<Registry<BannerPattern>> BANNER_PATTERN;
     public static final ResourceKey<Registry<Biome>> BIOME;
+    public static final ResourceKey<Registry<BlockSoundSet>> BLOCK_SOUND_SET;
     public static final ResourceKey<Registry<BlockStateProvider>> BLOCK_STATE_PROVIDER;
     public static final ResourceKey<Registry<CatSoundVariant>> CAT_SOUND_VARIANT;
     public static final ResourceKey<Registry<CatVariant>> CAT_VARIANT;
@@ -582,6 +618,7 @@ public class Registries {
     public static final ResourceKey<Registry<DensityFunction>> DENSITY_FUNCTION;
     public static final ResourceKey<Registry<Dialog>> DIALOG;
     public static final ResourceKey<Registry<DimensionType>> DIMENSION_TYPE;
+    public static final ResourceKey<Registry<List<DispenseBehavior>>> DISPENSE_BEHAVIOR;
     public static final ResourceKey<Registry<EnchantmentProvider>> ENCHANTMENT_PROVIDER;
     public static final ResourceKey<Registry<Enchantment>> ENCHANTMENT;
     public static final ResourceKey<Registry<FlatLevelGeneratorPreset>> FLAT_LEVEL_GENERATOR_PRESET;

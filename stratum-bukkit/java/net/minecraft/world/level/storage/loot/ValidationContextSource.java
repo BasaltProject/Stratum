@@ -22,4 +22,8 @@ public class ValidationContextSource {
         }
         return cachedEntity;
     }
+    public ValidationContextSource(ProblemReporter reporter) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.ValidationContextSource#<init>");
+    }
 }

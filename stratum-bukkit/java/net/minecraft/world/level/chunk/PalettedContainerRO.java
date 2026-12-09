@@ -48,4 +48,7 @@ public interface PalettedContainerRO<T> {
     default void forEachInPalette(Consumer<T> consumer) {
         count((value, amount) -> consumer.accept(value));
     }
+    default PalettedContainer<T> recreate(T initialValue, int dataBits) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainerRO#recreate");
+    }
 }

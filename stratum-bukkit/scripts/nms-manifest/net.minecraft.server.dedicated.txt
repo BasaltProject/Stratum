@@ -19,8 +19,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import net.minecraft.SystemReport;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ServerConnectionDetails;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerInterface;
 import net.minecraft.server.ServerLinks;
@@ -64,7 +65,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
     public void dumpServerProperties(Path path) throws IOException;
     protected void onServerExit();
     protected void tickConnection();
-    public void handleConsoleInput(String msg, CommandSourceStack source);
+    public void handleConsoleInput(String msg);
     public void handleConsoleInputs();
     public boolean isDedicatedServer();
     public int getRateLimitPacketsPerSecond();
@@ -84,6 +85,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
     public boolean isUnderSpawnProtection(ServerLevel level, BlockPos pos, Player player);
     public boolean repliesToStatus();
     public void setRepliesToStatus(boolean enable);
+    public boolean enableLegacyStatus();
     public boolean hidesOnlinePlayers();
     public void setHidesOnlinePlayers(boolean hide);
     public LevelBasedPermissionSet operatorUserPermissions();
@@ -100,6 +102,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
     public int getAbsoluteMaxWorldSize();
     public int getCompressionThreshold();
     public boolean enforceSecureProfile();
+    public String statusContactDetails();
     public boolean logIPs();
     protected boolean convertOldUsers();
     public long getMaxTickLength();
@@ -125,6 +128,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
     public boolean isTickTimeLoggingEnabled();
     public boolean acceptsTransfers();
     public void setAcceptsTransfers(boolean acceptTransfers);
+    public boolean acceptsConnection(Connection connection, ServerConnectionDetails details);
     public ServerLinks serverLinks();
     public int pauseWhenEmptySeconds();
     public void setPauseWhenEmptySeconds(int seconds);
@@ -135,8 +139,8 @@ import com.google.gson.JsonObject;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Properties;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.Difficulty;
@@ -153,6 +157,7 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
     public final String serverIp;
     public final Settings<DedicatedServerProperties>.MutableValue<Boolean> allowFlight;
     public final Settings<DedicatedServerProperties>.MutableValue<String> motd;
+    public final String statusContactDetails;
     public final boolean codeOfConduct;
     public final String bugReportLink;
     public final Settings<DedicatedServerProperties>.MutableValue<Boolean> forceGameMode;
@@ -196,6 +201,7 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
     public final String regionFileComression;
     public final boolean enableJmxMonitoring;
     public final Settings<DedicatedServerProperties>.MutableValue<Boolean> enableStatus;
+    public final boolean enableLegacyStatus;
     public final Settings<DedicatedServerProperties>.MutableValue<Boolean> hideOnlinePlayers;
     public final Settings<DedicatedServerProperties>.MutableValue<Integer> entityBroadcastRangePercentage;
     public final String textFilteringConfig;
@@ -208,15 +214,18 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
     public final boolean enforceSecureProfile;
     public final boolean logIPs;
     public final Settings<DedicatedServerProperties>.MutableValue<Integer> pauseWhenEmptySeconds;
+    public final String allowedConnectionIds;
+    public final int keyRotationPeriodSeconds;
     public final WorldOptions worldOptions;
     public final Settings<DedicatedServerProperties>.MutableValue<Boolean> acceptsTransfers;
     public DedicatedServerProperties(Properties settings);
     public static DedicatedServerProperties fromFile(Path file);
-    protected DedicatedServerProperties reload(RegistryAccess registryAccess, Properties properties);
+    protected DedicatedServerProperties reload(HolderGetter.Provider registryAccess, Properties properties);
     public static LevelBasedPermissionSet deserializePermission(String value);
     public static String serializePermission(LevelBasedPermissionSet permission);
     public WorldDimensions createDimensions(HolderLookup.Provider registries);
-    static record WorldDimensionData(JsonObject generatorSettings, String levelType) {
+    public boolean acceptsConnectionId(String id);
+    record WorldDimensionData(JsonObject generatorSettings, String levelType) {
         public WorldDimensions create(HolderLookup.Provider registries);
     }
 }
@@ -243,7 +252,7 @@ import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 public abstract class Settings<T extends Settings<T>> {
     protected final Properties properties;
     public Settings(Properties properties);
@@ -267,10 +276,10 @@ public abstract class Settings<T extends Settings<T>> {
     protected Settings<T>.MutableValue<Boolean> getMutable(String key, boolean defaultValue);
     protected Boolean getLegacyBoolean(String key);
     protected Properties cloneProperties();
-    protected abstract T reload(RegistryAccess registryAccess, Properties properties);
+    protected abstract T reload(HolderGetter.Provider registryAccess, Properties properties);
     public class MutableValue<V> implements Supplier<V> {
         private MutableValue(String key, V value, Function<V, String> serializer);
         public V get();
-        public T update(RegistryAccess registryAccess, V value);
+        public T update(HolderGetter.Provider registryAccess, V value);
     }
 }

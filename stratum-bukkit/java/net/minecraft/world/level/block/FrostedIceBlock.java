@@ -32,4 +32,10 @@ public class FrostedIceBlock extends IceBlock {
     protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         return super.getCloneItemStack(level, pos, state, includeData);
     }
+    protected boolean shouldEnvironmentIncreaseCracking(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        return false;
+    }
+    protected int getTickDelay(RandomSource random) {
+        return (int) 0;
+    }
 }

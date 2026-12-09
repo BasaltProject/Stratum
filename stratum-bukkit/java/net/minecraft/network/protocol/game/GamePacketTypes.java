@@ -193,4 +193,5 @@ public class GamePacketTypes {
     public static final PacketType<ClientboundTickingStepPacket> CLIENTBOUND_TICKING_STEP = new PacketType<>(PacketFlow.CLIENTBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("ticking_step"));
     public static final PacketType<ClientboundSetCursorItemPacket> CLIENTBOUND_SET_CURSOR_ITEM = new PacketType<>(PacketFlow.CLIENTBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("set_cursor_item"));
     public static final PacketType<ClientboundSetPlayerInventoryPacket> CLIENTBOUND_SET_PLAYER_INVENTORY = new PacketType<>(PacketFlow.CLIENTBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("set_player_inventory"));
+    public static final PacketType<ClientboundAddEntityMotionPacket> CLIENTBOUND_ADD_ENTITY_MOTION = null;
 }

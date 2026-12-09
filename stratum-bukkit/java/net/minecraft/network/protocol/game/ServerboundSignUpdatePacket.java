@@ -16,4 +16,5 @@ public record ServerboundSignUpdatePacket(BlockPos pos, List<String> lines, Sign
     public void handle(ServerGamePacketListener listener) {
         listener.handleSignUpdate(this);
     }
+    public static final int MAX_STRING_LENGTH = 384;
 }

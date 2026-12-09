@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.network.codec.EnumStreamCodec;
 public class Salmon extends AbstractSchoolingFish {
     public Salmon(EntityType<? extends Salmon> type, Level level) {
         super(type, level);
@@ -85,7 +86,10 @@ public class Salmon extends AbstractSchoolingFish {
         public String getSerializedName() {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
-    }
+            public static Salmon.Variant byId(int id) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.animal.fish.Salmon.Variant#byId");
+        }
+}
     public <T> T get(DataComponentType<? extends T> type) {
         return super.get(type);
     }

@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 public class LegacySinglePoolElement extends SinglePoolElement {
     public static final MapCodec<LegacySinglePoolElement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.structure.pools.LegacySinglePoolElement.class, "CODEC");
     protected LegacySinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquidSettings) {
@@ -27,5 +28,8 @@ public class LegacySinglePoolElement extends SinglePoolElement {
     }
     public String toString() {
         return super.toString();
+    }
+    protected LegacySinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquidSettings, Optional<CornerConstraint> cornerConstraint) {
+        super((com.mojang.datafixers.util.Either) null, (net.minecraft.core.Holder) null, (net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection) null, (java.util.Optional) null);
     }
 }

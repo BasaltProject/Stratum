@@ -43,8 +43,7 @@ public abstract class AbstractOreFeature implements Feature {
     public final List<BlockReplacement> targetStates();
     public final int size();
     public final float discardChanceOnAirExposure();
-    public boolean canPlaceOre(BlockState state, Function<BlockPos, BlockState> blockGetter, RandomSource random, BlockReplacement targetState, BlockPos.MutableBlockPos orePos);
-    public static boolean isAdjacentToAir(Function<BlockPos, BlockState> blockGetter, BlockPos pos);
+    public boolean checkAirExposure(Function<BlockPos, BlockState> blockGetter, RandomSource random, BlockPos.MutableBlockPos orePos);
     public static boolean checkNeighbors(Function<BlockPos, BlockState> blockGetter, BlockPos pos, Predicate<BlockState> predicate);
 }
 //// BambooFeature.java
@@ -84,15 +83,15 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
-public record BlockColumnFeature(List<Layer> layers, Direction direction, BlockPredicate allowedPlacement, boolean prioritizeTip) implements Feature {
+public record BlockColumnFeature(List<BlockColumnFeature.Layer> layers, Direction direction, BlockPredicate allowedPlacement, boolean prioritizeTip) implements Feature {
     public static final MapCodec<BlockColumnFeature> CODEC;
-    public static Layer layer(IntProvider height, Holder<BlockStateProvider> state);
-    public static Layer layer(IntProvider height, BlockStateProvider state);
+    public static BlockColumnFeature.Layer layer(IntProvider height, Holder<BlockStateProvider> state);
+    public static BlockColumnFeature.Layer layer(IntProvider height, BlockStateProvider state);
     public static BlockColumnFeature simple(IntProvider height, BlockStateProvider state);
     public MapCodec<BlockColumnFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
-    public static record Layer(IntProvider height, Holder<BlockStateProvider> state) {
-        public static final Codec<Layer> CODEC;
+    public record Layer(IntProvider height, Holder<BlockStateProvider> state) {
+        public static final Codec<BlockColumnFeature.Layer> CODEC;
     }
 }
 //// BlockPileFeature.java
@@ -175,10 +174,34 @@ public record CoralTreeFeature(Holder<PlacedFeature> feature) implements Feature
     public MapCodec<CoralTreeFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
 }
+//// CrevasseFeature.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+public record CrevasseFeature(int maxWidth, int maxLength, int minFootprint, int cursorSurfaceSearchRange, int columnSurfaceSearchRange, float twistiness, float tapering, float turnFactor, IntProvider carveDepth, IntProvider fillDepth, Holder<BlockStateProvider> surfaceBlock, Holder<BlockStateProvider> fillBlock, BlockPredicate carvableBlocks, BlockPredicate acceptableBarrier) implements Feature {
+    public static final MapCodec<CrevasseFeature> CODEC;
+    public MapCodec<CrevasseFeature> codec();
+    public boolean place(WorldGenLevel region, ChunkGenerator chunkGenerator, RandomSource random, BlockPos pos);
+    record CarveColumn(BlockPos surfacePos, BlockState originalSurfaceBlock, int depth) implements Comparable<CrevasseFeature.CarveColumn> {
+        public int getBottomY();
+        public boolean containsY(int y);
+        public int compareTo(CrevasseFeature.CarveColumn other);
+    }
+    record Surface(BlockPos pos, BlockState block) {
+    }
+}
 //// CuboidPlacement.java
 import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
@@ -187,6 +210,7 @@ public record CuboidPlacement(IntProvider xzSize, IntProvider ySize, boolean inc
     public static final MapCodec<CuboidPlacement> CODEC;
     public MapCodec<CuboidPlacement> codec();
     public void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output);
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain);
 }
 //// DeltaFeature.java
 import com.mojang.serialization.MapCodec;
@@ -280,13 +304,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.phys.AABB;
-public record EndSpikeFeature(List<EndSpike> spikes, boolean crystalInvulnerable, Optional<BlockPos> crystalBeamTarget) implements Feature {
+public record EndSpikeFeature(List<EndSpikeFeature.EndSpike> spikes, boolean crystalInvulnerable, Optional<BlockPos> crystalBeamTarget) implements Feature {
     public static final MapCodec<EndSpikeFeature> CODEC;
-    public static List<EndSpike> getSpikesForLevel(WorldGenLevel level);
+    public static List<EndSpikeFeature.EndSpike> getSpikesForLevel(WorldGenLevel level);
     public MapCodec<EndSpikeFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
     public static class EndSpike {
-        public static final Codec<EndSpike> CODEC;
+        public static final Codec<EndSpikeFeature.EndSpike> CODEC;
         public EndSpike(int centerX, int centerZ, int radius, int height, boolean guarded);
         public boolean isCenterWithinChunk(BlockPos chunkOrigin);
         public int getCenterX();
@@ -296,8 +320,8 @@ public record EndSpikeFeature(List<EndSpike> spikes, boolean crystalInvulnerable
         public boolean isGuarded();
         public AABB getTopBoundingBox();
     }
-    static class SpikeCacheLoader extends CacheLoader<Long, List<EndSpike>> {
-        public List<EndSpike> load(Long seed);
+    static class SpikeCacheLoader extends CacheLoader<Long, List<EndSpikeFeature.EndSpike>> {
+        public List<EndSpikeFeature.EndSpike> load(Long seed);
     }
 }
 //// FallenTreeFeature.java
@@ -315,11 +339,11 @@ public record FallenTreeFeature(Holder<BlockStateProvider> trunkProvider, IntPro
     public static final MapCodec<FallenTreeFeature> CODEC;
     public MapCodec<FallenTreeFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
-    public static Builder builder(BlockStateProvider trunkProvider, IntProvider logLength);
+    public static FallenTreeFeature.Builder builder(BlockStateProvider trunkProvider, IntProvider logLength);
     public static class Builder {
         public Builder(BlockStateProvider trunkProvider, IntProvider logLength);
-        public Builder stumpDecorator(TreeDecorator stumpDecorator);
-        public Builder logDecorator(TreeDecorator logDecorator);
+        public FallenTreeFeature.Builder stumpDecorator(TreeDecorator stumpDecorator);
+        public FallenTreeFeature.Builder logDecorator(TreeDecorator logDecorator);
         public FallenTreeFeature build();
     }
 }
@@ -358,16 +382,16 @@ public class FeatureCountTracker {
     public static void featurePlaced(ServerLevel level, Feature feature, Optional<PlacedFeature> topFeature);
     public static void clearCounts();
     public static void logCounts();
-    static record FeatureData(Feature feature, Optional<PlacedFeature> topFeature) {
+    record FeatureData(Feature feature, Optional<PlacedFeature> topFeature) {
     }
-    static record LevelData(Object2IntMap<FeatureData> featureData, MutableInt chunksWithFeatures) {
+    record LevelData(Object2IntMap<FeatureCountTracker.FeatureData> featureData, MutableInt chunksWithFeatures) {
     }
 }
 //// FeatureTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface FeatureTypes {
-    static MapCodec<? extends Feature> bootstrap(Registry<MapCodec<? extends Feature>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends Feature>> registry);
 }
 //// FillLayerFeature.java
 import com.mojang.serialization.MapCodec;
@@ -480,7 +504,7 @@ public record LakeFeature(Holder<BlockStateProvider> fluid, Holder<BlockStatePro
     public MapCodec<LakeFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
 }
-//// LargeDripstoneFeature.java
+//// LargeSpeleothemFeature.java
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
@@ -489,13 +513,14 @@ import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-public record LargeDripstoneFeature(HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider columnRadius, FloatProvider heightScale, float maxColumnRadiusToCaveHeightRatio, FloatProvider stalactiteBluntness, FloatProvider stalagmiteBluntness, FloatProvider windSpeed, int minRadiusForWind, float minBluntnessForWind) implements Feature {
-    public static final MapCodec<LargeDripstoneFeature> CODEC;
-    public MapCodec<LargeDripstoneFeature> codec();
+public record LargeSpeleothemFeature(BlockState baseBlock, HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider columnRadius, FloatProvider heightScale, float maxColumnRadiusToCaveHeightRatio, FloatProvider stalactiteBluntness, FloatProvider stalagmiteBluntness, FloatProvider windSpeed, int minRadiusForWind, float minBluntnessForWind) implements Feature {
+    public static final MapCodec<LargeSpeleothemFeature> CODEC;
+    public MapCodec<LargeSpeleothemFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
-    static final class LargeDripstone {
-        private LargeDripstone(BlockPos root, boolean pointingUp, int radius, double bluntness, double scale);
+    static final class LargeSpeleothem {
+        private LargeSpeleothem(BlockState baseBlock, BlockPos root, boolean pointingUp, int radius, double bluntness, double scale);
     }
     static final class WindOffsetter {
         private WindOffsetter(int originY, RandomSource random, FloatProvider windSpeedRange, int maxOffset);
@@ -558,7 +583,7 @@ public class OreFeature extends AbstractOreFeature {
     public OreFeature(RuleTest target, BlockState state, int size);
     public MapCodec<OreFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
-    protected boolean doPlace(WorldGenLevel level, RandomSource random, double x0, double x1, double z0, double z1, double y0, double y1, int xStart, int yStart, int zStart, int sizeXZ, int sizeY);
+    protected boolean doPlace(WorldGenLevel level, RandomSource random, double x0, double x1, double z0, double z1, double y0, double y1, int xStart, int zStart, int sizeXZ);
 }
 //// OverlayFeature.java
 import com.mojang.serialization.MapCodec;
@@ -785,20 +810,35 @@ public record SnowAndFreezeFeature() implements Feature {
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
 }
 //// SpeleothemClusterFeature.java
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-public record SpeleothemClusterFeature(BlockState baseBlock, BlockState pointedBlock, HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider height, IntProvider radius, int maxStalagmiteStalactiteHeightDiff, int heightDeviation, IntProvider speleothemBlockLayerThickness, FloatProvider density, FloatProvider wetness, float chanceOfSpeleothemAtMaxDistanceFromCenter, int maxDistanceFromEdgeAffectingChanceOfSpeleothem, int maxDistanceFromCenterAffectingHeightBias) implements Feature {
+import net.minecraft.world.level.levelgen.Column;
+public record SpeleothemClusterFeature(BlockState baseBlock, BlockState pointedBlock, HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider height, IntProvider radius, int maxStalagmiteStalactiteHeightDiff, int heightDeviation, IntProvider speleothemBlockLayerThickness, FloatProvider density, FloatProvider wetness, float chanceOfSpeleothemAtMaxDistanceFromCenter, int maxDistanceFromEdgeAffectingChanceOfSpeleothem, int maxDistanceFromCenterAffectingHeightBias, SpeleothemClusterFeature.PlacementOptions placementOptions) implements Feature {
     public static final MapCodec<SpeleothemClusterFeature> CODEC;
+    public SpeleothemClusterFeature(BlockState baseBlock, BlockState pointedBlock, HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider height, IntProvider radius, int maxStalagmiteStalactiteHeightDiff, int heightDeviation, IntProvider speleothemBlockLayerThickness, FloatProvider density, FloatProvider wetness, float chanceOfSpeleothemAtMaxDistanceFromCenter, int maxDistanceFromEdgeAffectingChanceOfSpeleothem, int maxDistanceFromCenterAffectingHeightBias);
     public MapCodec<SpeleothemClusterFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
+    Column filterPlacementColumn(Column scannedColumn);
+    int getMaxHeightForThisColumn(Column scannedColumn, int clusterHeight);
+    public enum PlacementMode implements StringRepresentable {
+        FLOOR_AND_CEILING, FLOOR_ONLY, CEILING_ONLY;
+        public static final Codec<SpeleothemClusterFeature.PlacementMode> CODEC;
+        public String getSerializedName();
+    }
+    public record PlacementOptions(SpeleothemClusterFeature.PlacementMode placementMode, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer, boolean allowWaterPlacement) {
+        public static final SpeleothemClusterFeature.PlacementOptions DEFAULT;
+        public static final Codec<SpeleothemClusterFeature.PlacementOptions> CODEC;
+    }
 }
 //// SpeleothemFeature.java
 import com.mojang.serialization.MapCodec;
@@ -815,10 +855,12 @@ public record SpeleothemFeature(BlockState baseBlock, BlockState pointedBlock, H
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
 }
 //// SpeleothemUtils.java
+import com.mojang.serialization.Codec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderSet;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -829,13 +871,21 @@ public class SpeleothemUtils {
     protected static boolean isEmptyOrWater(LevelAccessor level, BlockPos pos);
     protected static boolean isEmptyOrWaterOrLava(LevelAccessor level, BlockPos pos);
     protected static void buildBaseToTipColumn(Direction direction, int totalLength, boolean mergedTip, Consumer<BlockState> consumer, Block pointedBlock);
+    protected static void buildBaseToTipColumn(Direction direction, int totalLength, boolean mergedTip, Consumer<BlockState> consumer, Block pointedBlock, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer);
     protected static void growSpeleothem(LevelAccessor level, BlockPos startPos, Direction tipDirection, int height, boolean mergedTip, Block baseBlock, Block pointedBlock, HolderSet<Block> replaceableBlocks);
+    protected static void growSpeleothem(LevelAccessor level, BlockPos startPos, Direction tipDirection, int height, boolean mergedTip, Block baseBlock, Block pointedBlock, HolderSet<Block> replaceableBlocks, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer);
     protected static boolean placeBaseBlockIfPossible(LevelAccessor level, BlockPos pos, Block baseBlock, HolderSet<Block> replaceableBlocks);
     public static boolean isBaseOrLava(BlockState state, Block baseBlock, HolderSet<Block> replaceableBlocks);
     public static boolean isBase(BlockState state, Block baseBlock, HolderSet<Block> replaceableBlocks);
     public static boolean isEmptyOrWater(BlockState state);
     public static boolean isNeitherEmptyNorWater(BlockState state);
     public static boolean isEmptyOrWaterOrLava(BlockState state);
+    public enum BaseBlockTransformer implements StringRepresentable {
+        NONE, SET_ATTACHED;
+        public static final Codec<SpeleothemUtils.BaseBlockTransformer> CODEC;
+        public BlockState transform(BlockState state);
+        public String getSerializedName();
+    }
 }
 //// SpikeFeature.java
 import com.mojang.serialization.MapCodec;
@@ -895,16 +945,16 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
-public record TemplateFeature(WeightedList<TemplateEntry> templates, Optional<Holder<StructureProcessorList>> processors) implements Feature {
+public record TemplateFeature(WeightedList<TemplateFeature.TemplateEntry> templates, Optional<Holder<StructureProcessorList>> processors) implements Feature {
     public static final MapCodec<TemplateFeature> CODEC;
-    public TemplateFeature(WeightedList<TemplateEntry> templates);
+    public TemplateFeature(WeightedList<TemplateFeature.TemplateEntry> templates);
     public static TemplateFeature simple(Identifier id, Holder<StructureProcessorList> processors);
     public static TemplateFeature simple(Identifier id);
     public MapCodec<TemplateFeature> codec();
     public boolean place(WorldGenLevel level, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin);
-    public static record TemplateEntry(Identifier template, List<Rotation> rotations) {
-        public static final Codec<TemplateEntry> CODEC;
-        public static TemplateEntry of(Identifier template);
+    public record TemplateEntry(Identifier template, List<Rotation> rotations) {
+        public static final Codec<TemplateFeature.TemplateEntry> CODEC;
+        public static TemplateFeature.TemplateEntry of(Identifier template);
     }
 }
 //// TreeFeature.java
@@ -940,9 +990,9 @@ public record TreeFeature(Holder<BlockStateProvider> trunkProvider, TrunkPlacer 
         public Builder(Holder<BlockStateProvider> trunkProvider, TrunkPlacer trunkPlacer, Holder<BlockStateProvider> foliageProvider, FoliagePlacer foliagePlacer, Optional<RootPlacer> rootPlacer, FeatureSize minimumSize, Holder<BlockStateProvider> belowTrunkProvider);
         public Builder(BlockStateProvider trunkProvider, TrunkPlacer trunkPlacer, BlockStateProvider foliageProvider, FoliagePlacer foliagePlacer, Optional<RootPlacer> rootPlacer, FeatureSize minimumSize, Holder<BlockStateProvider> belowTrunkProvider);
         public Builder(BlockStateProvider trunkProvider, TrunkPlacer trunkPlacer, BlockStateProvider foliageProvider, FoliagePlacer foliagePlacer, FeatureSize minimumSize, Holder<BlockStateProvider> belowTrunkProvider);
-        public Builder belowTrunkProvider(Holder<BlockStateProvider> belowTrunkProvider);
-        public Builder decorators(List<TreeDecorator> decorators);
-        public Builder ignoreVines();
+        public TreeFeature.Builder belowTrunkProvider(Holder<BlockStateProvider> belowTrunkProvider);
+        public TreeFeature.Builder decorators(List<TreeDecorator> decorators);
+        public TreeFeature.Builder ignoreVines();
         public TreeFeature build();
     }
 }

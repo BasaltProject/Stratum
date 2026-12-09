@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 public class LadderBlock extends Block implements SimpleWaterloggedBlock {
     protected LadderBlock(int index) {
         super(index);
@@ -50,5 +53,8 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
     }
     protected FluidState getFluidState(BlockState state) {
         return super.getFluidState(state);
+    }
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob) {
+        return super.getFellFromLocation(state, level, pos, mob);
     }
 }

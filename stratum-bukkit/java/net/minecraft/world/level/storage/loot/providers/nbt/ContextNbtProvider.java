@@ -10,7 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextArg;
-public class ContextNbtProvider implements NbtProvider {
+import net.minecraft.world.level.storage.loot.LootContextUser;
+public class ContextNbtProvider implements NbtProvider, LootContextUser {
     private final LootContextArg<Tag> source;
     public static final MapCodec<ContextNbtProvider> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.providers.nbt.ContextNbtProvider.class, "MAP_CODEC");
     public static final Codec<ContextNbtProvider> INLINE_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.providers.nbt.ContextNbtProvider.class, "INLINE_CODEC");
@@ -23,7 +24,7 @@ public class ContextNbtProvider implements NbtProvider {
     public Tag get(LootContext context) {
         return source.get(context);
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(source.contextParam());
     }
     public static NbtProvider forContextEntity(LootContext.EntityTarget source) {

@@ -214,4 +214,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     public void updateDynamicGameEventListener(BiConsumer<DynamicGameEventListener<?>, ServerLevel> action) {
         super.updateDynamicGameEventListener(action);
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

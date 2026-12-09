@@ -10,4 +10,7 @@ public class BlendingDataFix extends DataFix {
     protected TypeRewriteRule makeRule() {
         return org.basaltmc.stratum.bukkit.facade.NativeStepRule.of(getClass().getSimpleName(), getVersionKey());
     }
+    public static int blockToSectionCoord(int blockCoord) {
+        return (int) 0;
+    }
 }

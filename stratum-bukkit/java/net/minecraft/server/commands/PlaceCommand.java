@@ -32,4 +32,6 @@ public class PlaceCommand {
     public static int placeTemplate(CommandSourceStack source, Identifier template, BlockPos pos, Rotation rotation, Mirror mirror, float integrity, int seed, boolean strict) throws CommandSyntaxException {
         return org.basaltmc.stratum.bukkit.facade.NativeCommands.run(source, "place template " + template + " " + at(pos) + " " + rotation.getSerializedName() + " " + mirror.getSerializedName() + " " + integrity + " " + seed);
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

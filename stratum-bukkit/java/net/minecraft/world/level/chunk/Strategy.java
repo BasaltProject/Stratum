@@ -89,4 +89,10 @@ public abstract class Strategy<T> {
     private static int bitsFor(int count) {
         return Mth.ceillog2(count);
     }
+    public static <T> Strategy<T> createForNoiseBiomes(IdMap<T> registry) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.Strategy#createForNoiseBiomes");
+    }
+    public int countPerAxis() {
+        return (int) 0;
+    }
 }

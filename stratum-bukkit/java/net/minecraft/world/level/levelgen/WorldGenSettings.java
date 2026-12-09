@@ -5,6 +5,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.core.HolderLookup;
 public class WorldGenSettings extends SavedData {
     private final WorldOptions options;
     private final WorldDimensions dimensions;
@@ -32,5 +33,8 @@ public class WorldGenSettings extends SavedData {
     }
     public String toString() {
         return "WorldGenSettings[options=" + options + ", dimensions=" + dimensions + "]";
+    }
+    public static WorldGenSettings of(WorldOptions options, HolderLookup.Provider registryAccess) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.WorldGenSettings#of");
     }
 }

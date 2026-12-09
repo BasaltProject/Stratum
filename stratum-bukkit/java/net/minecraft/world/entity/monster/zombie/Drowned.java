@@ -286,4 +286,10 @@ public class Drowned extends Zombie implements RangedAttackMob {
     public boolean wantsToPickUp(ServerLevel level, ItemStack itemStack) {
         return super.wantsToPickUp(level, itemStack);
     }
+    protected int getFreezingConversionSound() {
+        return 0;
+    }
+    protected EntityType<? extends Zombie> convertsToWhenFreezing() {
+        return super.convertsToWhenFreezing();
+    }
 }

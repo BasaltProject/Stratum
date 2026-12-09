@@ -22,9 +22,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.WatchEvent;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
+import java.nio.file.WatchEvent.Kind;
+import java.nio.file.WatchEvent.Modifier;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.BasicFileAttributes;
 class LinkFSPath implements Path {
@@ -47,7 +48,7 @@ class LinkFSPath implements Path {
     public URI toUri();
     public LinkFSPath toAbsolutePath();
     public LinkFSPath toRealPath(LinkOption... options);
-    public WatchKey register(WatchService watcher, WatchEvent.Kind<?>[] events, WatchEvent.Modifier... modifiers);
+    public WatchKey register(WatchService watcher, Kind<?>[] events, Modifier... modifiers);
     public int compareTo(Path other);
     public boolean equals(Object other);
     public int hashCode();
@@ -70,6 +71,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.LinkOption;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
+import java.nio.file.DirectoryStream.Filter;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.FileAttributeView;
@@ -83,7 +85,7 @@ class LinkFSProvider extends FileSystemProvider {
     public FileSystem getFileSystem(URI uri);
     public Path getPath(URI uri);
     public SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException;
-    public DirectoryStream<Path> newDirectoryStream(Path dir, DirectoryStream.Filter<? super Path> filter) throws IOException;
+    public DirectoryStream<Path> newDirectoryStream(Path dir, Filter<? super Path> filter) throws IOException;
     public void createDirectory(Path dir, FileAttribute<?>... attrs);
     public void delete(Path path);
     public void copy(Path source, Path target, CopyOption... options);
@@ -110,7 +112,7 @@ import java.util.Map;
 import java.util.Set;
 public class LinkFileSystem extends FileSystem {
     public static final String PATH_SEPARATOR = "/";
-    private LinkFileSystem(String name, DirectoryEntry rootEntry);
+    private LinkFileSystem(String name, LinkFileSystem.DirectoryEntry rootEntry);
     public FileSystemProvider provider();
     public void close();
     public boolean isOpen();
@@ -125,14 +127,14 @@ public class LinkFileSystem extends FileSystem {
     public WatchService newWatchService();
     public FileStore store();
     public LinkFSPath rootPath();
-    public static Builder builder();
-    static record DirectoryEntry(Map<String, DirectoryEntry> children, Map<String, Path> files) {
-        public DirectoryEntry();
-    }
+    public static LinkFileSystem.Builder builder();
     public static class Builder {
-        public Builder put(List<String> path, String name, Path target);
-        public Builder put(List<String> path, Path target);
+        public LinkFileSystem.Builder put(List<String> path, String name, Path target);
+        public LinkFileSystem.Builder put(List<String> path, Path target);
         public FileSystem build(String name);
+    }
+    record DirectoryEntry(Map<String, LinkFileSystem.DirectoryEntry> children, Map<String, Path> files) {
+        public DirectoryEntry();
     }
 }
 //// PathContents.java
@@ -141,8 +143,8 @@ import java.util.Map;
 interface PathContents {
     PathContents MISSING;
     PathContents RELATIVE;
-    public static record FileContents(Path contents) implements PathContents {
+    record DirectoryContents(Map<String, LinkFSPath> children) implements PathContents {
     }
-    public static record DirectoryContents(Map<String, LinkFSPath> children) implements PathContents {
+    record FileContents(Path contents) implements PathContents {
     }
 }

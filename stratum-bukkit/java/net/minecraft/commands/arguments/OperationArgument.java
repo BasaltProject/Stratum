@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -15,14 +16,25 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.ScoreAccess;
 
-public class OperationArgument implements ArgumentType<OperationArgument.Operation> {
+public class OperationArgument implements SerializableArgument.ContextFree<OperationArgument.Operation> {
+    public static final SerializableArgument.Type<OperationArgument> TYPE = SerializableArgument.singletonType(new OperationArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private OperationArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("=", ">", "<");
     private static final String[] kNames = {"=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"};
     private static final SimpleCommandExceptionType ERROR_INVALID_OPERATION = new SimpleCommandExceptionType(Component.translatable("arguments.operation.invalid"));
     private static final SimpleCommandExceptionType ERROR_DIVIDE_BY_ZERO = new SimpleCommandExceptionType(Component.translatable("arguments.operation.div0"));
 
-    public static OperationArgument operation() {
-        return new OperationArgument();
+    public static ArgumentType<OperationArgument.Operation> operation() {
+        return new OperationArgument().toBrigadier();
     }
 
     public static Operation getOperation(CommandContext<CommandSourceStack> context, String name) {
@@ -40,7 +52,7 @@ public class OperationArgument implements ArgumentType<OperationArgument.Operati
         return named(reader.getString().substring(start, reader.getCursor()), reader);
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         for (String name : kNames) {
             if (name.startsWith(builder.getRemaining())) {
                 builder.suggest(name);

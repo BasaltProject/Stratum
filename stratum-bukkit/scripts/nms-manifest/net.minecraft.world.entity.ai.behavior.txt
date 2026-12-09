@@ -97,7 +97,7 @@ public abstract class Behavior<E extends LivingEntity> implements BehaviorContro
     public Behavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition);
     public Behavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, int timeOutDuration);
     public Behavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, int minDuration, int maxDuration);
-    public Status getStatus();
+    public Behavior.Status getStatus();
     public Set<MemoryModuleType<?>> getRequiredMemories();
     public final boolean tryStart(ServerLevel level, E body, long timestamp);
     protected void start(ServerLevel level, E body, long timestamp);
@@ -110,7 +110,7 @@ public abstract class Behavior<E extends LivingEntity> implements BehaviorContro
     protected boolean checkExtraStartConditions(ServerLevel level, E body);
     public String debugString();
     protected boolean hasRequiredMemories(E body);
-    public static enum Status {
+    public enum Status {
         STOPPED, RUNNING;
     }
 }
@@ -239,7 +239,7 @@ public class CrossbowAttack<E extends Mob & CrossbowAttackMob, T extends LivingE
     protected boolean canStillUse(ServerLevel level, E body, long timestamp);
     protected void tick(ServerLevel level, E body, long timestamp);
     protected void stop(ServerLevel level, E body, long timestamp);
-    static enum CrossbowState {
+    enum CrossbowState {
         UNCHARGED, CHARGING, CHARGED, READY_TO_ATTACK;
     }
 }
@@ -314,18 +314,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 public class GateBehavior<E extends LivingEntity> implements BehaviorControl<E> {
-    public GateBehavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, Set<MemoryModuleType<?>> exitErasedMemories, OrderPolicy orderPolicy, RunningPolicy runningPolicy, List<Pair<? extends BehaviorControl<? super E>, Integer>> behaviors);
+    public GateBehavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, Set<MemoryModuleType<?>> exitErasedMemories, GateBehavior.OrderPolicy orderPolicy, GateBehavior.RunningPolicy runningPolicy, List<Pair<? extends BehaviorControl<? super E>, Integer>> behaviors);
     public Behavior.Status getStatus();
     public Set<MemoryModuleType<?>> getRequiredMemories();
     public final boolean tryStart(ServerLevel level, E body, long timestamp);
     public final void tickOrStop(ServerLevel level, E body, long timestamp);
     public final void doStop(ServerLevel level, E body, long timestamp);
     public String debugString();
-    public static enum OrderPolicy {
+    public enum OrderPolicy {
         ORDERED, SHUFFLED;
         public void apply(ShufflingList<?> list);
     }
-    public static enum RunningPolicy {
+    public enum RunningPolicy {
         RUN_ONE, TRY_ALL;
         public abstract <E extends LivingEntity> void apply(Stream<BehaviorControl<? super E>> behaviors, ServerLevel level, E body, long timestamp);
     }
@@ -350,7 +350,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.phys.Vec3;
 public class GoAndGiveItemsToTarget<E extends LivingEntity> extends Behavior<E> {
-    public GoAndGiveItemsToTarget(Function<LivingEntity, Optional<PositionTracker>> targetPositionGetter, float speedModifier, int timeoutDuration, ItemThrower<E> itemThrower, MemoryModuleType<Integer> cooldownMemory, int cooldownDuration, Predicate<E> hasItemPredicate);
+    public GoAndGiveItemsToTarget(Function<LivingEntity, Optional<PositionTracker>> targetPositionGetter, float speedModifier, int timeoutDuration, GoAndGiveItemsToTarget.ItemThrower<E> itemThrower, MemoryModuleType<Integer> cooldownMemory, int cooldownDuration, Predicate<E> hasItemPredicate);
     protected boolean checkExtraStartConditions(ServerLevel level, E body);
     protected boolean canStillUse(ServerLevel level, E body, long timestamp);
     protected void start(ServerLevel level, E body, long timestamp);
@@ -488,7 +488,7 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
     protected final int maxLongJumpHeight;
     protected final int maxLongJumpWidth;
     protected final float maxJumpVelocityMultiplier;
-    protected List<PossibleJump> jumpCandidates;
+    protected List<LongJumpToRandomPos.PossibleJump> jumpCandidates;
     protected Optional<Vec3> initialPosition;
     protected Vec3 chosenJump;
     protected int findJumpTries;
@@ -501,9 +501,9 @@ public class LongJumpToRandomPos<E extends Mob> extends Behavior<E> {
     protected void start(ServerLevel level, E body, long timestamp);
     protected void tick(ServerLevel level, E body, long timestamp);
     protected void pickCandidate(ServerLevel level, E body, long timestamp);
-    protected Optional<PossibleJump> getJumpCandidate(ServerLevel level);
+    protected Optional<LongJumpToRandomPos.PossibleJump> getJumpCandidate(ServerLevel level);
     protected Vec3 calculateOptimalJumpVector(Mob body, Vec3 targetPos);
-    public static record PossibleJump(BlockPos targetPos, int weight) {
+    public record PossibleJump(BlockPos targetPos, int weight) {
     }
 }
 //// LongJumpUtil.java
@@ -571,7 +571,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.declarative.Trigger;
 public abstract class OneShot<E extends LivingEntity> implements BehaviorControl<E>, Trigger<E> {
-    public OneShot();
     public final Behavior.Status getStatus();
     public final boolean tryStart(ServerLevel level, E body, long timestamp);
     public final void tickOrStop(ServerLevel level, E body, long timestamp);
@@ -781,9 +780,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 public class ShufflingList<U> implements Iterable<U> {
-    protected final List<WeightedEntry<U>> entries;
+    protected final List<ShufflingList.WeightedEntry<U>> entries;
     public ShufflingList();
-    private ShufflingList(List<WeightedEntry<U>> entries);
+    private ShufflingList(List<ShufflingList.WeightedEntry<U>> entries);
     public static <U> Codec<ShufflingList<U>> codec(Codec<U> elementCodec);
     public ShufflingList<U> add(U data, int weight);
     public ShufflingList<U> shuffle();
@@ -795,7 +794,7 @@ public class ShufflingList<U> implements Iterable<U> {
         public T getData();
         public int getWeight();
         public String toString();
-        public static <E> Codec<WeightedEntry<E>> codec(Codec<E> elementCodec);
+        public static <E> Codec<ShufflingList.WeightedEntry<E>> codec(Codec<E> elementCodec);
     }
 }
 //// SleepInBed.java
@@ -840,7 +839,7 @@ public class SpearAttack extends Behavior<PathfinderMob> {
     protected void tick(ServerLevel level, PathfinderMob mob, long timestamp);
     protected void stop(ServerLevel level, PathfinderMob body, long timestamp);
     protected boolean timedOut(long timestamp);
-    public static enum SpearStatus {
+    public enum SpearStatus {
         APPROACH, CHARGING, RETREAT;
     }
 }
@@ -864,8 +863,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 public class StartAttacking {
-    public static <E extends Mob> BehaviorControl<E> create(TargetFinder<E> targetFinderFunction);
-    public static <E extends Mob> BehaviorControl<E> create(StartAttackingCondition<E> canAttackPredicate, TargetFinder<E> targetFinderFunction);
+    public static <E extends Mob> BehaviorControl<E> create(StartAttacking.TargetFinder<E> targetFinderFunction);
+    public static <E extends Mob> BehaviorControl<E> create(StartAttacking.StartAttackingCondition<E> canAttackPredicate, StartAttacking.TargetFinder<E> targetFinderFunction);
     public interface StartAttackingCondition<E> {
         boolean test(ServerLevel level, E body);
     }
@@ -892,10 +891,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 public class StopAttackingIfTargetInvalid {
-    public static <E extends Mob> BehaviorControl<E> create(TargetErasedCallback<E> onTargetErased);
-    public static <E extends Mob> BehaviorControl<E> create(StopAttackCondition stopAttackingWhen);
+    public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.TargetErasedCallback<E> onTargetErased);
+    public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.StopAttackCondition stopAttackingWhen);
     public static <E extends Mob> BehaviorControl<E> create();
-    public static <E extends Mob> BehaviorControl<E> create(StopAttackCondition stopAttackingWhen, TargetErasedCallback<E> onTargetErased, boolean canGrowTiredOfTryingToReachTarget);
+    public static <E extends Mob> BehaviorControl<E> create(StopAttackingIfTargetInvalid.StopAttackCondition stopAttackingWhen, StopAttackingIfTargetInvalid.TargetErasedCallback<E> onTargetErased, boolean canGrowTiredOfTryingToReachTarget);
     public interface StopAttackCondition {
         boolean test(ServerLevel level, LivingEntity target);
     }
@@ -967,30 +966,31 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.apache.commons.lang3.function.TriConsumer;
 public class TransportItemsBetweenContainers extends Behavior<PathfinderMob> {
     public static final int TARGET_INTERACTION_TIME = 60;
-    public TransportItemsBetweenContainers(float speedModifier, Predicate<BlockState> sourceBlockType, Predicate<BlockState> destinationBlockType, int horizontalSearchDistance, int verticalSearchDistance, Map<ContainerInteractionState, OnTargetReachedInteraction> onTargetInteractionActions, Consumer<PathfinderMob> onStartTravelling, Predicate<TransportItemTarget> shouldQueueForTarget);
+    public TransportItemsBetweenContainers(float speedModifier, Predicate<BlockState> sourceBlockType, Predicate<BlockState> destinationBlockType, int horizontalSearchDistance, int verticalSearchDistance, Map<TransportItemsBetweenContainers.ContainerInteractionState, TransportItemsBetweenContainers.OnTargetReachedInteraction> onTargetInteractionActions, Consumer<PathfinderMob> onStartTravelling, Predicate<TransportItemsBetweenContainers.TransportItemTarget> shouldQueueForTarget);
     protected void start(ServerLevel level, PathfinderMob body, long timestamp);
     protected boolean checkExtraStartConditions(ServerLevel level, PathfinderMob body);
     protected boolean canStillUse(ServerLevel level, PathfinderMob body, long timestamp);
     protected boolean timedOut(long timestamp);
     protected void tick(ServerLevel level, PathfinderMob body, long timestamp);
-    protected void onTravelToTarget(TransportItemTarget target, Level level, PathfinderMob body);
-    protected void onReachedTarget(TransportItemTarget target, Level level, PathfinderMob body);
+    protected void onTravelToTarget(TransportItemsBetweenContainers.TransportItemTarget target, Level level, PathfinderMob body);
+    protected void onReachedTarget(TransportItemsBetweenContainers.TransportItemTarget target, Level level, PathfinderMob body);
     protected void setVisitedBlockPos(PathfinderMob body, Level level, BlockPos target);
     protected void markVisitedBlockPosAsUnreachable(PathfinderMob body, Level level, BlockPos target);
     protected void stopTargetingCurrentTarget(PathfinderMob body);
     protected void clearMemoriesAfterMatchingTargetFound(PathfinderMob body);
     protected void stop(ServerLevel level, PathfinderMob body, long timestamp);
-    public static enum TransportItemState {
-        TRAVELLING, QUEUING, INTERACTING;
-    }
-    public static enum ContainerInteractionState {
+    public enum ContainerInteractionState {
         PICKUP_ITEM, PICKUP_NO_ITEM, PLACE_ITEM, PLACE_NO_ITEM;
     }
-    public static record TransportItemTarget(BlockPos pos, Container container, BlockEntity blockEntity, BlockState state) {
-        public static TransportItemTarget tryCreatePossibleTarget(BlockEntity blockEntity, Level level);
-        public static TransportItemTarget tryCreatePossibleTarget(BlockPos blockPos, Level level);
+    public interface OnTargetReachedInteraction extends TriConsumer<PathfinderMob, TransportItemsBetweenContainers.TransportItemTarget, Integer> {
     }
-    public interface OnTargetReachedInteraction extends TriConsumer<PathfinderMob, TransportItemTarget, Integer> {
+    public enum TransportItemState {
+        TRAVELLING, QUEUING, INTERACTING;
+    }
+    public record TransportItemTarget(BlockPos pos, BlockEntity blockEntity, BlockState state) {
+        public static TransportItemsBetweenContainers. TransportItemTarget tryCreatePossibleTarget(BlockEntity blockEntity, Level level);
+        public static TransportItemsBetweenContainers. TransportItemTarget tryCreatePossibleTarget(BlockPos blockPos, Level level);
+        public Container getBlockEntityContainer(Level level);
     }
 }
 //// TriggerGate.java

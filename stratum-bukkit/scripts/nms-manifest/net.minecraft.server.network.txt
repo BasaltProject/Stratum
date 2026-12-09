@@ -1,7 +1,18 @@
+//// ClientDebugInfo.java
+import java.util.Map;
+import net.minecraft.network.protocol.common.custom.PropertyMap;
+import net.minecraft.resources.Identifier;
+public class ClientDebugInfo {
+    public void setBrand(String brand);
+    public void appendModInfo(Map<Identifier, PropertyMap> entries);
+    public String print();
+    record PropertyKey(Identifier mod, Identifier property) {
+    }
+}
 //// CommonListenerCookie.java
 import com.mojang.authlib.GameProfile;
 import net.minecraft.server.level.ClientInformation;
-public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred) {
+public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred, ClientDebugInfo debugInfo) {
     public static CommonListenerCookie createInitial(GameProfile gameProfile, boolean transferred);
 }
 //// ConfigurationTask.java
@@ -10,8 +21,8 @@ import net.minecraft.network.protocol.Packet;
 public interface ConfigurationTask {
     void start(Consumer<Packet<?>> connection);
     default boolean tick();
-    Type type();
-    public static record Type(String id) {
+    ConfigurationTask.Type type();
+    record Type(String id) {
         public String toString();
     }
 }
@@ -69,9 +80,10 @@ public class LegacyProtocolUtils {
 //// LegacyQueryHandler.java
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import net.minecraft.network.Connection;
 import net.minecraft.server.ServerInfo;
 public class LegacyQueryHandler extends ChannelInboundHandlerAdapter {
-    public LegacyQueryHandler(ServerInfo server);
+    public LegacyQueryHandler(ServerInfo server, Connection connection);
     public void channelRead(ChannelHandlerContext ctx, Object msg);
 }
 //// LegacyTextFilter.java
@@ -81,7 +93,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 public class LegacyTextFilter extends ServerTextFilter {
-    private LegacyTextFilter(URL chatEndpoint, ServerTextFilter.MessageEncoder chatEncoder, URL joinEndpoint, JoinOrLeaveEncoder joinEncoder, URL leaveEndpoint, JoinOrLeaveEncoder leaveEncoder, String authKey, ServerTextFilter.IgnoreStrategy chatIgnoreStrategy, ExecutorService workerPool);
+    private LegacyTextFilter(URL chatEndpoint, ServerTextFilter.MessageEncoder chatEncoder, URL joinEndpoint, LegacyTextFilter.JoinOrLeaveEncoder joinEncoder, URL leaveEndpoint, LegacyTextFilter.JoinOrLeaveEncoder leaveEncoder, String authKey, ServerTextFilter.IgnoreStrategy chatIgnoreStrategy, ExecutorService workerPool);
     public static ServerTextFilter createTextFilterFromConfig(String config);
     public TextFilter createContext(GameProfile gameProfile);
     protected void setAuthorizationProperty(HttpURLConnection connection);
@@ -167,7 +179,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
     protected final Connection connection;
     public ServerCommonPacketListenerImpl(MinecraftServer server, Connection connection, CommonListenerCookie cookie);
     public void onDisconnect(DisconnectionDetails details);
-    public void onPacketError(Packet packet, Exception e) throws ReportedException;
+    public void onPacketError(Packet<?> packet, Exception e) throws ReportedException;
     public void handleKeepAlive(ServerboundKeepAlivePacket packet);
     public void handlePong(ServerboundPongPacket serverboundPongPacket);
     public void handleCustomPayload(ServerboundCustomPayloadPacket packet);
@@ -181,10 +193,12 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
     public void send(Packet<?> packet, ChannelFutureListener listener);
     public void disconnect(Component reason);
     public void disconnect(DisconnectionDetails details);
+    public void disconnectForShutdown();
     protected boolean isSingleplayerOwner();
     protected abstract GameProfile playerProfile();
     public GameProfile getOwner();
     public int latency();
+    public ClientDebugInfo debugInfo();
     protected CommonListenerCookie createCookie(ClientInformation clientInformation);
 }
 //// ServerConfigurationPacketListenerImpl.java
@@ -237,7 +251,7 @@ public class ServerConnectionListener {
     static class LatencySimulator extends ChannelInboundHandlerAdapter {
         public LatencySimulator(int delay, int jitter);
         public void channelRead(ChannelHandlerContext ctx, Object msg);
-        static record DelayedMessage(ChannelHandlerContext ctx, Object msg) {
+        record DelayedMessage(ChannelHandlerContext ctx, Object msg) {
         }
     }
 }
@@ -431,9 +445,11 @@ import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 import net.minecraft.network.protocol.login.ServerboundHelloPacket;
 import net.minecraft.network.protocol.login.ServerboundKeyPacket;
 import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
+import net.minecraft.network.protocol.login.ServerboundOptionsAppliedPacket;
 import net.minecraft.server.MinecraftServer;
 public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
-    public ServerLoginPacketListenerImpl(MinecraftServer minecraftserver, Connection connection, boolean transferred);
+    public static final boolean SHOULD_AUTHENTICATE = true;
+    public ServerLoginPacketListenerImpl(MinecraftServer server, Connection connection, boolean transferred);
     public void tick();
     public boolean isAcceptingMessages();
     public void disconnect(Component component);
@@ -441,12 +457,13 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
     public String getUserName();
     public void handleHello(ServerboundHelloPacket packet);
     public void handleKey(ServerboundKeyPacket packet);
+    public void handleOptionsEnabled(ServerboundOptionsAppliedPacket packet);
     public void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket packet);
     public void handleLoginAcknowledgement(ServerboundLoginAcknowledgedPacket packet);
     public void fillListenerSpecificCrashDetails(CrashReport report, CrashReportCategory connectionDetails);
     public void handleCookieResponse(ServerboundCookieResponsePacket packet);
-    static enum State {
-        HELLO, KEY, AUTHENTICATING, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED;
+    enum State {
+        HELLO, KEY, AUTHENTICATING, APPLYING_ENCRYPTION, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED;
     }
 }
 //// ServerPlayerConnection.java
@@ -490,13 +507,13 @@ import org.slf4j.Logger;
 public abstract class ServerTextFilter implements AutoCloseable {
     protected static final Logger LOGGER;
     protected static ExecutorService createWorkerPool(int maxConcurrentRequests);
-    protected ServerTextFilter(URL chatEndpoint, MessageEncoder chatEncoder, IgnoreStrategy chatIgnoreStrategy, ExecutorService workerPool);
+    protected ServerTextFilter(URL chatEndpoint, ServerTextFilter.MessageEncoder chatEncoder, ServerTextFilter.IgnoreStrategy chatIgnoreStrategy, ExecutorService workerPool);
     protected static URL getEndpoint(URI host, JsonObject source, String id, String def) throws MalformedURLException;
     protected static String getEndpointFromConfig(JsonObject source, String id, String def);
     public static ServerTextFilter createFromConfig(DedicatedServerProperties config);
-    protected CompletableFuture<FilteredText> requestMessageProcessing(GameProfile sender, String message, IgnoreStrategy ignoreStrategy, Executor executor);
-    protected abstract FilteredText filterText(String message, IgnoreStrategy ignoreStrategy, JsonObject result);
-    protected FilterMask parseMask(String message, JsonArray removedChars, IgnoreStrategy ignoreStrategy);
+    protected CompletableFuture<FilteredText> requestMessageProcessing(GameProfile sender, String message, ServerTextFilter.IgnoreStrategy ignoreStrategy, Executor executor);
+    protected abstract FilteredText filterText(String message, ServerTextFilter.IgnoreStrategy ignoreStrategy, JsonObject result);
+    protected FilterMask parseMask(String message, JsonArray removedChars, ServerTextFilter.IgnoreStrategy ignoreStrategy);
     public void close();
     protected void drainStream(InputStream input) throws IOException;
     protected HttpURLConnection makeRequest(JsonObject payload, URL url) throws IOException;
@@ -504,8 +521,15 @@ public abstract class ServerTextFilter implements AutoCloseable {
     protected int connectionReadTimeout();
     protected HttpURLConnection getURLConnection(URL url) throws IOException;
     public TextFilter createContext(GameProfile gameProfile);
-    protected static class RequestFailedException extends RuntimeException {
-        protected RequestFailedException(String message);
+    public interface IgnoreStrategy {
+        ServerTextFilter.IgnoreStrategy NEVER_IGNORE;
+        ServerTextFilter.IgnoreStrategy IGNORE_FULLY_FILTERED;
+        static ServerTextFilter.IgnoreStrategy ignoreOverThreshold(int threshold);
+        static ServerTextFilter.IgnoreStrategy select(int hashesToDrop);
+        boolean shouldIgnore(String message, int removedCharCount);
+    }
+    protected interface MessageEncoder {
+        JsonObject encode(GameProfile profile, String message);
     }
     protected class PlayerContext implements TextFilter {
         protected final GameProfile profile;
@@ -514,15 +538,8 @@ public abstract class ServerTextFilter implements AutoCloseable {
         public CompletableFuture<List<FilteredText>> processMessageBundle(List<String> messages);
         public CompletableFuture<FilteredText> processStreamMessage(String message);
     }
-    public interface IgnoreStrategy {
-        IgnoreStrategy NEVER_IGNORE;
-        IgnoreStrategy IGNORE_FULLY_FILTERED;
-        static IgnoreStrategy ignoreOverThreshold(int threshold);
-        static IgnoreStrategy select(int hashesToDrop);
-        boolean shouldIgnore(String message, int removedCharCount);
-    }
-    protected interface MessageEncoder {
-        JsonObject encode(GameProfile profile, String message);
+    protected static class RequestFailedException extends RuntimeException {
+        protected RequestFailedException(String message);
     }
 }
 //// TextFilter.java

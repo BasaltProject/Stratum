@@ -13,6 +13,9 @@ import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.op.RoundFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.UpscaleFunction;
 public final class DensityFunctions {
     public static final float MAX_REASONABLE_NOISE_VALUE = 1000000.0F;
     public static final Codec<Float> NOISE_VALUE_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.class, "NOISE_VALUE_CODEC");
@@ -257,5 +260,37 @@ public final class DensityFunctions {
         public MapCodec<HolderHolder> codec() {
             return MapCodec.unit(this);
         }
+            public String getDebugName() {
+            return DensityFunction.super.getDebugName();
+        }
+        public Holder<DensityFunction> function() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.HolderHolder#function");
+        }
+}
+    public static void bootstrap(WritableRegistry<MapCodec<? extends DensityFunction>> registry) {
+    }
+    public static DensityFunction nearestNeighborUpscale(DensityFunction input, int cellSizeXz, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#nearestNeighborUpscale");
+    }
+    public static DensityFunction linearUpscale(DensityFunction input, int cellSizeXz, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#linearUpscale");
+    }
+    public static DensityFunction cubicUpscale(DensityFunction input, int cellSizeXz, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#cubicUpscale");
+    }
+    public static DensityFunction cubicBSplineUpscale(DensityFunction input, int cellSizeXz, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#cubicBSplineUpscale");
+    }
+    public static UpscaleFunction upscale(DensityFunction input, UpscaleFunction.Mode mode, int cellSizeXz, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#upscale");
+    }
+    public static UpscaleFunction upscale(DensityFunction input, UpscaleFunction.Mode modeXz, int cellSizeXz, UpscaleFunction.Mode modeY, int cellSizeY) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#upscale");
+    }
+    public static DensityFunction yClampedGradient(VerticalAnchor fromY, VerticalAnchor toY, float fromValue, float toValue) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#yClampedGradient");
+    }
+    public static DensityFunction domainWarp(DensityFunction input, DensityFunction offsetX, DensityFunction offsetY, DensityFunction offsetZ) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctions#domainWarp");
     }
 }

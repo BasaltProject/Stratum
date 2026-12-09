@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
 public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable {
     public boolean setTarget(LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, boolean fireEvent) {
         setTarget(target);
@@ -132,7 +134,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
     }
     public LookControl getLookControl() {
         if (lookControl == null) {
-            lookControl = new LookControl(this);
+            lookControl = new StandardLookControl(this);
         }
         return lookControl;
     }
@@ -657,4 +659,15 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
 
     private Leashable.LeashData leashData;
 
+    protected boolean overrideLookControl;
+    public void disableLookControlThisTick() {
+    }
+    public boolean isLookControlActive() {
+        return false;
+    }
+    public void forceSetRotation(float yRot, boolean relativeY, float xRot, boolean relativeX) {
+        super.forceSetRotation(yRot, relativeY, xRot, relativeX);
+    }
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+        }
 }

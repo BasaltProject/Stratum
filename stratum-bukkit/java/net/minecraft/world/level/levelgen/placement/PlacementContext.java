@@ -6,13 +6,14 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
-public class PlacementContext extends WorldGenerationContext {
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+public class PlacementContext {
     private final WorldGenLevel level;
+    private final VerticalAnchor.Context anchors;
     private final ChunkGenerator generator;
     private final Optional<PlacedFeature> topFeature;
     public PlacementContext(WorldGenLevel level, ChunkGenerator generator, Optional<PlacedFeature> topFeature) {
-        super(generator, level);
+        this.anchors = VerticalAnchor.Context.from(generator, level);
         this.level = level;
         this.generator = generator;
         this.topFeature = topFeature;
@@ -25,6 +26,9 @@ public class PlacementContext extends WorldGenerationContext {
     }
     public int getMinY() {
         return level.getMinY();
+    }
+    public VerticalAnchor.Context verticalAnchors() {
+        return anchors;
     }
     public WorldGenLevel getLevel() {
         return level;

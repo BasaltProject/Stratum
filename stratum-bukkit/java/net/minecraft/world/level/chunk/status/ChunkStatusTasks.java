@@ -50,4 +50,13 @@ public class ChunkStatusTasks {
     public static CompletableFuture<ChunkAccess> full(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk) {
         return passThrough(context, step, chunks, chunk);
     }
+    public static CompletableFuture<ChunkAccess> generateNoiseBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.status.ChunkStatusTasks#generateNoiseBiomes");
+    }
+    public static CompletableFuture<ChunkAccess> upscaleBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.status.ChunkStatusTasks#upscaleBiomes");
+    }
+    public static CompletableFuture<ChunkAccess> dropNoiseBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.status.ChunkStatusTasks#dropNoiseBiomes");
+    }
 }

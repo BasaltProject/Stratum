@@ -63,6 +63,30 @@ final class HookGapEvents {
                     : new com.destroystokyo.paper.event.player.PlayerAdvancementCriterionGrantEvent(f.player(),
                         advancement, f.text("criterion"));
             });
+        EventBridge.map("player.advancement_criterion_revoke",
+            io.papermc.paper.event.player.PlayerAdvancementCriterionRevokeEvent.class, f -> {
+                org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.fromString(f.text("advancement"));
+                org.bukkit.advancement.Advancement advancement = key == null ? null
+                    : BasaltServer.instance().getAdvancement(key);
+                return f.player() == null || advancement == null ? null
+                    : new io.papermc.paper.event.player.PlayerAdvancementCriterionRevokeEvent(f.player(),
+                        advancement, f.text("criterion"));
+            });
+        EventBridge.map("player.advancement_revoke",
+            io.papermc.paper.event.player.PlayerAdvancementRevokeEvent.class, f -> {
+                org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.fromString(f.text("advancement"));
+                org.bukkit.advancement.Advancement advancement = key == null ? null
+                    : BasaltServer.instance().getAdvancement(key);
+                return f.player() == null || advancement == null ? null
+                    : new io.papermc.paper.event.player.PlayerAdvancementRevokeEvent(f.player(), advancement);
+            });
+        EventBridge.map("entity.land", io.papermc.paper.event.entity.EntityLandEvent.class, f -> {
+            org.bukkit.World world = f.world();
+            return f.entity() == null || world == null ? null
+                : new io.papermc.paper.event.entity.EntityLandEvent(f.entity(), world.getBlockAt(
+                    (int) f.whole("block_x"), (int) f.whole("block_y"), (int) f.whole("block_z")),
+                    f.real("fall_distance"));
+        }, (e, f) -> f.put("fall_distance", ((io.papermc.paper.event.entity.EntityLandEvent) e).getFallDistance()));
         EventBridge.map("block.shear_entity", org.bukkit.event.block.BlockShearEntityEvent.class, f -> {
             org.bukkit.inventory.ItemStack tool = PlayerEvents.stackOf(f.text("tool"), 1);
             return f.entity() == null || tool == null ? null

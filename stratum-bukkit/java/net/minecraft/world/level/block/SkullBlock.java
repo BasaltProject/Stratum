@@ -32,7 +32,7 @@ public class SkullBlock extends AbstractSkullBlock {
         Codec<Type> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.block.SkullBlock.Type.class, "CODEC");
 }
 
-    public static enum Types implements Type {
+    public static enum Types implements SkullBlock.Type {
         SKELETON("skeleton"),
         WITHER_SKELETON("wither_skeleton"),
         PLAYER("player"),

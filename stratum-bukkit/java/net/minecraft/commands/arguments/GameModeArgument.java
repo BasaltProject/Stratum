@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -15,7 +16,18 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.GameType;
 
-public class GameModeArgument implements ArgumentType<GameType> {
+public class GameModeArgument implements SerializableArgument.ContextFree<GameType> {
+    public static final SerializableArgument.Type<GameModeArgument> TYPE = SerializableArgument.singletonType(new GameModeArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private GameModeArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("survival", "creative");
     private static final DynamicCommandExceptionType ERROR_INVALID = new DynamicCommandExceptionType(
         name -> new LiteralMessage("Invalid game mode '" + name + "'"));
@@ -31,7 +43,7 @@ public class GameModeArgument implements ArgumentType<GameType> {
         return type;
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         for (GameType type : GameType.values()) {
             if (type.getName().startsWith(builder.getRemainingLowerCase())) {
                 builder.suggest(type.getName());
@@ -44,8 +56,8 @@ public class GameModeArgument implements ArgumentType<GameType> {
         return EXAMPLES;
     }
 
-    public static GameModeArgument gameMode() {
-        return new GameModeArgument();
+    public static ArgumentType<GameType> gameMode() {
+        return new GameModeArgument().toBrigadier();
     }
 
     public static GameType getGameMode(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {

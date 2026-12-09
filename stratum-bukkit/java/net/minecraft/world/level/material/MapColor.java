@@ -1,6 +1,8 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.level.material;
 
+import net.minecraft.world.level.block.ColorCollection;
+
 public class MapColor {
     private static final MapColor[] kById = new MapColor[64];
     public static final MapColor NONE = new MapColor(0, 0);
@@ -125,4 +127,6 @@ public class MapColor {
             return values()[id];
         }
     }
+    public static final ColorCollection<MapColor> DYE_TO_DEFAULT_COLOR = null;
+    public static final ColorCollection<MapColor> DYE_TO_TERRACOTTA_COLOR = null;
 }

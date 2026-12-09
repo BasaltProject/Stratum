@@ -17,6 +17,8 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import java.util.Optional;
+import net.minecraft.core.Holder;
 public class WanderingTrader extends AbstractVillager implements Consumable.OverrideConsumeSound {
     private BlockPos wanderTarget;
     public WanderingTrader(EntityType<? extends WanderingTrader> type, Level level) {
@@ -85,5 +87,8 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
         }
         public void tick() {
         }
+    }
+    public Optional<Holder<SoundEvent>> getConsumeSoundOverride(ItemStack itemStack) {
+        return super.getConsumeSoundOverride(itemStack);
     }
 }

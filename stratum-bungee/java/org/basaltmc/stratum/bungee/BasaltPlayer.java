@@ -417,7 +417,7 @@ final class BasaltPlayer implements ProxiedPlayer {
 
     @Override
     public Connection.Unsafe unsafe() {
-        throw new UnsupportedOperationException("BungeeCord packet classes are not 26.3 packets; use packet.send from Lua");
+        throw new UnsupportedOperationException("BungeeCord packet classes are not 26.4 packets; use packet.send from Lua");
     }
 
     @Override

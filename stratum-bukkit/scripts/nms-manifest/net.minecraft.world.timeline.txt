@@ -24,6 +24,8 @@ import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.clock.WorldClock;
 public class AttributeTrackSampler<Value, Argument> implements EnvironmentAttributeLayer.TimeBased<Value> {
     public AttributeTrackSampler(Holder<WorldClock> clock, Optional<Integer> periodTicks, AttributeModifier<Value, Argument> modifier, KeyframeTrack<Argument> argumentTrack, LerpFunction<Argument> argumentLerp, ClockManager clockManager);
+    public AttributeModifier<Value, Argument> modifier();
+    public Argument sampleArgument();
     public Value applyTimeBased(Value baseValue, int cacheTickId);
 }
 //// Timeline.java
@@ -46,9 +48,9 @@ public class Timeline {
     public static final Codec<Holder<Timeline>> CODEC;
     public static final Codec<Timeline> DIRECT_CODEC;
     public static final Codec<Timeline> NETWORK_CODEC;
-    private Timeline(Holder<WorldClock> clock, Optional<Integer> periodTicks, Map<EnvironmentAttribute<?>, AttributeTrack<?, ?>> tracks, Map<ResourceKey<ClockTimeMarker>, TimeMarkerInfo> timeMarkers);
+    private Timeline(Holder<WorldClock> clock, Optional<Integer> periodTicks, Map<EnvironmentAttribute<?>, AttributeTrack<?, ?>> tracks, Map<ResourceKey<ClockTimeMarker>, Timeline.TimeMarkerInfo> timeMarkers);
     public static void validateRegistry(Registry<Timeline> timelines, Map<ResourceKey<?>, Exception> loadingErrors);
-    public static Builder builder(Holder<WorldClock> clock);
+    public static Timeline.Builder builder(Holder<WorldClock> clock);
     public int getPeriodCount(ClockManager clockManager);
     public long getCurrentTicks(ClockManager clockManager);
     public long getTotalTicks(ClockManager clockManager);
@@ -57,17 +59,17 @@ public class Timeline {
     public void registerTimeMarkers(BiConsumer<ResourceKey<ClockTimeMarker>, ClockTimeMarker> output);
     public Set<EnvironmentAttribute<?>> attributes();
     public <Value> AttributeTrackSampler<Value, ?> createTrackSampler(EnvironmentAttribute<Value> attribute, ClockManager clockManager);
-    static record TimeMarkerInfo(int ticks, boolean showInCommands) {
-        public static final Codec<TimeMarkerInfo> CODEC;
-    }
     public static class Builder {
         private Builder(Holder<WorldClock> clock);
-        public Builder setPeriodTicks(int periodTicks);
-        public <Value, Argument> Builder addModifierTrack(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Argument> modifier, Consumer<KeyframeTrack.Builder<Argument>> builder);
-        public <Value> Builder addTrack(EnvironmentAttribute<Value> attribute, Consumer<KeyframeTrack.Builder<Value>> builder);
-        public Builder addTimeMarker(ResourceKey<ClockTimeMarker> id, int ticks);
-        public Builder addTimeMarker(ResourceKey<ClockTimeMarker> id, int ticks, boolean showInCommands);
+        public Timeline.Builder setPeriodTicks(int periodTicks);
+        public <Value, Argument> Timeline.Builder addModifierTrack(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Argument> modifier, Consumer<KeyframeTrack.Builder<Argument>> builder);
+        public <Value> Timeline.Builder addTrack(EnvironmentAttribute<Value> attribute, Consumer<KeyframeTrack.Builder<Value>> builder);
+        public Timeline.Builder addTimeMarker(ResourceKey<ClockTimeMarker> id, int ticks);
+        public Timeline.Builder addTimeMarker(ResourceKey<ClockTimeMarker> id, int ticks, boolean showInCommands);
         public Timeline build();
+    }
+    record TimeMarkerInfo(int ticks, boolean showInCommands) {
+        public static final Codec<Timeline.TimeMarkerInfo> CODEC;
     }
 }
 //// Timelines.java

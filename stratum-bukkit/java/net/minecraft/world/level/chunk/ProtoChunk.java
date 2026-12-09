@@ -27,6 +27,9 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.ticks.LevelChunkTicks;
 import net.minecraft.world.ticks.ProtoChunkTicks;
 import net.minecraft.world.ticks.TickContainerAccess;
+import net.minecraft.world.level.biome.NoiseBiomeChunk;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.world.level.levelgen.RetroGen;
 public class ProtoChunk extends ChunkAccess {
     private final Map<BlockPos, BlockEntity> tiles = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<BlockPos, CompoundTag> tileTags = new java.util.concurrent.ConcurrentHashMap<>();
@@ -165,5 +168,23 @@ public class ProtoChunk extends ChunkAccess {
         return this;
 
 
+    }
+    public ChunkStatus updateRetroGenStatus(ChunkStatus status) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.ProtoChunk#updateRetroGenStatus");
+    }
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        return super.getBiome(x, y, z);
+    }
+    public void setRetroGen(RetroGen retroGen) {
+    }
+    public RetroGen getRetroGen() {
+        return super.getRetroGen();
+    }
+    public NoiseBiomeChunk getNoiseBiomeChunk() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.ProtoChunk#getNoiseBiomeChunk");
+    }
+    public void setNoiseBiomeChunk(NoiseBiomeChunk noiseBiomeChunk) {
+    }
+    public void fillNoiseBiomesFromNoise(PalettedContainerFactory containerFactory, NoiseBiomeResolver noiseBiomeResolver) {
     }
 }

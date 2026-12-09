@@ -12,7 +12,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +19,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
@@ -27,7 +27,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -35,7 +34,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-public abstract class AbstractNautilus extends TamableAnimal implements PlayerRideableJumping, HasCustomInventoryScreen {
+public abstract class AbstractNautilus extends TamableAnimal implements PlayerRideableJumping, HasCustomInventoryScreen, Saddleable {
     public static final int INVENTORY_SLOT_OFFSET = 500;
     public static final int INVENTORY_ROWS = 3;
     public static final int SMALL_RESTRICTION_RADIUS = 16;
@@ -78,13 +77,13 @@ public abstract class AbstractNautilus extends TamableAnimal implements PlayerRi
     protected void playStepSound(BlockPos pos, BlockState blockState);
     protected SoundEvent getDashSound();
     protected SoundEvent getDashReadySound();
+    public SoundEvent getRidingSound();
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location);
     public InteractionResult mobInteract(Player player, InteractionHand hand);
     public boolean removeWhenFarAway(double distSqr);
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
-    public boolean canBeAffected(MobEffectInstance newEffect);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
-    protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable);
+    public Holder<SoundEvent> getSaddleEquipSound();
     public final int getInventorySize();
     protected void createInventory();
     public void openCustomInventoryScreen(Player player);
@@ -178,6 +177,7 @@ public class ZombieNautilus extends AbstractNautilus {
     protected SoundEvent getDashReadySound();
     protected void playEatingSound();
     protected SoundEvent getSwimSound();
+    public SoundEvent getRidingSound();
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
     protected void readAdditionalSaveData(ValueInput input);
     protected void addAdditionalSaveData(ValueOutput output);
@@ -188,7 +188,7 @@ public class ZombieNautilus extends AbstractNautilus {
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public boolean canBeLeashed();
-    protected boolean canBeABaby();
+    public boolean canBeABaby();
 }
 //// ZombieNautilusAi.java
 import java.util.List;
@@ -209,16 +209,16 @@ import net.minecraft.world.entity.variant.PriorityProvider;
 import net.minecraft.world.entity.variant.SpawnCondition;
 import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
-public record ZombieNautilusVariant(ModelAndTexture<ModelType> modelAndTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
+public record ZombieNautilusVariant(ModelAndTexture<ZombieNautilusVariant.ModelType> modelAndTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
     public static final Codec<ZombieNautilusVariant> DIRECT_CODEC;
     public static final Codec<ZombieNautilusVariant> NETWORK_CODEC;
     public static final Codec<Holder<ZombieNautilusVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<ZombieNautilusVariant>> STREAM_CODEC;
-    private ZombieNautilusVariant(ModelAndTexture<ModelType> assetInfo);
+    private ZombieNautilusVariant(ModelAndTexture<ZombieNautilusVariant.ModelType> assetInfo);
     public List<PriorityProvider.Selector<SpawnContext, SpawnCondition>> selectors();
-    public static enum ModelType implements StringRepresentable {
+    public enum ModelType implements StringRepresentable {
         NORMAL, WARM;
-        public static final Codec<ModelType> CODEC;
+        public static final Codec<ZombieNautilusVariant.ModelType> CODEC;
         public String getSerializedName();
     }
 }

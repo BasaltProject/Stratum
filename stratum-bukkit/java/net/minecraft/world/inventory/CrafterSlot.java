@@ -20,4 +20,7 @@ public class CrafterSlot extends Slot {
         super.setChanged();
         menu.slotsChanged(container);
     }
+    public boolean isDisabled() {
+        return false;
+    }
 }

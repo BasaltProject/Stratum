@@ -52,9 +52,9 @@ public abstract class AgeableMob extends PathfinderMob {
     public void ageUp(int seconds, boolean forced);
     public void ageUp(int seconds);
     public void setAge(int newAge);
-    protected void setAgeLocked(boolean locked);
+    public void setAgeLocked(boolean locked);
     protected void addAdditionalSaveData(ValueOutput output);
-    protected boolean canBeABaby();
+    public boolean canBeABaby();
     protected void readAdditionalSaveData(ValueInput input);
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
     public void aiStep();
@@ -119,6 +119,7 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
     public void setPotionContents(PotionContents contents);
     public void setCustomParticle(ParticleOptions customParticle);
     public void setPotionDurationScale(float scale);
+    protected void doWaterSplashEffect();
     public void addEffect(MobEffectInstance effect);
     public ParticleOptions getParticle();
     protected void setWaiting(boolean waiting);
@@ -242,10 +243,10 @@ public class Crackiness {
     public static final Crackiness GOLEM;
     public static final Crackiness WOLF_ARMOR;
     private Crackiness(float fractionLow, float fractionMedium, float fractionHigh);
-    public Level byFraction(float fraction);
-    public Level byDamage(ItemStack item);
-    public Level byDamage(int damage, int maxDamage);
-    public static enum Level {
+    public Crackiness.Level byFraction(float fraction);
+    public Crackiness.Level byDamage(ItemStack item);
+    public Crackiness.Level byDamage(int damage, int maxDamage);
+    public enum Level {
         NONE, LOW, MEDIUM, HIGH;
     }
 }
@@ -297,30 +298,16 @@ public abstract class Display extends Entity {
     public boolean affectedByCulling();
     public PushReaction getPistonPushReaction();
     public boolean isIgnoringBlockTriggers();
-    public RenderState renderState();
+    public Display. RenderState renderState();
     public float calculateInterpolationProgress(float partialTickTime);
     public void setPos(double x, double y, double z);
     public boolean shouldRenderAtSqrDistance(double distanceSqr);
     public int getTeamColor();
-    public static enum BillboardConstraints implements StringRepresentable {
+    public enum BillboardConstraints implements StringRepresentable {
         FIXED, VERTICAL, HORIZONTAL, CENTER;
-        public static final Codec<BillboardConstraints> CODEC;
-        public static final IntFunction<BillboardConstraints> BY_ID;
+        public static final Codec<Display.BillboardConstraints> CODEC;
+        public static final IntFunction<Display.BillboardConstraints> BY_ID;
         public String getSerializedName();
-    }
-    public static record RenderState(GenericInterpolator<Transformation> transformation, BillboardConstraints billboardConstraints, int brightnessOverride, FloatInterpolator shadowRadius, FloatInterpolator shadowStrength, int glowColorOverride) {
-    }
-    public static class ItemDisplay extends Display {
-        public ItemDisplay(EntityType<?> type, Level level);
-        protected void defineSynchedData(SynchedEntityData.Builder entityData);
-        public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
-        protected void readAdditionalSaveData(ValueInput input);
-        protected void addAdditionalSaveData(ValueOutput output);
-        public SlotAccess getSlot(int slot);
-        public ItemRenderState itemRenderState();
-        protected void updateRenderSubState(boolean shouldInterpolate, float progress);
-        public static record ItemRenderState(ItemStack itemStack, ItemDisplayContext itemTransform) {
-        }
     }
     public static class BlockDisplay extends Display {
         public static final String TAG_BLOCK_STATE = "block_state";
@@ -329,18 +316,53 @@ public abstract class Display extends Entity {
         public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
         protected void readAdditionalSaveData(ValueInput input);
         protected void addAdditionalSaveData(ValueOutput output);
-        public BlockRenderState blockRenderState();
+        public Display.BlockDisplay. BlockRenderState blockRenderState();
         protected void updateRenderSubState(boolean shouldInterpolate, float progress);
-        public static record BlockRenderState(BlockState blockState) {
+        public record BlockRenderState(BlockState blockState) {
         }
+    }
+    record ColorInterpolator(int previous, int current) implements Display.IntInterpolator {
+        public int get(float progress);
+    }
+    public interface FloatInterpolator {
+        static Display.FloatInterpolator constant(float value);
+        float get(float progress);
+    }
+    public interface GenericInterpolator<T> {
+        static <T> Display.GenericInterpolator<T> constant(T value);
+        T get(float progress);
+    }
+    public interface IntInterpolator {
+        static Display.IntInterpolator constant(int value);
+        int get(float progress);
+    }
+    public static class ItemDisplay extends Display {
+        public ItemDisplay(EntityType<?> type, Level level);
+        protected void defineSynchedData(SynchedEntityData.Builder entityData);
+        public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
+        protected void readAdditionalSaveData(ValueInput input);
+        protected void addAdditionalSaveData(ValueOutput output);
+        public SlotAccess getSlot(int slot);
+        public Display.ItemDisplay. ItemRenderState itemRenderState();
+        protected void updateRenderSubState(boolean shouldInterpolate, float progress);
+        public record ItemRenderState(ItemStack itemStack, ItemDisplayContext itemTransform) {
+        }
+    }
+    record LinearFloatInterpolator(float previous, float current) implements Display.FloatInterpolator {
+        public float get(float progress);
+    }
+    record LinearIntInterpolator(int previous, int current) implements Display.IntInterpolator {
+        public int get(float progress);
+    }
+    public record RenderState(Display.GenericInterpolator<Transformation> transformation, Display.BillboardConstraints billboardConstraints, int brightnessOverride, Display.FloatInterpolator shadowRadius, Display.FloatInterpolator shadowStrength, int glowColorOverride) {
     }
     public static class TextDisplay extends Display {
         public static final String TAG_TEXT = "text";
-        public static final byte FLAG_SHADOW = (byte) 1;
-        public static final byte FLAG_SEE_THROUGH = (byte) 2;
-        public static final byte FLAG_USE_DEFAULT_BACKGROUND = (byte) 4;
-        public static final byte FLAG_ALIGN_LEFT = (byte) 8;
-        public static final byte FLAG_ALIGN_RIGHT = (byte) 16;
+        public static final byte FLAG_SHADOW = 1;
+        public static final byte FLAG_SEE_THROUGH = 2;
+        public static final byte FLAG_USE_DEFAULT_BACKGROUND = 4;
+        public static final byte FLAG_ALIGN_LEFT = 8;
+        public static final byte FLAG_ALIGN_RIGHT = 16;
         public static final int INITIAL_BACKGROUND = 1073741824;
         public TextDisplay(EntityType<?> type, Level level);
         protected void defineSynchedData(SynchedEntityData.Builder entityData);
@@ -348,47 +370,26 @@ public abstract class Display extends Entity {
         protected void readAdditionalSaveData(ValueInput input);
         protected void addAdditionalSaveData(ValueOutput output);
         protected void updateRenderSubState(boolean shouldInterpolate, float progress);
-        public TextRenderState textRenderState();
-        public CachedInfo cacheDisplay(LineSplitter splitter);
-        public static Align getAlign(byte flags);
-        public static enum Align implements StringRepresentable {
+        public Display.TextDisplay. TextRenderState textRenderState();
+        public Display.TextDisplay.CachedInfo cacheDisplay(Display.TextDisplay.LineSplitter splitter);
+        public static Display.TextDisplay.Align getAlign(byte flags);
+        public enum Align implements StringRepresentable {
             CENTER, LEFT, RIGHT;
-            public static final Codec<Align> CODEC;
+            public static final Codec<Display.TextDisplay.Align> CODEC;
             public String getSerializedName();
         }
-        public static record CachedLine(FormattedCharSequence contents, int width) {
+        public record CachedInfo(List<Display.TextDisplay.CachedLine> lines, int width) {
         }
-        public static record CachedInfo(List<CachedLine> lines, int width) {
-        }
-        public static record TextRenderState(Component text, int lineWidth, IntInterpolator textOpacity, IntInterpolator backgroundColor, byte flags) {
+        public record CachedLine(FormattedCharSequence contents, int width) {
         }
         public interface LineSplitter {
-            CachedInfo split(Component input, int width);
+            Display.TextDisplay.CachedInfo split(Component input, int width);
+        }
+        public record TextRenderState(Component text, int lineWidth, Display.IntInterpolator textOpacity, Display.IntInterpolator backgroundColor, byte flags) {
         }
     }
-    public interface GenericInterpolator<T> {
-        static <T> GenericInterpolator<T> constant(T value);
-        T get(float progress);
-    }
-    static record TransformationInterpolator(Transformation previous, Transformation current) implements GenericInterpolator<Transformation> {
+    record TransformationInterpolator(Transformation previous, Transformation current) implements Display.GenericInterpolator<Transformation> {
         public Transformation get(float progress);
-    }
-    public interface IntInterpolator {
-        static IntInterpolator constant(int value);
-        int get(float progress);
-    }
-    static record LinearIntInterpolator(int previous, int current) implements IntInterpolator {
-        public int get(float progress);
-    }
-    static record ColorInterpolator(int previous, int current) implements IntInterpolator {
-        public int get(float progress);
-    }
-    public interface FloatInterpolator {
-        static FloatInterpolator constant(float value);
-        float get(float progress);
-    }
-    static record LinearFloatInterpolator(float previous, float current) implements FloatInterpolator {
-        public float get(float progress);
     }
 }
 //// DropChances.java
@@ -414,11 +415,13 @@ public class ElytraAnimationState {
     public float getRotZ(float partialTicks);
 }
 //// Entity.java
+import com.google.common.collect.ImmutableList.Builder;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.CrashReportCategory;
@@ -549,8 +552,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public boolean noPhysics;
     protected final RandomSource random;
     public int tickCount;
-    protected boolean wasTouchingWater;
-    protected boolean wasEyeInWater;
+    protected final EntityFluidInteraction fluidInteraction;
     protected boolean firstTick;
     protected final SynchedEntityData entityData;
     protected static final EntityDataAccessor<Byte> DATA_SHARED_FLAGS_ID;
@@ -593,9 +595,9 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public SynchedEntityData getEntityData();
     public boolean equals(Object obj);
     public int hashCode();
-    public void remove(RemovalReason reason);
+    public void remove(Entity.RemovalReason reason);
     public void onClientRemoval();
-    public void onRemoval(RemovalReason reason);
+    public void onRemoval(Entity.RemovalReason reason);
     public void setPose(Pose pose);
     public Pose getPose();
     public boolean hasPose(Pose pose);
@@ -647,6 +649,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     protected void clearMovementThisTick();
     public boolean hasMovedHorizontallyRecently();
     public void applyEffectsFromBlocks(Vec3 from, Vec3 to);
+    protected void applyEffectsFromBlocks(List<Entity.Movement> movements, boolean accumulateFallDistace);
     protected boolean isAffectedByBlocks();
     protected boolean isHorizontalCollisionMinor(Vec3 movement);
     protected void playEntityOnFireExtinguishedSound();
@@ -670,7 +673,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     protected SoundEvent getSwimHighSpeedSplashSound();
     public boolean collidedWithFluid(FluidState fluidState, BlockPos blockPos, Vec3 from, Vec3 to);
     public boolean collidedWithShapeMovingFrom(Vec3 from, Vec3 to, List<AABB> aabbs);
-    protected void onInsideBlock(BlockState state);
+    protected void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock);
     public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos spawnSuggestion);
     public void gameEvent(Holder<GameEvent> event, Entity sourceEntity);
     public void gameEvent(Holder<GameEvent> event);
@@ -683,7 +686,9 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     protected void onFlap();
     protected boolean isFlapping();
     public void playSound(SoundEvent sound, float volume, float pitch);
+    public void playSound(Holder<SoundEvent> sound, float volume, float pitch);
     public void playSound(SoundEvent sound);
+    public void playSound(Holder<SoundEvent> sound);
     public boolean isSilent();
     public void setSilent(boolean silent);
     public boolean isNoGravity();
@@ -692,29 +697,32 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public final double getGravity();
     protected void applyGravity();
     protected float getAirDrag();
-    protected MovementEmission getMovementEmission();
+    protected Entity.MovementEmission getMovementEmission();
     public boolean dampensVibrations();
-    public final void doCheckFallDamage(double xa, double ya, double za, boolean onGround);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    public void updateFallDistanceAndCheckFallDamageForClientControlledEntity(Vec3 movement, boolean onGround);
+    protected final void updateFallDistanceAndCheckFallDamage(double movementY, boolean onGround, BlockState state, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean fireImmune();
     public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource);
     protected void propagateFallToPassengers(double fallDistance, float damageModifier, DamageSource damageSource);
     public boolean isInWater();
     public boolean isInWaterOrRain();
     public boolean isInLiquid();
+    public boolean isInSwimmableLiquid();
     public boolean isInFloatableFluid();
-    public boolean isUnderWater();
     public boolean isInShallowWater();
+    public boolean isUnderWater();
+    public boolean isEyeInFluid(TagKey<Fluid> type);
+    public boolean isInLava();
     public boolean isInClouds();
     public void updateSwimming();
     protected boolean updateFluidInteraction();
+    protected void onEnterFluid(Holder<Fluid> fluid);
     protected void doWaterSplashEffect();
     protected BlockState getBlockStateOnLegacy();
     public BlockState getBlockStateOn();
     public boolean canSpawnSprintParticle();
     protected void spawnSprintParticle();
-    public boolean isEyeInFluid(TagKey<Fluid> type);
-    public boolean isInLava();
     public void moveRelative(float speed, Vec3 input);
     protected static Vec3 getInputVector(Vec3 input, float speed, float yRot);
     public float getLightLevelDependentMagicValue();
@@ -789,7 +797,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public boolean canBeCollidedWith(Entity other);
     public void rideTick();
     public final void positionRider(Entity passenger);
-    protected void positionRider(Entity passenger, MoveFunction moveFunction);
+    protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction);
     public void onPassengerTurned(Entity passenger);
     public Vec3 getVehicleAttachmentPoint(Entity vehicle);
     public Vec3 getPassengerRidingPosition(Entity passenger);
@@ -816,7 +824,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public void onInterpolationStart(InterpolationHandler interpolation);
     protected InterpolationHandler createInterpolationHandler();
     public final InterpolationHandler getInterpolation();
-    public void lerpHeadTo(float yRot, int steps);
+    public void lerpHeadTo(float yRot);
     public float getPickRadius();
     public Vec3 getLookAngle();
     public Quaternionf getLookQuaternion();
@@ -870,6 +878,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public void clearFreeze();
     public int getTicksFrozen();
     public void setTicksFrozen(int ticks);
+    public void freezeForTicks(int numberOfTicks);
     public float getPercentFrozen();
     public boolean isFullyFrozen();
     public int getTicksRequiredToFreeze();
@@ -887,7 +896,6 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public void makeStuckInBlock(BlockState blockState, Vec3 speedMultiplier);
     public Component getName();
     protected Component getTypeName();
-    public boolean is(Entity other);
     public float getYHeadRot();
     public void setYHeadRot(float yHeadRot);
     public void setYBodyRot(float yBodyRot);
@@ -923,6 +931,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public String getStringUUID();
     public String getScoreboardName();
     public boolean isPushedByFluid();
+    public boolean isPushedByExplosions();
     public static double getViewScale();
     public static void setViewScale(double viewScale);
     public Component getDisplayName();
@@ -969,12 +978,15 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public Iterable<Entity> getIndirectPassengers();
     public int countPlayerPassengers();
     public boolean hasExactlyOnePlayerPassenger();
+    public boolean isPartOfSameEntityGraph(Entity other);
+    public Entity getGraphRoot();
     public Entity getRootVehicle();
     public boolean isPassengerOfSameVehicle(Entity other);
     public boolean hasIndirectPassenger(Entity entity);
     public final boolean isLocalInstanceAuthoritative();
     protected boolean isLocalClientAuthoritative();
     public boolean isClientAuthoritative();
+    public Entity getControllingPassengerOrSelf();
     public MoveSimulationType getMoveSimulationType();
     public final boolean canSimulateMovement();
     public boolean isEffectiveAi();
@@ -1005,6 +1017,7 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public void setDeltaMovement(Vec3 deltaMovement);
     public void addDeltaMovement(Vec3 momentum);
     public void setDeltaMovement(double xd, double yd, double zd);
+    public void addDeltaMovement(double xd, double yd, double zd);
     public final int getBlockX();
     public final double getX();
     public double getX(double progress);
@@ -1043,8 +1056,8 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public float maxUpStep();
     public void onExplosionHit(Entity explosionCausedBy);
     public final boolean isRemoved();
-    public RemovalReason getRemovalReason();
-    public final void setRemoved(RemovalReason reason);
+    public Entity. RemovalReason getRemovalReason();
+    public final void setRemoved(Entity.RemovalReason reason);
     protected void unsetRemoved();
     public void setLevelCallback(EntityInLevelCallback levelCallback);
     public boolean shouldBeSaved();
@@ -1055,8 +1068,8 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     protected void setLevel(Level level);
     public DamageSources damageSources();
     public RegistryAccess registryAccess();
-    protected void lerpPositionAndRotationStep(int stepsToTarget, double targetX, double targetY, double targetZ, double targetYRot, double targetXRot);
     public RandomSource getRandom();
+    public void setSynchronizedRandomSeed(RandomSource random);
     public Vec3 getKnownMovement();
     public Vec3 getKnownSpeed();
     public ItemStack getWeaponItem();
@@ -1074,28 +1087,28 @@ public abstract class Entity implements Nameable, EntityAccess, ScoreHolder, Syn
     public void setInvulnerableTime(int invulnerableTime);
     public int getInvulnerableTime();
     protected AABB modifyPassengerFluidInteractionBox(AABB passengerBox);
-    static record Movement(Vec3 from, Vec3 to, Optional<Vec3> axisDependentOriginalMovement) {
-        public Movement(Vec3 from, Vec3 to, Vec3 axisDependentOriginalMovement);
-        public Movement(Vec3 from, Vec3 to);
-    }
-    public static enum MovementEmission {
-        NONE, SOUNDS, EVENTS, ALL;
-        public boolean emitsAnything();
-        public boolean emitsEvents();
-        public boolean emitsSounds();
-    }
-    public static enum RemovalReason {
-        KILLED, DISCARDED, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER, CHANGED_DIMENSION;
-        public boolean shouldDestroy();
-        public boolean shouldSave();
-    }
-    static record EntityPathElement(Entity entity) implements ProblemReporter.PathElement {
+    record EntityPathElement(Entity entity) implements ProblemReporter.PathElement {
         public String get();
     }
     public @interface Flags {
     }
     public interface MoveFunction {
         void accept(Entity target, double x, double y, double z);
+    }
+    protected record Movement(Vec3 from, Vec3 to, Optional<Vec3> axisDependentOriginalMovement) {
+        public Movement(Vec3 from, Vec3 to, Vec3 axisDependentOriginalMovement);
+        public Movement(Vec3 from, Vec3 to);
+    }
+    public enum MovementEmission {
+        NONE, SOUNDS, EVENTS, ALL;
+        public boolean emitsAnything();
+        public boolean emitsEvents();
+        public boolean emitsSounds();
+    }
+    public enum RemovalReason {
+        KILLED, DISCARDED, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER, CHANGED_DIMENSION;
+        public boolean shouldDestroy();
+        public boolean shouldSave();
     }
 }
 //// EntityAttachment.java
@@ -1106,9 +1119,9 @@ public enum EntityAttachment {
     public List<Vec3> createFallbackPoints(float width, float height);
     public interface Fallback {
         List<Vec3> ZERO;
-        Fallback AT_FEET;
-        Fallback AT_HEIGHT;
-        Fallback AT_CENTER;
+        EntityAttachment.Fallback AT_FEET;
+        EntityAttachment.Fallback AT_HEIGHT;
+        EntityAttachment.Fallback AT_CENTER;
         List<Vec3> create(float width, float height);
     }
 }
@@ -1119,7 +1132,7 @@ import net.minecraft.world.phys.Vec3;
 public class EntityAttachments {
     private EntityAttachments(Map<EntityAttachment, List<Vec3>> attachments);
     public static EntityAttachments createDefault(float width, float height);
-    public static Builder builder();
+    public static EntityAttachments.Builder builder();
     public EntityAttachments scale(float x, float y, float z);
     public Vec3 getNullable(EntityAttachment attachment, int index, float rotY);
     public Vec3 get(EntityAttachment attachment, int index, float rotY);
@@ -1127,8 +1140,8 @@ public class EntityAttachments {
     public Vec3 getClamped(EntityAttachment attachment, int index, float rotY);
     public static class Builder {
         private Builder();
-        public Builder attach(EntityAttachment attachment, float x, float y, float z);
-        public Builder attach(EntityAttachment attachment, Vec3 point);
+        public EntityAttachments.Builder attach(EntityAttachment attachment, float x, float y, float z);
+        public EntityAttachments.Builder attach(EntityAttachment attachment, Vec3 point);
         public EntityAttachments build(float width, float height);
     }
 }
@@ -1164,95 +1177,108 @@ public class EntityEquipment {
 }
 //// EntityEvent.java
 public class EntityEvent {
-    public static final byte JUMP = (byte) 1;
-    public static final byte KINETIC_HIT = (byte) 2;
-    public static final byte DEATH = (byte) 3;
-    public static final byte START_ATTACKING = (byte) 4;
-    public static final byte STOP_ATTACKING = (byte) 5;
-    public static final byte TAMING_FAILED = (byte) 6;
-    public static final byte TAMING_SUCCEEDED = (byte) 7;
-    public static final byte SHAKE_WETNESS = (byte) 8;
-    public static final byte USE_ITEM_COMPLETE = (byte) 9;
-    public static final byte EAT_GRASS = (byte) 10;
-    public static final byte OFFER_FLOWER = (byte) 11;
-    public static final byte LOVE_HEARTS = (byte) 12;
-    public static final byte VILLAGER_ANGRY = (byte) 13;
-    public static final byte VILLAGER_HAPPY = (byte) 14;
-    public static final byte WITCH_HAT_MAGIC = (byte) 15;
-    public static final byte ZOMBIE_CONVERTING = (byte) 16;
-    public static final byte FIREWORKS_EXPLODE = (byte) 17;
-    public static final byte IN_LOVE_HEARTS = (byte) 18;
-    public static final byte SQUID_ANIM_SYNCH = (byte) 19;
-    public static final byte SILVERFISH_MERGE_ANIM = (byte) 20;
-    public static final byte GUARDIAN_ATTACK_SOUND = (byte) 21;
-    public static final byte REDUCED_DEBUG_INFO = (byte) 22;
-    public static final byte FULL_DEBUG_INFO = (byte) 23;
-    public static final byte PERMISSION_LEVEL_ALL = (byte) 24;
-    public static final byte PERMISSION_LEVEL_MODERATORS = (byte) 25;
-    public static final byte PERMISSION_LEVEL_GAMEMASTERS = (byte) 26;
-    public static final byte PERMISSION_LEVEL_ADMINS = (byte) 27;
-    public static final byte PERMISSION_LEVEL_OWNERS = (byte) 28;
-    public static final byte FISHING_ROD_REEL_IN = (byte) 31;
-    public static final byte ARMORSTAND_WOBBLE = (byte) 32;
-    public static final byte STOP_OFFER_FLOWER = (byte) 34;
-    public static final byte PROTECTED_FROM_DEATH = (byte) 35;
-    public static final byte DOLPHIN_LOOKING_FOR_TREASURE = (byte) 38;
-    public static final byte RAVAGER_STUNNED = (byte) 39;
-    public static final byte TRUSTING_FAILED = (byte) 40;
-    public static final byte TRUSTING_SUCCEEDED = (byte) 41;
-    public static final byte VILLAGER_SWEAT = (byte) 42;
-    public static final byte FOX_EAT = (byte) 45;
-    public static final byte TELEPORT = (byte) 46;
-    public static final byte MAINHAND_BREAK = (byte) 47;
-    public static final byte OFFHAND_BREAK = (byte) 48;
-    public static final byte HEAD_BREAK = (byte) 49;
-    public static final byte CHEST_BREAK = (byte) 50;
-    public static final byte LEGS_BREAK = (byte) 51;
-    public static final byte FEET_BREAK = (byte) 52;
-    public static final byte HONEY_SLIDE = (byte) 53;
-    public static final byte HONEY_JUMP = (byte) 54;
-    public static final byte SWAP_HANDS = (byte) 55;
-    public static final byte CANCEL_SHAKE_WETNESS = (byte) 56;
-    public static final byte START_RAM = (byte) 58;
-    public static final byte END_RAM = (byte) 59;
-    public static final byte POOF = (byte) 60;
-    public static final byte TENDRILS_SHIVER = (byte) 61;
-    public static final byte SONIC_CHARGE = (byte) 62;
-    public static final byte SNIFFER_DIGGING_SOUND = (byte) 63;
-    public static final byte ARMADILLO_PEEK = (byte) 64;
-    public static final byte BODY_BREAK = (byte) 65;
-    public static final byte SHAKE = (byte) 66;
-    public static final byte DROWN_PARTICLES = (byte) 67;
-    public static final byte SADDLE_BREAK = (byte) 68;
-    public static final byte RAVAGER_ROARED = (byte) 69;
-    public static final byte TNT_PRIME = (byte) 70;
-    public static final byte BOAT_SINK = (byte) 71;
-    public static final byte BOAT_LAUNCH = (byte) 72;
+    public static final byte JUMP = 1;
+    public static final byte KINETIC_HIT = 2;
+    public static final byte DEATH = 3;
+    public static final byte START_ATTACKING = 4;
+    public static final byte STOP_ATTACKING = 5;
+    public static final byte TAMING_FAILED = 6;
+    public static final byte TAMING_SUCCEEDED = 7;
+    public static final byte SHAKE_WETNESS = 8;
+    public static final byte USE_ITEM_COMPLETE = 9;
+    public static final byte EAT_GRASS = 10;
+    public static final byte OFFER_FLOWER = 11;
+    public static final byte LOVE_HEARTS = 12;
+    public static final byte VILLAGER_ANGRY = 13;
+    public static final byte VILLAGER_HAPPY = 14;
+    public static final byte WITCH_HAT_MAGIC = 15;
+    public static final byte ZOMBIE_CONVERTING = 16;
+    public static final byte FIREWORKS_EXPLODE = 17;
+    public static final byte IN_LOVE_HEARTS = 18;
+    public static final byte SQUID_ANIM_SYNCH = 19;
+    public static final byte SILVERFISH_MERGE_ANIM = 20;
+    public static final byte GUARDIAN_ATTACK_SOUND = 21;
+    public static final byte REDUCED_DEBUG_INFO = 22;
+    public static final byte FULL_DEBUG_INFO = 23;
+    public static final byte PERMISSION_LEVEL_ALL = 24;
+    public static final byte PERMISSION_LEVEL_MODERATORS = 25;
+    public static final byte PERMISSION_LEVEL_GAMEMASTERS = 26;
+    public static final byte PERMISSION_LEVEL_ADMINS = 27;
+    public static final byte PERMISSION_LEVEL_OWNERS = 28;
+    public static final byte FISHING_ROD_REEL_IN = 31;
+    public static final byte ARMORSTAND_WOBBLE = 32;
+    public static final byte STOP_OFFER_FLOWER = 34;
+    public static final byte PROTECTED_FROM_DEATH = 35;
+    public static final byte DOLPHIN_LOOKING_FOR_TREASURE = 38;
+    public static final byte RAVAGER_STUNNED = 39;
+    public static final byte TRUSTING_FAILED = 40;
+    public static final byte TRUSTING_SUCCEEDED = 41;
+    public static final byte VILLAGER_SWEAT = 42;
+    public static final byte FOX_EAT = 45;
+    public static final byte TELEPORT = 46;
+    public static final byte MAINHAND_BREAK = 47;
+    public static final byte OFFHAND_BREAK = 48;
+    public static final byte HEAD_BREAK = 49;
+    public static final byte CHEST_BREAK = 50;
+    public static final byte LEGS_BREAK = 51;
+    public static final byte FEET_BREAK = 52;
+    public static final byte HONEY_SLIDE = 53;
+    public static final byte HONEY_JUMP = 54;
+    public static final byte SWAP_HANDS = 55;
+    public static final byte CANCEL_SHAKE_WETNESS = 56;
+    public static final byte START_RAM = 58;
+    public static final byte END_RAM = 59;
+    public static final byte POOF = 60;
+    public static final byte TENDRILS_SHIVER = 61;
+    public static final byte SONIC_CHARGE = 62;
+    public static final byte SNIFFER_DIGGING_SOUND = 63;
+    public static final byte ARMADILLO_PEEK = 64;
+    public static final byte BODY_BREAK = 65;
+    public static final byte SHAKE = 66;
+    public static final byte DROWN_PARTICLES = 67;
+    public static final byte SADDLE_BREAK = 68;
+    public static final byte RAVAGER_ROARED = 69;
+    public static final byte TNT_PRIME = 70;
+    public static final byte BOAT_SINK = 71;
+    public static final byte BOAT_LAUNCH = 72;
     public @interface Value {
     }
 }
 //// EntityFluidInteraction.java
-import java.util.Set;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 public class EntityFluidInteraction {
-    public EntityFluidInteraction(Set<TagKey<Fluid>> fluidsWithCurrent);
     public boolean update(Entity entity, boolean ignoreCurrent);
-    public void applyCurrentTo(TagKey<Fluid> fluid, Entity entity, double scale);
+    public void applyCurrentsTo(Entity entity);
+    public BlockPos getFluidPos(TagKey<Fluid> fluid);
     public double getFluidHeight(TagKey<Fluid> fluid);
     public boolean isInFluid(TagKey<Fluid> fluid);
+    public boolean isInFluid(ResourceKey<Fluid> fluid);
+    public boolean isInFluid();
     public boolean isEyeInFluid(TagKey<Fluid> fluid);
+    public boolean isEyeInFluid(ResourceKey<Fluid> fluid);
+    public void forEnteredFluids(Consumer<Holder<Fluid>> onEnterFluid);
+    public List<Holder<Fluid>> getFluidsToJumpIn(double fluidJumpThreshold);
+    public OptionalDouble getDrag();
+    public float getFallDistanceMultiplier();
+    public void visitedFluidDuringMovement(Fluid type);
+    static class CurrentAccumulator {
+        public void reset();
+        public void accumulate(Vec3 flow);
+        public Vec3 getImpulse(Entity entity, double scale);
+    }
     static class Tracker {
         public Tracker(Holder<Fluid> fluidType);
         public boolean reset();
-    }
-    static class CurrentAccumulator {
-        private CurrentAccumulator();
-        public void reset();
-        public void accumulate(Vec3 flow);
-        public void applyTo(Entity entity, double scale);
+        public EntityFluidInteraction.CurrentAccumulator getOrCreateCurrentAccumulator();
+        public EntityFluidInteraction. CurrentAccumulator getCurrentAccumulator();
     }
 }
 //// EntityProcessor.java
@@ -1349,9 +1375,9 @@ import net.minecraft.world.phys.Vec3;
 public class EntityType<T extends Entity> implements EntityTypeTest<Entity, T>, FeatureElement {
     public static final Codec<EntityType<?>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, EntityType<?>> STREAM_CODEC;
-    public static final int NO_UPDATE_INTERVAL = 2147483647;
+    public static final int NO_UPDATE_INTERVAL;
     public static Identifier getKey(EntityType<?> type);
-    public EntityType(EntityFactory<T> factory, MobCategory category, boolean serialize, boolean summon, boolean fireImmune, boolean canSpawnFarFromPlayer, TagKey<Block> immuneTo, EntityDimensions dimensions, float spawnDimensionsScale, int clientTrackingRange, int updateInterval, String descriptionId, Optional<ResourceKey<LootTable>> lootTable, FeatureFlagSet requiredFeatures, boolean allowedInPeaceful, boolean trackDeltas);
+    public EntityType(EntityType.EntityFactory<T> factory, MobCategory category, boolean serialize, boolean summon, boolean fireImmune, boolean canSpawnFarFromPlayer, TagKey<Block> immuneTo, EntityDimensions dimensions, float spawnDimensionsScale, int clientTrackingRange, int updateInterval, String descriptionId, Optional<ResourceKey<LootTable>> lootTable, FeatureFlagSet requiredFeatures, boolean allowedInPeaceful, boolean trackDeltas);
     public T spawn(ServerLevel level, ItemStack itemStack, LivingEntity user, BlockPos spawnPos, EntitySpawnReason spawnReason, boolean tryMoveDown, boolean movedUp);
     public static <T extends Entity> PostSpawnProcessor<T> createDefaultStackConfig(Level level, ItemStack itemStack, LivingEntity user);
     public static <T extends Entity> PostSpawnProcessor<T> appendDefaultStackConfig(PostSpawnProcessor<T> initialConfig, Level level, ItemStack itemStack, LivingEntity user);
@@ -1401,31 +1427,31 @@ public class EntityType<T extends Entity> implements EntityTypeTest<Entity, T>, 
     public boolean isAllowedInPeaceful();
     public boolean onlyOpCanSetNbt();
     public static class Builder<T extends Entity> {
-        private Builder(EntityFactory<T> factory, MobCategory category);
-        public static <T extends Entity> Builder<T> of(EntityFactory<T> factory, MobCategory category);
-        public static <T extends Entity> Builder<T> createNothing(MobCategory category);
-        public Builder<T> sized(float width, float height);
-        public Builder<T> spawnDimensionsScale(float scale);
-        public Builder<T> eyeHeight(float eyeHeight);
-        public Builder<T> passengerAttachments(float... offsetYs);
-        public Builder<T> passengerAttachments(Vec3... points);
-        public Builder<T> vehicleAttachment(Vec3 point);
-        public Builder<T> ridingOffset(float ridingOffset);
-        public Builder<T> nameTagOffset(float nameTagOffset);
-        public Builder<T> attach(EntityAttachment attachment, float x, float y, float z);
-        public Builder<T> attach(EntityAttachment attachment, Vec3 point);
-        public Builder<T> noSummon();
-        public Builder<T> noSave();
-        public Builder<T> fireImmune();
-        public Builder<T> immuneTo(TagKey<Block> tag);
-        public Builder<T> canSpawnFarFromPlayer();
-        public Builder<T> clientTrackingRange(int clientChunkRange);
-        public Builder<T> updateInterval(int updateInterval);
-        public Builder<T> noUpdateInterval();
-        public Builder<T> requiredFeatures(FeatureFlag... flags);
-        public Builder<T> noLootTable();
-        public Builder<T> notInPeaceful();
-        public Builder<T> dontTrackDeltas();
+        private Builder(EntityType.EntityFactory<T> factory, MobCategory category);
+        public static <T extends Entity> EntityType.Builder<T> of(EntityType.EntityFactory<T> factory, MobCategory category);
+        public static <T extends Entity> EntityType.Builder<T> createNothing(MobCategory category);
+        public EntityType.Builder<T> sized(float width, float height);
+        public EntityType.Builder<T> spawnDimensionsScale(float scale);
+        public EntityType.Builder<T> eyeHeight(float eyeHeight);
+        public EntityType.Builder<T> passengerAttachments(float... offsetYs);
+        public EntityType.Builder<T> passengerAttachments(Vec3... points);
+        public EntityType.Builder<T> vehicleAttachment(Vec3 point);
+        public EntityType.Builder<T> ridingOffset(float ridingOffset);
+        public EntityType.Builder<T> nameTagOffset(float nameTagOffset);
+        public EntityType.Builder<T> attach(EntityAttachment attachment, float x, float y, float z);
+        public EntityType.Builder<T> attach(EntityAttachment attachment, Vec3 point);
+        public EntityType.Builder<T> noSummon();
+        public EntityType.Builder<T> noSave();
+        public EntityType.Builder<T> fireImmune();
+        public EntityType.Builder<T> immuneTo(TagKey<Block> tag);
+        public EntityType.Builder<T> canSpawnFarFromPlayer();
+        public EntityType.Builder<T> clientTrackingRange(int clientChunkRange);
+        public EntityType.Builder<T> updateInterval(int updateInterval);
+        public EntityType.Builder<T> noUpdateInterval();
+        public EntityType.Builder<T> requiredFeatures(FeatureFlag... flags);
+        public EntityType.Builder<T> noLootTable();
+        public EntityType.Builder<T> notInPeaceful();
+        public EntityType.Builder<T> dontTrackDeltas();
         public EntityType<T> build(ResourceKey<EntityType<?>> name);
     }
     public interface EntityFactory<T extends Entity> {
@@ -1492,6 +1518,7 @@ public class EntityTypeIds {
     public static final ResourceKey<EntityType<?>> FIREWORK_ROCKET;
     public static final ResourceKey<EntityType<?>> FOX;
     public static final ResourceKey<EntityType<?>> FROG;
+    public static final ResourceKey<EntityType<?>> FROSTBITE;
     public static final ResourceKey<EntityType<?>> FURNACE_MINECART;
     public static final ResourceKey<EntityType<?>> GHAST;
     public static final ResourceKey<EntityType<?>> HAPPY_GHAST;
@@ -1504,6 +1531,7 @@ public class EntityTypeIds {
     public static final ResourceKey<EntityType<?>> HOPPER_MINECART;
     public static final ResourceKey<EntityType<?>> HORSE;
     public static final ResourceKey<EntityType<?>> HUSK;
+    public static final ResourceKey<EntityType<?>> ICE_BALL;
     public static final ResourceKey<EntityType<?>> ILLUSIONER;
     public static final ResourceKey<EntityType<?>> INTERACTION;
     public static final ResourceKey<EntityType<?>> IRON_GOLEM;
@@ -1694,6 +1722,7 @@ import net.minecraft.world.entity.monster.spider.CaveSpider;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.monster.zombie.Drowned;
+import net.minecraft.world.entity.monster.zombie.Frostbite;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
@@ -1716,6 +1745,7 @@ import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.BreezeWindCharge;
 import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEgg;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
@@ -1791,6 +1821,7 @@ public class EntityTypes {
     public static final EntityType<FireworkRocketEntity> FIREWORK_ROCKET;
     public static final EntityType<Fox> FOX;
     public static final EntityType<Frog> FROG;
+    public static final EntityType<Frostbite> FROSTBITE;
     public static final EntityType<MinecartFurnace> FURNACE_MINECART;
     public static final EntityType<Ghast> GHAST;
     public static final EntityType<HappyGhast> HAPPY_GHAST;
@@ -1803,6 +1834,7 @@ public class EntityTypes {
     public static final EntityType<MinecartHopper> HOPPER_MINECART;
     public static final EntityType<Horse> HORSE;
     public static final EntityType<Husk> HUSK;
+    public static final EntityType<IceBall> ICE_BALL;
     public static final EntityType<Illusioner> ILLUSIONER;
     public static final EntityType<Interaction> INTERACTION;
     public static final EntityType<IronGolem> IRON_GOLEM;
@@ -1900,7 +1932,6 @@ public class EntityTypes {
 //// EquipmentSlot.java
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
@@ -1908,10 +1939,9 @@ public enum EquipmentSlot implements StringRepresentable {
     MAINHAND, OFFHAND, FEET, LEGS, CHEST, HEAD, BODY, SADDLE;
     public static final int NO_COUNT_LIMIT = 0;
     public static final List<EquipmentSlot> VALUES;
-    public static final IntFunction<EquipmentSlot> BY_ID;
     public static final StringRepresentable.EnumCodec<EquipmentSlot> CODEC;
     public static final StreamCodec<ByteBuf, EquipmentSlot> STREAM_CODEC;
-    public Type getType();
+    public EquipmentSlot.Type getType();
     public int getIndex();
     public int getIndex(int base);
     public ItemStack limit(ItemStack toEquip);
@@ -1922,7 +1952,7 @@ public enum EquipmentSlot implements StringRepresentable {
     public String getSerializedName();
     public boolean canIncreaseExperience();
     public static EquipmentSlot byName(String name);
-    public static enum Type {
+    public enum Type {
         HAND, HUMANOID_ARMOR, ANIMAL_ARMOR, SADDLE;
     }
 }
@@ -1931,12 +1961,10 @@ import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum EquipmentSlotGroup implements StringRepresentable, Iterable<EquipmentSlot> {
     ANY, MAINHAND, OFFHAND, HAND, FEET, LEGS, CHEST, HEAD, ARMOR, BODY, SADDLE;
-    public static final IntFunction<EquipmentSlotGroup> BY_ID;
     public static final Codec<EquipmentSlotGroup> CODEC;
     public static final StreamCodec<ByteBuf, EquipmentSlotGroup> STREAM_CODEC;
     public static EquipmentSlotGroup bySlot(EquipmentSlot slot);
@@ -1973,6 +2001,7 @@ public interface EquipmentUser {
 }
 //// ExperienceOrb.java
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -1980,6 +2009,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -1997,7 +2027,7 @@ public class ExperienceOrb extends Entity {
     public BlockPos getBlockPosBelowThatAffectsMyMovement();
     public static void award(ServerLevel level, Vec3 pos, int amount);
     public static void awardWithDirection(ServerLevel level, Vec3 pos, Vec3 roughDirection, int amount);
-    protected void doWaterSplashEffect();
+    protected void onEnterFluid(Holder<Fluid> fluid);
     public final boolean hurtClient(DamageSource source);
     public final boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     protected void addAdditionalSaveData(ValueOutput output);
@@ -2037,7 +2067,7 @@ public interface InsideBlockEffectApplier {
     void apply(InsideBlockEffectType type);
     void runBefore(InsideBlockEffectType type, Consumer<Entity> effect);
     void runAfter(InsideBlockEffectType type, Consumer<Entity> effect);
-    public static class StepBasedCollector implements InsideBlockEffectApplier {
+    class StepBasedCollector implements InsideBlockEffectApplier {
         public void advanceStep(int step);
         public void applyAndClear(Entity entity);
         public void apply(InsideBlockEffectType type);
@@ -2085,8 +2115,8 @@ public class Interaction extends Entity implements Attackable, Targeting {
     public LivingEntity getTarget();
     public EntityDimensions getDimensions(Pose pose);
     protected AABB makeBoundingBox(Vec3 position);
-    static record PlayerAction(UUID player, long timestamp) {
-        public static final Codec<PlayerAction> CODEC;
+    record PlayerAction(UUID player, long timestamp) {
+        public static final Codec<Interaction.PlayerAction> CODEC;
     }
 }
 //// InterpolationHandler.java
@@ -2101,7 +2131,7 @@ public interface InterpolationHandler {
     void applyPredictedMovement(Vec3 delta);
     boolean hasActiveInterpolation();
     void cancel();
-    public static class NoOpInterpolationHandler implements InterpolationHandler {
+    class NoOpInterpolationHandler implements InterpolationHandler {
         public PositionAndRotation target();
         public boolean interpolateTo(PositionPath position, float yRot, float xRot, boolean hasRotation);
         public void interpolate();
@@ -2117,7 +2147,7 @@ public interface InterpolationTracker {
     void updateTracking(Vec3 trackingPos);
     PositionPath getPositionPath(Vec3 trackingPos);
     void clear();
-    public static record NoOpInterpolationTracker() implements InterpolationTracker {
+    record NoOpInterpolationTracker() implements InterpolationTracker {
         public void updateTracking(Vec3 trackingPos);
         public PositionPath getPositionPath(Vec3 trackingPos);
         public void clear();
@@ -2127,12 +2157,16 @@ public interface InterpolationTracker {
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 public class ItemBasedSteering {
     public ItemBasedSteering(SynchedEntityData entityData, EntityDataAccessor<Integer> boostTimeAccessor);
     public void onSynced();
     public boolean boost(RandomSource random);
     public void tickBoost();
     public float boostFactor();
+    public void save(ValueOutput output);
+    public void load(ValueInput input);
 }
 //// ItemOwner.java
 import net.minecraft.world.level.Level;
@@ -2143,7 +2177,7 @@ public interface ItemOwner {
     float getVisualRotationYInDegrees();
     default LivingEntity asLivingEntity();
     static ItemOwner offsetFromOwner(ItemOwner owner, Vec3 offset);
-    public static record OffsetFromOwner(ItemOwner owner, Vec3 offset) implements ItemOwner {
+    record OffsetFromOwner(ItemOwner owner, Vec3 offset) implements ItemOwner {
         public Level level();
         public Vec3 position();
         public float getVisualRotationYInDegrees();
@@ -2151,7 +2185,7 @@ public interface ItemOwner {
     }
 }
 //// ItemSteerable.java
-public interface ItemSteerable {
+public interface ItemSteerable extends Saddleable {
     boolean boost();
 }
 //// Leashable.java
@@ -2178,8 +2212,8 @@ public interface Leashable {
     List<Vec3> ENTITY_ATTACHMENT_POINT;
     List<Vec3> LEASHER_ATTACHMENT_POINT;
     List<Vec3> SHARED_QUAD_ATTACHMENT_POINTS;
-    LeashData getLeashData();
-    void setLeashData(LeashData leashData);
+    Leashable. LeashData getLeashData();
+    void setLeashData(Leashable. LeashData leashData);
     default boolean isLeashed();
     default boolean mayBeLeashed();
     default boolean canHaveALeashAttachedTo(Entity entity);
@@ -2187,7 +2221,7 @@ public interface Leashable {
     default boolean canBeLeashed();
     default void setDelayedLeashHolderId(int entityId);
     default void readLeashData(ValueInput input);
-    default void writeLeashData(ValueOutput output, LeashData leashData);
+    default void writeLeashData(ValueOutput output, Leashable. LeashData leashData);
     default void dropLeash();
     default void removeLeash();
     default void onLeashRemoved();
@@ -2199,7 +2233,7 @@ public interface Leashable {
     default void whenLeashedTo(Entity leashHolder);
     default void leashTooFarBehaviour();
     default void closeRangeLeashBehaviour(Entity leashHolder);
-    default boolean checkElasticInteractions(Entity leashHolder, LeashData leashData);
+    default boolean checkElasticInteractions(Entity leashHolder, Leashable.LeashData leashData);
     default boolean supportQuadLeash();
     default Vec3[] getQuadLeashOffsets();
     static Vec3[] createQuadLeashOffsets(Entity entity, double frontOffset, double frontBack, double leftRight, double height);
@@ -2210,8 +2244,8 @@ public interface Leashable {
     static List<Leashable> leashableLeashedTo(Entity entity);
     static List<Leashable> leashableInArea(Entity entity, Predicate<Leashable> test);
     static List<Leashable> leashableInArea(Level level, Vec3 pos, Predicate<Leashable> test);
-    public static final class LeashData {
-        public static final Codec<LeashData> CODEC;
+    final class LeashData {
+        public static final Codec<Leashable.LeashData> CODEC;
         public Entity leashHolder;
         public Either<UUID, BlockPos> delayedLeashInfo;
         public double angularMomentum;
@@ -2220,11 +2254,11 @@ public interface Leashable {
         private LeashData(int entityId);
         public void setLeashHolder(Entity leashHolder);
     }
-    public static record Wrench(Vec3 force, double torque) {
-        public static final Wrench ZERO;
+    record Wrench(Vec3 force, double torque) {
+        public static final Leashable.Wrench ZERO;
         public static double torqueFromForce(Vec3 leverArm, Vec3 force);
-        public static Wrench accumulate(List<Wrench> wrenches);
-        public Wrench scale(double scale);
+        public static Leashable.Wrench accumulate(List<Leashable.Wrench> wrenches);
+        public Leashable.Wrench scale(double scale);
     }
 }
 //// LightningBolt.java
@@ -2273,6 +2307,7 @@ public class LinearInterpolationHandler extends AbstractInterpolationHandler {
 import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -2362,15 +2397,11 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     protected static final float SWIMMING_VERTICAL_SPEED = 0.04F;
     public static final float BASE_HORIZONTAL_AIR_DRAG = 0.91F;
     public static final float BASE_VERTICAL_AIR_DRAG = 0.98F;
-    public static final float WATER_DRAG = 0.8F;
     public static final float SPRINTING_WATER_DRAG = 0.9F;
-    public static final float LAVA_DRAG = 0.5F;
     public static final float LAVA_SHALLOW_VERTICAL_DRAG = 0.8F;
     public static final float DOLPHINS_GRACE_WATER_DRAG = 0.96F;
     public static final float FLYING_AIR_DRAG = 0.91F;
     public static final float FLYING_VERTICAL_AIR_DRAG = 0.91F;
-    public static final float FLYING_LAVA_DRAG = 0.5F;
-    public static final float FLYING_WATER_DRAG = 0.8F;
     public static final float ELYTRA_HORIZONTAL_AIR_DRAG = 0.99F;
     public static final float ELYTRA_VERTICAL_AIR_DRAG = 0.98F;
     public static final float BASE_SWIM_SPEED = 0.02F;
@@ -2418,7 +2449,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public void kill(ServerLevel level);
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
     public static AttributeSupplier.Builder createLivingAttributes();
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean canBreatheUnderwater();
     public float getSwimAmount(float a);
     public boolean hasLandedInLiquid();
@@ -2426,8 +2457,6 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     protected boolean shouldTakeDrowningDamage();
     protected float getBlockSpeedFactor();
     public float getLuck();
-    protected void removeFrost();
-    protected void tryAddFrost();
     protected void onChangedBlock(ServerLevel level, BlockPos pos);
     public boolean isBaby();
     public float getAgeScale();
@@ -2458,7 +2487,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public void setDiscardFriction(boolean discardFriction);
     protected boolean doesEmitEquipEvent(EquipmentSlot slot);
     public void onEquipItem(EquipmentSlot slot, ItemStack oldStack, ItemStack stack);
-    protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable);
+    protected final Optional<Holder<SoundEvent>> getEquipSound(EquipmentSlot slot, Equippable equippable);
     public void remove(Entity.RemovalReason reason);
     public void onRemoval(Entity.RemovalReason reason);
     protected void triggerOnDeathMobEffects(ServerLevel level, Entity.RemovalReason reason);
@@ -2482,7 +2511,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public float getEffectBlendFactor(Holder<MobEffect> effect, float partialTicks);
     public final boolean addEffect(MobEffectInstance newEffect);
     public boolean addEffect(MobEffectInstance newEffect, Entity source);
-    public boolean canBeAffected(MobEffectInstance newEffect);
+    public final boolean canBeAffected(MobEffectInstance newEffect);
     public void forceAddEffect(MobEffectInstance newEffect, Entity source);
     public boolean isInvertedHealAndHarm();
     public final MobEffectInstance removeEffectNoUpdate(Holder<MobEffect> effect);
@@ -2493,21 +2522,26 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     protected void onEffectsRemoved(Collection<MobEffectInstance> effects);
     protected void onAttributeUpdated(Holder<Attribute> attribute);
     public void heal(float heal);
+    public void healNaturally(float heal);
+    public boolean canHealNaturally();
     public float getHealth();
     public void setHealth(float health);
     public boolean isDeadOrDying();
     public boolean wasHurtRecently();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     public void dealDefaultKnockback(DamageSource source, float damage, boolean blocked);
-    public float applyItemBlocking(ServerLevel level, DamageSource source, float damage);
+    public Optional<Float> applyItemBlocking(ServerLevel level, DamageSource source, float damage);
+    public Optional<Holder<SoundEvent>> getConsumeSoundOverride(ItemStack itemStack);
     protected void resolveMobResponsibleForDamage(DamageSource source);
     protected Player resolvePlayerResponsibleForDamage(DamageSource source);
     protected void blockUsingItem(ServerLevel level, LivingEntity attacker, DamageSource source, float damage, boolean fullyBlocked);
     protected void blockedByItem(LivingEntity defender, DamageSource source, float damage, boolean fullyBlocked);
+    public final void setLastDamageSource(DamageSource source);
     public DamageSource getLastDamageSource();
     public DamageSource getLastDamageSource(int damageSourceTimeout);
     protected void playHurtSound(DamageSource source);
     public void makeSound(SoundEvent sound);
+    public void makeSound(Holder<SoundEvent> sound);
     public void die(DamageSource source);
     protected void handleKillingBlow();
     protected void createWitherRose(LivingEntity killer);
@@ -2535,7 +2569,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     protected AABB getHitbox();
     public Map<Enchantment, Set<EnchantmentLocationBasedEffect>> activeLocationDependentEnchantments(EquipmentSlot slot);
     public void postPiercingAttack();
-    public Fallsounds getFallSounds();
+    public LivingEntity.Fallsounds getFallSounds();
     public Optional<BlockPos> getLastClimbablePos();
     public boolean onClimbable();
     public boolean isAlive();
@@ -2605,7 +2639,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public float getJumpBoostPower();
     public void jumpFromGround();
     protected void goDownInWater();
-    protected void jumpInLiquid(TagKey<Fluid> type);
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes);
     protected float getWaterSlowDown();
     public boolean canStandOnFluid(FluidState fluid);
     protected double getDefaultGravity();
@@ -2614,12 +2648,12 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public VoxelShape getLiquidCollisionShape();
     protected boolean shouldTravelInFluid(FluidState fluidState);
     protected void travelFlying(Vec3 input, float speed);
-    protected void travelFlying(Vec3 input, float waterSpeed, float lavaSpeed, float airSpeed);
+    protected void travelFlying(Vec3 input, float fluidSpeed, float airSpeed);
     protected float getAirDrag();
     protected void travelInFluid(Vec3 input);
     protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY);
-    protected boolean isInShallowFluid(TagKey<Fluid> fluidTag);
-    public boolean isInFluidDeeperThan(double depth, TagKey<Fluid> fluidTag);
+    protected void jumpOutOfFluid(double oldY);
+    public boolean isFluidDeepEnoughToSwim(TagKey<Fluid> fluidTag);
     public void stopFallFlying();
     protected void tickRidden(Player controller, Vec3 riddenInput);
     protected Vec3 getRiddenInput(Player controller, Vec3 selfInput);
@@ -2658,14 +2692,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public void stopRiding();
     public void rideTick();
     protected InterpolationHandler createInterpolationHandler();
-    public void lerpHeadTo(float yRot, int steps);
+    public void lerpHeadTo(float yRot);
     public void setJumping(boolean jump);
     public void onItemPickup(ItemEntity entity);
     public void take(Entity entity, int orgCount);
     public boolean hasLineOfSight(Entity target);
     public boolean hasLineOfSight(Entity target, ClipContext.Block blockCollidingContext, ClipContext.Fluid fluidCollidingContext, double eyeHeight);
     public float getViewYRot(float a);
-    public SwingDescription getCurrentSwing();
+    public LivingEntity. SwingDescription getCurrentSwing();
     public float getSwingAnimation(float partialTicks);
     public boolean isSwinging();
     public boolean isPickable();
@@ -2735,6 +2769,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public boolean isEquippableInSlot(ItemStack itemStack, EquipmentSlot slot);
     public SlotAccess getSlot(int slot);
     public boolean canFreeze();
+    protected boolean isWearingFreezeImmuneWearables();
     public boolean isCurrentlyGlowing();
     public float getVisualRotationYInDegrees();
     public void recreateFromPacket(ClientboundAddEntityPacket packet);
@@ -2751,15 +2786,15 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
     public Optional<WaypointTransmitter.Connection> makeWaypointConnectionWith(ServerPlayer player);
     public Waypoint.Icon waypointIcon();
     public DamageSource createDamageSource();
-    public static record Fallsounds(SoundEvent small, SoundEvent big) {
+    public record Fallsounds(SoundEvent small, SoundEvent big) {
+    }
+    public record SwingDescription(InteractionHand hand, SwingAnimation animation, int durationTicks) {
     }
     public static class SwingState {
         public boolean startIfAble(InteractionHand hand, SwingAnimation animation, int durationTicks);
         public void tick();
         public float getAnimation(float partialTicks);
         public boolean isSwinging();
-    }
-    public static record SwingDescription(InteractionHand hand, SwingAnimation animation, int durationTicks) {
     }
 }
 //// Marker.java
@@ -2788,6 +2823,7 @@ public class Marker extends Entity {
     public final boolean hurtServer(ServerLevel level, DamageSource source, float damage);
 }
 //// Mob.java
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -2851,6 +2887,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
     public static final String TAG_PERSISTENCE_REQUIRED = "PersistenceRequired";
     public int ambientSoundTime;
     protected int xpReward;
+    protected boolean overrideLookControl;
     protected LookControl lookControl;
     protected MoveControl moveControl;
     protected JumpControl jumpControl;
@@ -2871,6 +2908,9 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
     public MoveControl getMoveControl();
     public JumpControl getJumpControl();
     public PathNavigation getNavigation();
+    public void disableLookControlThisTick();
+    public boolean isLookControlActive();
+    public void forceSetRotation(float yRot, boolean relativeY, float xRot, boolean relativeX);
     public LivingEntity getControllingPassenger();
     public Sensing getSensing();
     public LivingEntity getTarget();
@@ -2988,7 +3028,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
     public boolean isWithinMeleeAttackRange(LivingEntity target);
     protected AABB getAttackBoundingBox(double horizontalExpansion);
     public boolean doHurtTarget(ServerLevel level, Entity target);
-    protected void jumpInLiquid(TagKey<Fluid> type);
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes);
     public void removeFreeWill();
     public GoalSelector getGoalSelector();
     public void removeAllGoals(Predicate<Goal> predicate);
@@ -3007,7 +3047,7 @@ public enum MobCategory implements StringRepresentable {
     MONSTER, CREATURE, AMBIENT, AXOLOTLS, UNDERGROUND_WATER_CREATURE, WATER_CREATURE, WATER_AMBIENT, MISC;
     public static final Codec<MobCategory> CODEC;
     public String getName();
-    public String getDebugAbbreviation();
+    public String getDebugName();
     public String getSerializedName();
     public int getMaxInstancesPerChunk();
     public boolean isFriendly();
@@ -3142,12 +3182,10 @@ public class PortalProcessor {
 //// Pose.java
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum Pose implements StringRepresentable {
     STANDING, FALL_FLYING, SLEEPING, SWIMMING, SPIN_ATTACK, CROUCHING, LONG_JUMPING, DYING, CROAKING, USING_TONGUE, SITTING, ROARING, SNIFFING, EMERGING, DIGGING, SLIDING, SHOOTING, INHALING;
-    public static final IntFunction<Pose> BY_ID;
     public static final Codec<Pose> CODEC;
     public static final StreamCodec<ByteBuf, Pose> STREAM_CODEC;
     public int id();
@@ -3169,28 +3207,27 @@ public record PositionMoveRotation(Vec3 position, Vec3 deltaMovement, float yRot
 //// PositionPath.java
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 public interface PositionPath {
     StreamCodec<ByteBuf, PositionPath> STREAM_CODEC;
     Vec3 endPosition();
-    Type type();
+    PositionPath.Type type();
     static PositionPath of(Vec3 position);
-    static PositionPath stepped(List<PositionStep> steps);
-    public static record Linear(Vec3 endPosition) implements PositionPath {
-        public static final StreamCodec<ByteBuf, Linear> STREAM_CODEC;
-        public Type type();
+    static PositionPath stepped(List<PositionStep> steps, boolean startImmediately);
+    record Linear(Vec3 endPosition) implements PositionPath {
+        public static final StreamCodec<ByteBuf, PositionPath.Linear> STREAM_CODEC;
+        public PositionPath.Type type();
     }
-    public static record Stepped(Vec3 endPosition, List<PositionStep> steps) implements PositionPath {
-        public static final StreamCodec<ByteBuf, Stepped> STREAM_CODEC;
-        public Stepped(List<PositionStep> steps);
-        public Type type();
+    record Stepped(Vec3 endPosition, List<PositionStep> steps, boolean startImmediately) implements PositionPath {
+        public static final StreamCodec<ByteBuf, PositionPath.Stepped> STREAM_CODEC;
+        public Stepped(List<PositionStep> steps, boolean startImmediately);
+        public PositionPath.Type type();
     }
-    public static enum Type {
+    enum Type {
         LINEAR, STEPPED;
-        public static final IntFunction<Type> BY_ID;
-        public static final StreamCodec<ByteBuf, Type> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, PositionPath.Type> STREAM_CODEC;
+        public int getId();
         public StreamCodec<ByteBuf, ? extends PositionPath> streamCodec();
     }
 }
@@ -3229,6 +3266,13 @@ public enum Relative {
 import net.minecraft.world.entity.ai.village.ReputationEventType;
 public interface ReputationEventHandler {
     void onReputationEventFrom(ReputationEventType type, Entity source);
+}
+//// Saddleable.java
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+public interface Saddleable {
+    Holder<SoundEvent> DEFAULT_EQUIP_SOUND;
+    Holder<SoundEvent> getSaddleEquipSound();
 }
 //// Shearable.java
 import net.minecraft.server.level.ServerLevel;
@@ -3287,7 +3331,7 @@ public class SpawnPlacements {
     public static boolean isSpawnPositionOk(EntityType<?> type, LevelReader level, BlockPos blockPos);
     public static Heightmap.Types getHeightmapType(EntityType<?> type);
     public static <T extends Entity> boolean checkSpawnRules(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    static record Data(Heightmap.Types heightMap, SpawnPlacementType placement, SpawnPredicate<?> predicate) {
+    record Data(Heightmap.Types heightMap, SpawnPlacementType placement, SpawnPlacements.SpawnPredicate<?> predicate) {
     }
     public interface SpawnPredicate<T extends Entity> {
         boolean test(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
@@ -3297,19 +3341,21 @@ public class SpawnPlacements {
 import net.minecraft.core.PositionAndRotation;
 import net.minecraft.world.phys.Vec3;
 public class SteppedInterpolationHandler extends AbstractInterpolationHandler {
+    private SteppedInterpolationHandler(Entity entity, int interpolationSteps);
     private SteppedInterpolationHandler(Entity entity);
+    public static InterpolationHandler create(Entity entity, int interpolationSteps);
     public static InterpolationHandler create(Entity entity);
     protected PositionAndRotation.Mutable interpolationData();
     protected void startInterpolating(PositionPath position, float yRot, float xRot);
     protected void doInterpolate();
     public boolean hasActiveInterpolation();
     public void cancel();
-    static class Step extends PositionAndRotation.Mutable {
-        public Step(Vec3 position, float yRot, float xRot, int tickOffset);
-    }
     static class InterpolationData extends PositionAndRotation.Mutable {
         public void addDelta(Vec3 delta);
         public void addRotation(float yRot, float xRot);
+    }
+    static class Step extends PositionAndRotation.Mutable {
+        public Step(Vec3 position, float yRot, float xRot, int weight);
     }
 }
 //// SteppedInterpolationTracker.java
@@ -3335,26 +3381,28 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
-public record SulfurCubeArchetype(HolderSet<Item> items, List<AttributeEntry> attributeModifiers, boolean buoyant, Optional<ExplosionData> explosion, Optional<ContactDamage> contactDamage, KnockbackModifiers knockbackModifiers, SoundSettings soundSettings) {
+import net.minecraft.world.item.enchantment.ConditionalEffect;
+import net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect;
+public record SulfurCubeArchetype(HolderSet<Item> items, List<SulfurCubeArchetype.AttributeEntry> attributeModifiers, boolean buoyant, Optional<SulfurCubeArchetype.ExplosionData> explosion, Optional<SulfurCubeArchetype.ContactDamage> contactDamage, SulfurCubeArchetype.KnockbackModifiers knockbackModifiers, SulfurCubeArchetype.SoundSettings soundSettings, List<ConditionalEffect<EnchantmentLocationBasedEffect>> locationBasedEffects) {
     public static final Codec<SulfurCubeArchetype> DIRECT_CODEC;
-    public static KnockbackModifiers DEFAULT_KNOCKBACK_MODIFIERS;
-    public static SoundSettings DEFAULT_SOUND_SETTINGS;
-    public static record AttributeEntry(Holder<Attribute> attribute, AttributeModifier modifier) {
-        public static final Codec<AttributeEntry> CODEC;
-        public static AttributeEntry add(Holder<Attribute> attribute, double amount, ResourceKey<SulfurCubeArchetype> archetype);
-        public static AttributeEntry multiply(Holder<Attribute> attribute, double amount, ResourceKey<SulfurCubeArchetype> archetype);
+    public static final SulfurCubeArchetype.KnockbackModifiers DEFAULT_KNOCKBACK_MODIFIERS;
+    public static final SulfurCubeArchetype.SoundSettings DEFAULT_SOUND_SETTINGS;
+    public record AttributeEntry(Holder<Attribute> attribute, AttributeModifier modifier) {
+        public static final Codec<SulfurCubeArchetype.AttributeEntry> CODEC;
+        public static SulfurCubeArchetype.AttributeEntry add(Holder<Attribute> attribute, double amount, ResourceKey<SulfurCubeArchetype> archetype);
+        public static SulfurCubeArchetype.AttributeEntry multiply(Holder<Attribute> attribute, double amount, ResourceKey<SulfurCubeArchetype> archetype);
     }
-    public static record ExplosionData(int power, boolean causesFire, int fuse) {
-        public static final Codec<ExplosionData> CODEC;
+    public record ContactDamage(Holder<DamageType> damageType, FloatProvider amount, boolean attributeToSource) {
+        public static final Codec<SulfurCubeArchetype.ContactDamage> CODEC;
     }
-    public static record ContactDamage(Holder<DamageType> damageType, FloatProvider amount, boolean attributeToSource) {
-        public static final Codec<ContactDamage> CODEC;
+    public record ExplosionData(int power, boolean causesFire, int fuse) {
+        public static final Codec<SulfurCubeArchetype.ExplosionData> CODEC;
     }
-    public static record KnockbackModifiers(float horizontalPower, float verticalPower) {
-        public static final Codec<KnockbackModifiers> CODEC;
+    public record KnockbackModifiers(float horizontalPower, float verticalPower) {
+        public static final Codec<SulfurCubeArchetype.KnockbackModifiers> CODEC;
     }
-    public static record SoundSettings(Holder<SoundEvent> hitSound, Holder<SoundEvent> pushSound, float pushSoundImpulseThreshold, float pushSoundCooldown) {
-        public static final Codec<SoundSettings> CODEC;
+    public record SoundSettings(Optional<Holder<SoundEvent>> hitSound, Optional<Holder<SoundEvent>> pushSound, float pushSoundImpulseThreshold, float pushSoundCooldown) {
+        public static final Codec<SulfurCubeArchetype.SoundSettings> CODEC;
     }
 }
 //// SulfurCubeArchetypes.java
@@ -3373,6 +3421,7 @@ public class SulfurCubeArchetypes {
     public static final ResourceKey<SulfurCubeArchetype> STICKY;
     public static final ResourceKey<SulfurCubeArchetype> EXPLOSIVE;
     public static final ResourceKey<SulfurCubeArchetype> HOT;
+    public static final ResourceKey<SulfurCubeArchetype> COLD;
     public static void bootstrap(BootstrapContext<SulfurCubeArchetype> context);
 }
 //// TamableAnimal.java

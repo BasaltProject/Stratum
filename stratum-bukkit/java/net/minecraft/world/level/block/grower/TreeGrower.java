@@ -45,4 +45,8 @@ public final class TreeGrower {
     }
     static record TwoByTwoSaplingPos(int offsetX, int offsetZ, List<Pair<BlockState, BlockPos>> groundLevelSurroundingBlocks) {
     }
+    public TreeGrower(WeightedList<ResourceKey<Feature>> trees, WeightedList<ResourceKey<Feature>> megaTrees, WeightedList<ResourceKey<Feature>> flowerTrees, ResourceKey<Feature> shortestTreeType) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.grower.TreeGrower#<init>");
+    }
 }

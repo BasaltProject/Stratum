@@ -11,4 +11,10 @@ public interface ClientLoginPacketListener extends ClientCookiePacketListener {
     void handleDisconnect(ClientboundLoginDisconnectPacket packet);
     void handleCompression(ClientboundLoginCompressionPacket packet);
     void handleCustomQuery(ClientboundCustomQueryPacket packet);
+    default void handleKey(ClientboundKeyPacket packet) {
+    }
+    default void handleCompression(ClientboundSetupCompressionPacket packet) {
+    }
+    default void handleEnableOptions(ClientboundApplyOptionsPacket packet) {
+    }
 }

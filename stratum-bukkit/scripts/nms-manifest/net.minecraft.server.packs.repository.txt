@@ -61,9 +61,9 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.flag.FeatureFlagSet;
 public class Pack {
-    public static Pack readMetaAndCreate(PackLocationInfo location, ResourcesSupplier resources, PackType packType, PackSelectionConfig selectionConfig);
-    public Pack(PackLocationInfo location, ResourcesSupplier resources, Metadata metadata, PackSelectionConfig selectionConfig);
-    public static Metadata readPackMetadata(PackLocationInfo location, ResourcesSupplier resources, PackFormat currentPackVersion, PackType type);
+    public static Pack readMetaAndCreate(PackLocationInfo location, Pack.ResourcesSupplier resources, PackType packType, PackSelectionConfig selectionConfig);
+    public Pack(PackLocationInfo location, Pack.ResourcesSupplier resources, Pack.Metadata metadata, PackSelectionConfig selectionConfig);
+    public static Pack. Metadata readPackMetadata(PackLocationInfo location, Pack.ResourcesSupplier resources, PackFormat currentPackVersion, PackType type);
     public PackLocationInfo location();
     public Component getTitle();
     public Component getDescription();
@@ -76,20 +76,20 @@ public class Pack {
     public PackSelectionConfig selectionConfig();
     public boolean isRequired();
     public boolean isFixedPosition();
-    public Position getDefaultPosition();
+    public Pack.Position getDefaultPosition();
     public PackSource getPackSource();
     public boolean equals(Object o);
     public int hashCode();
-    public static record Metadata(Component description, PackCompatibility compatibility, FeatureFlagSet requestedFeatures, List<String> overlays) {
+    public record Metadata(Component description, PackCompatibility compatibility, FeatureFlagSet requestedFeatures, List<String> overlays) {
     }
-    public static enum Position {
+    public enum Position {
         TOP, BOTTOM;
         public <T> int insert(List<T> list, T value, Function<T, PackSelectionConfig> converter, boolean reverse);
-        public Position opposite();
+        public Pack.Position opposite();
     }
     public interface ResourcesSupplier {
         PackMetadataResources openMetadata(PackLocationInfo location);
-        Stream<PackResources> openResources(PackLocationInfo location, Metadata metadata);
+        Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata);
     }
 }
 //// PackCompatibility.java
@@ -98,7 +98,7 @@ import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.util.InclusiveRange;
 public enum PackCompatibility {
     TOO_OLD, TOO_NEW, UNKNOWN, COMPATIBLE;
-    public static final int UNKNOWN_VERSION = 2147483647;
+    public static final int UNKNOWN_VERSION;
     public boolean isCompatible();
     public static PackCompatibility forVersion(InclusiveRange<PackFormat> packDeclaredVersions, PackFormat gameSupportedVersion);
     public Component getDescription();
@@ -107,12 +107,11 @@ public enum PackCompatibility {
 //// PackDetector.java
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
+import net.minecraft.world.level.validation.ContentValidationException;
 import net.minecraft.world.level.validation.DirectoryValidator;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 public abstract class PackDetector<T> {
     protected PackDetector(DirectoryValidator validator);
-    public T detectPackResources(Path content, List<ForbiddenSymlinkInfo> issues) throws IOException;
+    public T detectPackResources(Path content) throws IOException, ContentValidationException;
     protected abstract T createZipPack(Path content) throws IOException;
     protected abstract T createDirectoryPack(Path content) throws IOException;
 }

@@ -15,4 +15,5 @@ public class BlockTransformers {
     public static void bootstrap(BootstrapContext<BlockTransformer> context) {
         // datapack generation only: the native tool-use service owns shovel, axe and hoe transforms
     }
+    public static final ResourceKey<BlockTransformer> HONEYCOMB = null;
 }

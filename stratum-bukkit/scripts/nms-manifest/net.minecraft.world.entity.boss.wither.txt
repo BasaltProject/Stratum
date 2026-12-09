@@ -52,7 +52,6 @@ public class WitherBoss extends Monster implements RangedAttackMob {
     public boolean isPowered();
     protected boolean canRide(Entity vehicle);
     public boolean canUsePortal(boolean ignorePassenger);
-    public boolean canBeAffected(MobEffectInstance newEffect);
     class WitherDoNothingGoal extends Goal {
         public WitherDoNothingGoal();
         public boolean canUse();

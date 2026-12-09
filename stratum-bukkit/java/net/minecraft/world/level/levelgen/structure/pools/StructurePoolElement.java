@@ -23,6 +23,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 public abstract class StructurePoolElement {
     private static final Holder<StructureProcessorList> kNoProcessors = Holder.direct(new StructureProcessorList(List.of()));
     private volatile StructureTemplatePool.Projection projection;
@@ -81,5 +82,14 @@ public abstract class StructurePoolElement {
     }
     public static Function<StructureTemplatePool.Projection, ListPoolElement> list(List<Function<StructureTemplatePool.Projection, ? extends StructurePoolElement>> elements) {
         return p -> new ListPoolElement(elements.stream().map(e -> (StructurePoolElement) e.apply(p)).collect(Collectors.toList()), p);
+    }
+    protected static <E extends StructurePoolElement> RecordCodecBuilder<E, Optional<CornerConstraint>> cornerConstraintCodec() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement#cornerConstraintCodec");
+    }
+    protected StructurePoolElement(StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint) {
+        
+    }
+    public Optional<CornerConstraint> getCornerConstraint() {
+        return java.util.Optional.empty();
     }
 }

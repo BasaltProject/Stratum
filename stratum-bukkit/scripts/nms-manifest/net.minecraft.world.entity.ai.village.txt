@@ -11,9 +11,8 @@ public interface ReputationEventType {
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.CustomSpawner;
 public class VillageSiege implements CustomSpawner {
-    public VillageSiege();
     public void tick(ServerLevel level, boolean spawnEnemies);
-    static enum State {
+    enum State {
         SIEGE_CAN_ACTIVATE, SIEGE_TONIGHT, SIEGE_DONE;
     }
 }

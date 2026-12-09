@@ -325,7 +325,7 @@ public class WorldBorder extends SavedData {
                 border.getLerpTarget());
         }
     }
-    class MovingBorderExtent implements BorderExtent {
+    class MovingBorderExtent implements WorldBorder.BorderExtent {
         private MovingBorderExtent(double from, double to, long duration, long gameTime) {
             
         }
@@ -372,7 +372,7 @@ public class WorldBorder extends SavedData {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.border.WorldBorder.MovingBorderExtent#getCollisionShape");
         }
     }
-    class StaticBorderExtent implements BorderExtent {
+    class StaticBorderExtent implements WorldBorder.BorderExtent {
         public StaticBorderExtent(double size) {
             
         }
@@ -430,5 +430,8 @@ public class WorldBorder extends SavedData {
         void onCenterChange();
         BorderExtent update();
         VoxelShape getCollisionShape();
+    }
+    public boolean isInsideCloseToBorder(double x, double z, AABB boundingBox) {
+        return false;
     }
 }

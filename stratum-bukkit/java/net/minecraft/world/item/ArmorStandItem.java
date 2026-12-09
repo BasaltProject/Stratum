@@ -20,6 +20,10 @@ import net.minecraft.world.phys.*;
 import net.minecraft.world.item.component.*;
 
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 public class ArmorStandItem extends Item {
     public ArmorStandItem(Item.Properties properties) {
         super(properties);
@@ -53,5 +57,7 @@ public class ArmorStandItem extends Item {
         }
         stack.shrink(1);
         return InteractionResult.SUCCESS;
+    }
+    public static void playSound(Level level, ArmorStand entity) {
     }
 }

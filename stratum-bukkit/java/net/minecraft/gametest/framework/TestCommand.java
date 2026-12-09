@@ -19,6 +19,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 public class TestCommand {
     public static final int TEST_NEARBY_SEARCH_RADIUS = 15;
@@ -195,5 +196,8 @@ public class TestCommand {
         public void testBatchFinished(GameTestBatch batch) {
             source.sendSuccess(() -> Component.literal("Finished batch " + batch.index()), false);
         }
+    }
+    public static final SuggestionProvider<CommandSourceStack> SUGGEST_TEST_INSTANCE_IDS = null;
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
     }
 }

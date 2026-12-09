@@ -72,7 +72,7 @@ public class EnchantRandomlyFunction extends LootItemConditionalFunction {
             return new EnchantRandomlyFunction(getCondition(), options, onlyCompatible, includeAdditionalCostComponent);
         }
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of();
     }
 }

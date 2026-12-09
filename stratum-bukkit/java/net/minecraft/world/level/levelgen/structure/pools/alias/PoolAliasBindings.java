@@ -7,6 +7,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.core.WritableRegistry;
 public class PoolAliasBindings {
     public static MapCodec<? extends PoolAliasBinding> bootstrap(Registry<MapCodec<? extends PoolAliasBinding>> registry) {
         Registry.register(registry, "random", RandomPoolAlias.CODEC);
@@ -19,5 +20,7 @@ public class PoolAliasBindings {
                 List.of(com.mojang.datafixers.util.Pair.of(StructurePoolElement.single(path), 1)), StructureTemplatePool.Projection.RIGID)));
 
 
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends PoolAliasBinding>> registry) {
     }
 }

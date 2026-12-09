@@ -7,6 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
+import net.minecraft.util.InclusiveRange;
 public record CuboidPlacement(IntProvider xzSize, IntProvider ySize, boolean includeEdges, boolean includeInterior) implements PlacementModifier {
     public static final MapCodec<CuboidPlacement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.feature.CuboidPlacement.class, "CODEC");
     public MapCodec<CuboidPlacement> codec() {
@@ -33,5 +34,8 @@ public record CuboidPlacement(IntProvider xzSize, IntProvider ySize, boolean inc
         }
 
 
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.feature.CuboidPlacement#modifyXzDomain");
     }
 }

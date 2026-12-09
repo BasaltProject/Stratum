@@ -24,7 +24,7 @@ import org.basaltmc.stratum.bukkit.Natives;
 
 public final class ChannelBridge {
     private static final int kHandshake = 0;
-    private static final int kServerProtocol = 777;
+    private static final int kServerProtocol = 778;
     private static final long kInboundTimeoutSeconds = 5;
 
     static final ConcurrentHashMap<Long, Link> links = new ConcurrentHashMap<>();

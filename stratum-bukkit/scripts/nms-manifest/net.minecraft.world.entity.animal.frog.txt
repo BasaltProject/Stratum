@@ -21,7 +21,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
@@ -64,7 +64,7 @@ public class Frog extends Animal {
     protected void updateWalkAnimation(float distance);
     public void playEatingSound();
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner);
-    protected boolean canBeABaby();
+    public boolean canBeABaby();
     public void spawnChildFromBreeding(ServerLevel level, Animal partner);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public static AttributeSupplier.Builder createAttributes();
@@ -80,19 +80,19 @@ public class Frog extends Animal {
     public LivingEntity getTarget();
     public boolean isFood(ItemStack itemStack);
     public static boolean checkFrogSpawnRules(EntityType<? extends Animal> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    class FrogLookControl extends LookControl {
+    class FrogLookControl extends StandardLookControl {
         public FrogLookControl(Mob mob);
         protected boolean resetXRotOnTick();
-    }
-    static class FrogPathNavigation extends AmphibiousPathNavigation {
-        public FrogPathNavigation(Frog mob, Level level);
-        public boolean canCutCorner(PathType pathType);
-        protected PathFinder createPathFinder(int maxVisitedNodes);
     }
     static class FrogNodeEvaluator extends AmphibiousNodeEvaluator {
         public FrogNodeEvaluator(boolean prefersShallowSwimming);
         public Node getStart();
         public PathType getPathType(PathfindingContext context, int x, int y, int z);
+    }
+    static class FrogPathNavigation extends AmphibiousPathNavigation {
+        public FrogPathNavigation(Frog mob, Level level);
+        public boolean canCutCorner(PathType pathType);
+        protected PathFinder createPathFinder(int maxVisitedNodes);
     }
 }
 //// FrogAi.java
@@ -151,7 +151,7 @@ public class ShootTongue extends Behavior<Frog> {
     protected void start(ServerLevel level, Frog body, long timestamp);
     protected void stop(ServerLevel level, Frog body, long timestamp);
     protected void tick(ServerLevel level, Frog body, long timestamp);
-    static enum State {
+    enum State {
         MOVE_TO_TARGET, CATCH_ANIMATION, EAT_ANIMATION, DONE;
     }
 }

@@ -12,6 +12,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
 public class SpeleothemUtils {
     private static BlockState pointed(Direction direction, String thickness, Block pointedBlock) {
         return StateProps.with(StateProps.with(pointedBlock.defaultBlockState(), "tip_direction", direction.getSerializedName()), "thickness", thickness);
@@ -91,5 +93,19 @@ public class SpeleothemUtils {
     }
     public static boolean isEmptyOrWaterOrLava(BlockState state) {
         return isEmptyOrWater(state) || state.is(Blocks.LAVA);
+    }
+    protected static void buildBaseToTipColumn(Direction direction, int totalLength, boolean mergedTip, Consumer<BlockState> consumer, Block pointedBlock, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer) {
+    }
+    protected static void growSpeleothem(LevelAccessor level, BlockPos startPos, Direction tipDirection, int height, boolean mergedTip, Block baseBlock, Block pointedBlock, HolderSet<Block> replaceableBlocks, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer) {
+    }
+    public enum BaseBlockTransformer implements StringRepresentable {
+        NONE, SET_ATTACHED;
+        public static final Codec<SpeleothemUtils.BaseBlockTransformer> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.feature.SpeleothemUtils.BaseBlockTransformer.class, "CODEC");
+        public BlockState transform(BlockState state) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.feature.SpeleothemUtils.BaseBlockTransformer#transform");
+        }
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
     }
 }

@@ -38,7 +38,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
-public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack>,
+public class CommandSourceStack implements SharedSuggestionProvider, net.minecraft.commands.suggestions.SuggestionContext, ExecutionCommandSource<CommandSourceStack>,
     io.papermc.paper.command.brigadier.CommandSourceStack {
     public static final SimpleCommandExceptionType ERROR_NOT_PLAYER =
         new SimpleCommandExceptionType(new LiteralMessage("A player is required to run this command here"));
@@ -270,6 +270,27 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
         }
     }
 
+    @Override
+    public void sendFailure(net.kyori.adventure.text.ComponentLike message) {
+        if (source.acceptsFailure() && !silent) {
+            getSender().sendMessage(message.asComponent());
+        }
+    }
+
+    @Override
+    public void sendSuccess(net.kyori.adventure.text.ComponentLike message, boolean broadcast) {
+        if (source.acceptsSuccess() && !silent) {
+            getSender().sendMessage(message.asComponent());
+        }
+    }
+
+    @Override
+    public void sendReply(net.kyori.adventure.text.ComponentLike message) {
+        if (!silent) {
+            getSender().sendMessage(message.asComponent());
+        }
+    }
+
     public void sendFailure(Component message) {
         if (source.acceptsFailure() && !silent) {
             source.sendSystemMessage(Component.empty().append(message).withStyle(net.minecraft.ChatFormatting.RED));
@@ -330,6 +351,94 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
     @Override
     public FeatureFlagSet enabledFeatures() {
         return net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS;
+    }
+
+    @Override
+    public boolean allowsSelectors() {
+        return permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ENTITY_SELECTORS);
+    }
+
+    @Override
+    public net.minecraft.core.HolderGetter.Provider holderGetters() {
+        return registryAccess();
+    }
+
+    @Override
+    public net.minecraft.core.HolderLookup.Provider holderLookups() {
+        return registryAccess();
+    }
+
+    @Override
+    public <T extends net.minecraft.world.level.storage.loot.Validatable>
+            net.minecraft.commands.arguments.ValidationWrapper<T> getOrCreateValidationWrapper(
+                net.minecraft.core.Holder<T> element, net.minecraft.util.context.ContextKeySet contextKeySet) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("CommandSourceStack#getOrCreateValidationWrapper");
+    }
+
+    @Override
+    public Collection<String> onlinePlayerNames() {
+        return getOnlinePlayerNames();
+    }
+
+    @Override
+    public Collection<String> customTabSuggestions() {
+        return getCustomTabSuggestions();
+    }
+
+    @Override
+    public Collection<String> selectedEntities() {
+        return getSelectedEntities();
+    }
+
+    @Override
+    public Collection<String> allTeams() {
+        return getAllTeams();
+    }
+
+    @Override
+    public Stream<Identifier> availableSounds() {
+        return getAvailableSounds();
+    }
+
+    @Override
+    public Stream<Identifier> availablePostEffects() {
+        return getAvailablePostEffects();
+    }
+
+    @Override
+    public MinecraftServer server() {
+        return getServer();
+    }
+
+    @Override
+    public ServerLevel level() {
+        return getLevel();
+    }
+
+    @Override
+    public Entity entity() {
+        return getEntity();
+    }
+
+    @Override
+    public Vec3 position() {
+        return getPosition();
+    }
+
+    @Override
+    public CompletableFuture<Suggestions> suggestObjectiveNames(CommandContext<?> context, SuggestionsBuilder builder) {
+        return SharedSuggestionProvider.suggest(getServer().getScoreboard().getObjectiveNames(), builder);
+    }
+
+    @Override
+    public <E> CompletableFuture<Suggestions> suggestRegistryElements(CommandContext<?> context,
+        ResourceKey<? extends Registry<? extends E>> key,
+        net.minecraft.commands.suggestions.SuggestionContext.ElementSuggestionType elements, SuggestionsBuilder builder,
+        Predicate<E> filter) {
+        @SuppressWarnings("unchecked")
+        ResourceKey<? extends Registry<E>> exact = (ResourceKey<? extends Registry<E>>) key;
+        return suggestRegistryElements(exact, SharedSuggestionProvider.ElementSuggestionType.valueOf(elements.name()),
+            builder, context, filter);
     }
 
     @Override

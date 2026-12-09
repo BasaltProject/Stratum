@@ -9,7 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<LocationCheck> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.LocationCheck.class, "MAP_CODEC");
     public MapCodec<LocationCheck> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
@@ -19,7 +20,7 @@ public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset)
         return origin != null && (predicate.isEmpty() || predicate.get().matches(context.getLevel(), origin.x() + offset.getX(),
             origin.y() + offset.getY(), origin.z() + offset.getZ()));
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.ORIGIN);
     }
     public static LootItemCondition.Builder checkLocation(LocationPredicate.Builder predicate) {
@@ -30,5 +31,10 @@ public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset)
     }
     public static LootItemCondition.Builder checkLocation(LocationPredicate.Builder predicate, Direction direction) {
         return checkLocation(predicate, direction.getUnitVec3i());
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.LocationCheck#requiredContextParams");
+    }
+    public void validate(ValidationContext context) {
     }
 }

@@ -5,6 +5,8 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
+import com.mojang.serialization.DynamicOps;
+import net.minecraft.resources.RegistryOps;
 
 public interface HolderGetter<T> extends HolderOwner<T> {
     Optional<Holder.Reference<T>> get(ResourceKey<T> key);
@@ -37,8 +39,17 @@ public interface HolderGetter<T> extends HolderOwner<T> {
         default <T> HolderSet.Named<T> getOrThrow(TagKey<T> id) {
         return this.<T>get(id).orElseThrow(() -> new IllegalStateException("Missing tag " + id));
         }
+        default <V> RegistryOps<V> createSerializationContext(DynamicOps<V> parent) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.HolderGetter.Provider#createSerializationContext");
+        }
+        default HolderGetter.Provider withFallback(HolderGetter.Provider fallback) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.HolderGetter.Provider#withFallback");
+        }
 }
     default Optional<Holder<T>> getRandomElementOf(TagKey<T> tag, RandomSource random) {
         return get(tag).flatMap(set -> set.getRandomElement(random));
+    }
+    default Iterable<Holder<T>> getTagOrEmpty(TagKey<T> id) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.HolderGetter#getTagOrEmpty");
     }
 }

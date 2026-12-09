@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.apache.commons.lang3.function.TriFunction;
 
 public record ColorCollection<T>(T white, T orange, T magenta, T lightBlue, T yellow, T lime, T pink, T gray,
-        T lightGray, T cyan, T purple, T blue, T brown, T green, T red, T black) {
+        T lightGray, T cyan, T purple, T blue, T brown, T green, T red, T black) implements Group<T> {
     public static final ColorCollection<DyeColor> VALUES = from(color -> color);
     public static final ColorCollection<String> NAMES = from(DyeColor::getName);
 

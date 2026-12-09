@@ -1,14 +1,20 @@
 //// NamespacedSchema.java
-import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
+import com.mojang.serialization.DynamicLike;
 import com.mojang.serialization.codecs.PrimitiveCodec;
+import java.util.function.Predicate;
 public class NamespacedSchema extends Schema {
     public static final PrimitiveCodec<String> NAMESPACED_STRING_CODEC;
     public NamespacedSchema(int versionKey, Schema parent);
     public static String ensureNamespaced(String input);
+    public static boolean namespacedIdMatches(DynamicLike<?> id, String expectedId);
+    public static boolean namespacedIdMatches(DynamicLike<?> id, Predicate<String> predicate);
+    public static String packNamespacedWithDot(String location);
+    public static String namespacedStringBySeparator(String value, char separator);
     public static Type<String> namespacedString();
-    public Type<?> getChoiceType(DSL.TypeReference type, String choiceName);
+    public Type<?> getChoiceType(TypeReference type, String choiceName);
 }
 //// V100.java
 import com.mojang.datafixers.schemas.Schema;
@@ -139,18 +145,17 @@ public class V1451_5 extends NamespacedSchema {
 }
 //// V1451_6.java
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.datafixers.types.templates.Hook;
 import com.mojang.datafixers.types.templates.TypeTemplate;
+import com.mojang.datafixers.types.templates.Hook.HookFunction;
 import java.util.Map;
 import java.util.function.Supplier;
 public class V1451_6 extends NamespacedSchema {
     public static final String SPECIAL_OBJECTIVE_MARKER = "_special";
-    protected static final Hook.HookFunction UNPACK_OBJECTIVE_ID;
-    protected static final Hook.HookFunction REPACK_OBJECTIVE_ID;
+    protected static final HookFunction UNPACK_OBJECTIVE_ID;
+    protected static final HookFunction REPACK_OBJECTIVE_ID;
     public V1451_6(int versionKey, Schema parent);
     public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes);
     protected static Map<String, Supplier<TypeTemplate>> createCriterionTypes(Schema schema);
-    public static String packNamespacedWithDot(String location);
 }
 //// V1458.java
 import com.mojang.datafixers.schemas.Schema;
@@ -779,13 +784,12 @@ public class V3818_4 extends NamespacedSchema {
 }
 //// V3818_5.java
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.datafixers.types.templates.Hook;
 import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.datafixers.types.templates.Hook.HookFunction;
 import java.util.Map;
 import java.util.function.Supplier;
 public class V3818_5 extends NamespacedSchema {
-    protected static final Hook.HookFunction UNPACK_PLAIN_ID;
+    protected static final HookFunction UNPACK_PLAIN_ID;
     public V3818_5(int versionKey, Schema parent);
     public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes);
 }
@@ -1068,6 +1072,33 @@ public class V501 extends Schema {
     public V501(int versionKey, Schema parent);
     public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema);
 }
+//// V5116.java
+import com.mojang.datafixers.schemas.Schema;
+import com.mojang.datafixers.types.templates.TypeTemplate;
+import java.util.Map;
+import java.util.function.Supplier;
+public class V5116 extends NamespacedSchema {
+    public V5116(int versionKey, Schema parent);
+    public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes);
+}
+//// V5121.java
+import com.mojang.datafixers.schemas.Schema;
+import com.mojang.datafixers.types.templates.TypeTemplate;
+import java.util.Map;
+import java.util.function.Supplier;
+public class V5121 extends NamespacedSchema {
+    public V5121(int versionKey, Schema parent);
+    public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema);
+}
+//// V5123.java
+import com.mojang.datafixers.schemas.Schema;
+import com.mojang.datafixers.types.templates.TypeTemplate;
+import java.util.Map;
+import java.util.function.Supplier;
+public class V5123 extends NamespacedSchema {
+    public V5123(int versionKey, Schema parent);
+    public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes);
+}
 //// V700.java
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.templates.TypeTemplate;
@@ -1105,31 +1136,29 @@ public class V703 extends Schema {
     public Map<String, Supplier<TypeTemplate>> registerEntities(Schema schema);
 }
 //// V704.java
-import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.datafixers.types.Type;
-import com.mojang.datafixers.types.templates.Hook;
 import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.datafixers.types.templates.Hook.HookFunction;
 import java.util.Map;
 import java.util.function.Supplier;
 public class V704 extends Schema {
     protected static final Map<String, String> ITEM_TO_BLOCKENTITY;
-    protected static final Hook.HookFunction ADD_NAMES;
+    protected static final HookFunction ADD_NAMES;
     public V704(int versionKey, Schema parent);
-    public Type<?> getChoiceType(DSL.TypeReference type, String choiceName);
+    public Type<?> getChoiceType(TypeReference type, String choiceName);
     public Map<String, Supplier<TypeTemplate>> registerBlockEntities(Schema schema);
     public void registerTypes(Schema schema, Map<String, Supplier<TypeTemplate>> entityTypes, Map<String, Supplier<TypeTemplate>> blockEntityTypes);
 }
 //// V705.java
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.datafixers.types.templates.Hook;
 import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.datafixers.types.templates.Hook.HookFunction;
 import java.util.Map;
 import java.util.function.Supplier;
 public class V705 extends NamespacedSchema {
-    protected static final Hook.HookFunction ADD_NAMES;
+    protected static final HookFunction ADD_NAMES;
     public V705(int versionKey, Schema parent);
     protected static void registerMob(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name);
     protected static void registerThrowableProjectile(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name);
@@ -1148,7 +1177,6 @@ public class V808 extends NamespacedSchema {
 }
 //// V99.java
 import com.mojang.datafixers.schemas.Schema;
-import com.mojang.datafixers.types.templates.Hook;
 import com.mojang.datafixers.types.templates.TypeTemplate;
 import com.mojang.datafixers.types.templates.Hook.HookFunction;
 import com.mojang.serialization.Dynamic;
@@ -1156,7 +1184,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 public class V99 extends Schema {
     public static final Map<String, String> ITEM_TO_ENTITY;
-    protected static final Hook.HookFunction ADD_NAMES;
+    protected static final HookFunction ADD_NAMES;
     public V99(int versionKey, Schema parent);
     protected static void registerThrowableProjectile(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name);
     protected static void registerMinecart(Schema schema, Map<String, Supplier<TypeTemplate>> map, String name);

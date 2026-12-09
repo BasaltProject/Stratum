@@ -52,4 +52,7 @@ public class SetCustomModelDataFunction extends LootItemConditionalFunction {
 
 
     }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
+    }
 }

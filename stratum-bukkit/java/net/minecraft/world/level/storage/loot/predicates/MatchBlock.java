@@ -9,12 +9,13 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record MatchBlock(BlockPredicate predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record MatchBlock(BlockPredicate predicate) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<MatchBlock> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.MatchBlock.class, "MAP_CODEC");
     public MapCodec<MatchBlock> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return predicate.willMatchBlockEntity() ? Set.of(LootContextParams.BLOCK_STATE, LootContextParams.BLOCK_ENTITY) : Set.of(LootContextParams.BLOCK_STATE);
     }
     public boolean test(LootContext context) {
@@ -30,5 +31,10 @@ public record MatchBlock(BlockPredicate predicate) implements LootItemCondition 
     }
     public static LootItemCondition.Builder blockMatches(HolderGetter<Block> lookup, Block block, StatePropertiesPredicate.Builder properties) {
         return blockMatches(BlockPredicate.Builder.block().of(lookup, block).setProperties(properties));
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.MatchBlock#requiredContextParams");
+    }
+    public void validate(ValidationContext context) {
     }
 }

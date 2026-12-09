@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
 import net.minecraft.util.RandomSource;
+import net.minecraft.core.WritableRegistry;
 public interface EnchantmentValueEffect {
     Codec<EnchantmentValueEffect> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect.class, "CODEC");
     static MapCodec<? extends EnchantmentValueEffect> bootstrap(Registry<MapCodec<? extends EnchantmentValueEffect>> registry) {
@@ -20,4 +21,6 @@ public interface EnchantmentValueEffect {
     }
     float process(int enchantmentLevel, RandomSource random, float inputValue);
     MapCodec<? extends EnchantmentValueEffect> codec();
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentValueEffect>> registry) {
+    }
 }

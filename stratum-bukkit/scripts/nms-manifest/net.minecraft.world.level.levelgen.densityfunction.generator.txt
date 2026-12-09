@@ -14,7 +14,7 @@ public record ConstantFunction(float value) implements DensityFunction {
     public int domainAxes();
     public MapCodec<ConstantFunction> codec();
     public DensityFunction rewriteChildren(DfRewriteRule rule);
-    public static record Sampler(float value) implements DensitySampler {
+    public record Sampler(float value) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
@@ -37,7 +37,7 @@ public record DistanceToPointFunction(Vec3i point, DistanceMetric metric) implem
     public int domainAxes();
     public MapCodec<DistanceToPointFunction> codec();
     public DensityFunction rewriteChildren(DfRewriteRule rule);
-    static record Sampler(int x, int y, int z, DistanceMetric metric) implements DensitySampler {
+    record Sampler(int x, int y, int z, DistanceMetric metric) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
@@ -59,15 +59,17 @@ public record EndIslandFunction() implements DensityFunction {
     public int domainAxes();
     public MapCodec<EndIslandFunction> codec();
     public DensityFunction rewriteChildren(DfRewriteRule rule);
-    static record Sampler(SimplexNoise islandNoise) implements DensitySampler {
+    record Sampler(SimplexNoise islandNoise) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
 }
 //// GradientFunction.java
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Interval;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -75,29 +77,41 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.TilingMode;
-public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromCoordinate, int toCoordinate, float fromValue, float toValue) implements DensityFunction {
+public record GradientFunction(Direction.Axis axis, TilingMode tiling, GradientFunction.Coordinate fromCoordinate, GradientFunction.Coordinate toCoordinate, float fromValue, float toValue) implements DensityFunction {
     public static final MapCodec<GradientFunction> CODEC;
     public DensitySampler compileSampler(DensityFunction.CompileContext context);
     public Interval range();
     public int domainAxes();
     public MapCodec<GradientFunction> codec();
     public DensityFunction rewriteChildren(DfRewriteRule rule);
+    record ClampedSampler(Direction.Axis axis, int fromCoordinate, int minCoordinate, int maxCoordinate, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
+        public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
+        public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
+        public float compute(int coordinate);
+    }
+    public interface Coordinate {
+        Codec<GradientFunction.Coordinate> CODEC;
+        int resolve(DensityFunction.CompileContext context);
+        record Absolute(int coordinate) implements GradientFunction.Coordinate {
+            public static final Codec<GradientFunction.Coordinate.Absolute> CODEC;
+            public int resolve(DensityFunction.CompileContext context);
+        }
+        record YAnchor(VerticalAnchor anchor) implements GradientFunction.Coordinate {
+            public static final Codec<GradientFunction.Coordinate.YAnchor> CODEC;
+            public int resolve(DensityFunction.CompileContext context);
+        }
+    }
     interface GradientSampler extends DensitySampler {
-        static void sampleVolume(GradientSampler sampler, DensityBuffer output, DensityVolume volume);
+        static void sampleVolume(GradientFunction.GradientSampler sampler, DensityBuffer output, DensityVolume volume);
         Direction.Axis axis();
         float compute(int coordinate);
     }
-    static record ClampedSampler(Direction.Axis axis, int fromCoordinate, int minCoordinate, int maxCoordinate, float fromValue, float coordinateFactor) implements GradientSampler {
+    record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
         public float compute(int coordinate);
     }
-    static record RepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientSampler {
-        public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
-        public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
-        public float compute(int coordinate);
-    }
-    static record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientSampler {
+    record RepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
         public float compute(int coordinate);
@@ -117,22 +131,21 @@ import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public record NoiseFunction(Holder<NormalNoise> noise, double xzScale, double yScale, DensityFunction shiftX, DensityFunction shiftY, DensityFunction shiftZ) implements DensityFunction {
     public static final MapCodec<NoiseFunction> CODEC;
-    public NoiseFunction(Holder<NormalNoise> noise, double xzScale, double yScale, DensityFunction shiftX, DensityFunction shiftY, DensityFunction shiftZ);
     public DensitySampler compileSampler(DensityFunction.CompileContext context);
     public DensityFunction rewriteChildren(DfRewriteRule rule);
     public Interval range();
     public int domainAxes();
     public MapCodec<NoiseFunction> codec();
-    public double xzScale();
-    public static record Sampler(Noise noise, double xzScale, double yScale) implements DensitySampler {
+    public String getDebugName();
+    public record Sampler(Noise noise, double xzScale, double yScale) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
-    public static record ShiftedXzSampler(DensitySampler shiftX, DensitySampler shiftZ, Noise noise, double xzScale, double yScale) implements DensitySampler {
+    public record ShiftedXyzSampler(DensitySampler shiftX, DensitySampler shiftY, DensitySampler shiftZ, Noise noise, double xzScale, double yScale) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
-    public static record ShiftedXyzSampler(DensitySampler shiftX, DensitySampler shiftY, DensitySampler shiftZ, Noise noise, double xzScale, double yScale) implements DensitySampler {
+    public record ShiftedXzSampler(DensitySampler shiftX, DensitySampler shiftZ, Noise noise, double xzScale, double yScale) implements DensitySampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
     }
@@ -151,26 +164,26 @@ public interface ShiftNoiseFunction extends DensityFunction {
     Holder<NormalNoise> offsetNoise();
     default Interval range();
     MapCodec<? extends ShiftNoiseFunction> codec();
-    public static record Shift(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
-        public static final MapCodec<Shift> CODEC;
+    record Shift(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
+        public static final MapCodec<ShiftNoiseFunction.Shift> CODEC;
         public DensitySampler compileSampler(DensityFunction.CompileContext context);
         public DensityFunction rewriteChildren(DfRewriteRule rule);
         public int domainAxes();
-        public MapCodec<Shift> codec();
+        public MapCodec<ShiftNoiseFunction.Shift> codec();
     }
-    public static record ShiftA(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
-        public static final MapCodec<ShiftA> CODEC;
+    record ShiftA(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
+        public static final MapCodec<ShiftNoiseFunction.ShiftA> CODEC;
         public DensitySampler compileSampler(DensityFunction.CompileContext context);
         public DensityFunction rewriteChildren(DfRewriteRule rule);
         public int domainAxes();
-        public MapCodec<ShiftA> codec();
+        public MapCodec<ShiftNoiseFunction.ShiftA> codec();
     }
-    public static record ShiftB(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
-        public static final MapCodec<ShiftB> CODEC;
+    record ShiftB(Holder<NormalNoise> offsetNoise) implements ShiftNoiseFunction {
+        public static final MapCodec<ShiftNoiseFunction.ShiftB> CODEC;
         public DensitySampler compileSampler(DensityFunction.CompileContext context);
         public DensityFunction rewriteChildren(DfRewriteRule rule);
         public int domainAxes();
-        public MapCodec<ShiftB> codec();
+        public MapCodec<ShiftNoiseFunction.ShiftB> codec();
     }
 }
 //// SimpleDensityFunction.java

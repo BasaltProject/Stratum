@@ -231,7 +231,7 @@ final class BasaltProxy implements ProxyServer {
 
     @Override
     public ProxyVersion getVersion() {
-        return new ProxyVersion("Basalt Proxy", "Basalt", "26.3");
+        return new ProxyVersion("Basalt Proxy", "Basalt", "26.4");
     }
 
     @Override

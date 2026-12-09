@@ -56,7 +56,7 @@ public interface WaypointTransmitter extends Waypoint {
         boolean isBroken();
     }
 
-    public interface BlockConnection extends Connection {
+    public interface BlockConnection extends WaypointTransmitter.Connection {
         int distanceManhattan();
 
         default boolean isBroken() {
@@ -64,7 +64,7 @@ public interface WaypointTransmitter extends Waypoint {
         }
     }
 
-    public static class EntityBlockConnection implements BlockConnection {
+    public static class EntityBlockConnection implements WaypointTransmitter.BlockConnection {
         private final LivingEntity source;
         private final Waypoint.Icon icon;
         private final ServerPlayer receiver;
@@ -102,7 +102,7 @@ public interface WaypointTransmitter extends Waypoint {
         }
     }
 
-    public interface ChunkConnection extends Connection {
+    public interface ChunkConnection extends WaypointTransmitter.Connection {
         int distanceChessboard();
 
         default boolean isBroken() {
@@ -110,7 +110,7 @@ public interface WaypointTransmitter extends Waypoint {
         }
     }
 
-    public static class EntityChunkConnection implements ChunkConnection {
+    public static class EntityChunkConnection implements WaypointTransmitter.ChunkConnection {
         private final LivingEntity source;
         private final Waypoint.Icon icon;
         private final ServerPlayer receiver;
@@ -148,7 +148,7 @@ public interface WaypointTransmitter extends Waypoint {
         }
     }
 
-    public static class EntityAzimuthConnection implements Connection {
+    public static class EntityAzimuthConnection implements WaypointTransmitter.Connection {
         private final LivingEntity source;
         private final Waypoint.Icon icon;
         private final ServerPlayer receiver;

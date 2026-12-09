@@ -20,7 +20,7 @@ public class DetectedVersion {
         return createBuiltIn(id, name, true);
     }
     public static WorldVersion createBuiltIn(String id, String name, boolean stable) {
-        return new WorldVersion.Simple(id, name, new DataVersion(5023, "main"), SharedConstants.getProtocolVersion(),
+        return new WorldVersion.Simple(id, name, new DataVersion(5136, "main"), SharedConstants.getProtocolVersion(),
                 PackFormat.of(97, 1), PackFormat.of(121, 0), new Date(), stable);
     }
     private static WorldVersion fromJson(JsonObject root) {

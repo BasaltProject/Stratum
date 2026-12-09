@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -16,15 +17,23 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.stats.StatType;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
-public class ObjectiveCriteriaArgument implements ArgumentType<ObjectiveCriteria> {
+public class ObjectiveCriteriaArgument implements SerializableArgument.ContextFree<ObjectiveCriteria> {
+    public static final SerializableArgument.Type<ObjectiveCriteriaArgument> TYPE = SerializableArgument.singletonType(new ObjectiveCriteriaArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo.bar.baz", "minecraft:foo");
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE = new DynamicCommandExceptionType(value -> new LiteralMessage("Unknown criterion '" + value + "'"));
 
     private ObjectiveCriteriaArgument() {
     }
 
-    public static ObjectiveCriteriaArgument criteria() {
-        return new ObjectiveCriteriaArgument();
+    public static ArgumentType<ObjectiveCriteria> criteria() {
+        return new ObjectiveCriteriaArgument().toBrigadier();
     }
 
     public static ObjectiveCriteria getCriteria(CommandContext<CommandSourceStack> context, String name) {
@@ -43,7 +52,7 @@ public class ObjectiveCriteriaArgument implements ArgumentType<ObjectiveCriteria
         });
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         for (String each : new String[] {"dummy", "trigger", "deathCount", "playerKillCount", "totalKillCount", "health", "food", "air", "armor", "xp", "level"}) {
             if (each.startsWith(builder.getRemaining())) {
                 builder.suggest(each);

@@ -34,6 +34,7 @@ public class EmptyPoolElement extends StructurePoolElement {
 //// FeaturePoolElement.java
 import com.mojang.serialization.MapCodec;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
@@ -44,12 +45,13 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 public class FeaturePoolElement extends StructurePoolElement {
     public static final MapCodec<FeaturePoolElement> CODEC;
-    protected FeaturePoolElement(Holder<PlacedFeature> feature, StructureTemplatePool.Projection projection);
+    protected FeaturePoolElement(Holder<PlacedFeature> feature, StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint);
     public Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation);
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation, RandomSource random);
     public BoundingBox getBoundingBox(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation);
@@ -78,7 +80,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -95,10 +97,10 @@ import org.apache.commons.lang3.mutable.MutableObject;
 public class JigsawPlacement {
     public static Optional<Structure.GenerationStub> addPieces(Structure.GenerationContext context, Holder<StructureTemplatePool> startPool, Optional<Identifier> startJigsaw, int maxDepth, BlockPos position, boolean doExpansionHack, Optional<Heightmap.Types> projectStartToHeightmap, JigsawStructure.MaxDistance maxDistanceFromCenter, PoolAliasLookup poolAliasLookup, DimensionPadding dimensionPadding, LiquidSettings liquidSettings);
     public static boolean generateJigsaw(ServerLevel level, Holder<StructureTemplatePool> pool, Identifier target, int maxDepth, BlockPos position, boolean keepJigsaws);
-    static record PieceState(PoolElementStructurePiece piece, MutableObject<VoxelShape> free, int depth) {
+    record PieceState(PoolElementStructurePiece piece, MutableObject<VoxelShape> free, int depth) {
     }
     static final class Placer {
-        private Placer(Registry<StructureTemplatePool> pools, int maxDepth, ChunkGenerator chunkGenerator, StructureTemplateManager structureTemplateManager, List<? super PoolElementStructurePiece> pieces, RandomSource random);
+        private Placer(HolderGetter<StructureTemplatePool> pools, int maxDepth, ChunkGenerator chunkGenerator, StructureTemplateManager structureTemplateManager, List<? super PoolElementStructurePiece> pieces, RandomSource random);
     }
 }
 //// LegacySinglePoolElement.java
@@ -109,13 +111,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 public class LegacySinglePoolElement extends SinglePoolElement {
     public static final MapCodec<LegacySinglePoolElement> CODEC;
-    protected LegacySinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquidSettings);
+    protected LegacySinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> liquidSettings, Optional<CornerConstraint> cornerConstraint);
     protected StructurePlaceSettings getSettings(Rotation rotation, BoundingBox chunkBB, LiquidSettings liquidSettings, boolean keepJigsaws);
     public StructurePoolElementType<?> getType();
     public String toString();
@@ -123,6 +126,7 @@ public class LegacySinglePoolElement extends SinglePoolElement {
 //// ListPoolElement.java
 import com.mojang.serialization.MapCodec;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;
@@ -131,12 +135,13 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 public class ListPoolElement extends StructurePoolElement {
     public static final MapCodec<ListPoolElement> CODEC;
-    public ListPoolElement(List<StructurePoolElement> elements, StructureTemplatePool.Projection projection);
+    public ListPoolElement(List<StructurePoolElement> elements, StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint);
     public Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation);
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation, RandomSource random);
     public BoundingBox getBoundingBox(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation);
@@ -162,6 +167,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
@@ -175,7 +181,7 @@ public class SinglePoolElement extends StructurePoolElement {
     protected static <E extends SinglePoolElement> RecordCodecBuilder<E, Holder<StructureProcessorList>> processorsCodec();
     protected static <E extends SinglePoolElement> RecordCodecBuilder<E, Optional<LiquidSettings>> overrideLiquidSettingsCodec();
     protected static <E extends SinglePoolElement> RecordCodecBuilder<E, Either<Identifier, StructureTemplate>> templateCodec();
-    protected SinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> overrideLiquidSettings);
+    protected SinglePoolElement(Either<Identifier, StructureTemplate> template, Holder<StructureProcessorList> processors, StructureTemplatePool.Projection projection, Optional<LiquidSettings> overrideLiquidSettings, Optional<CornerConstraint> cornerConstraint);
     public Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation);
     public List<StructureTemplate.StructureBlockInfo> getDataMarkers(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation, boolean absolute);
     public List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation, RandomSource random);
@@ -191,6 +197,7 @@ public class SinglePoolElement extends StructurePoolElement {
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -203,6 +210,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -210,7 +218,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public abstract class StructurePoolElement {
     public static final Codec<StructurePoolElement> CODEC;
     protected static <E extends StructurePoolElement> RecordCodecBuilder<E, StructureTemplatePool.Projection> projectionCodec();
-    protected StructurePoolElement(StructureTemplatePool.Projection projection);
+    protected static <E extends StructurePoolElement> RecordCodecBuilder<E, Optional<CornerConstraint>> cornerConstraintCodec();
+    protected StructurePoolElement(StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint);
     public abstract Vec3i getSize(StructureTemplateManager structureTemplateManager, Rotation rotation);
     public abstract List<StructureTemplate.JigsawBlockInfo> getShuffledJigsawBlocks(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation, RandomSource random);
     public abstract BoundingBox getBoundingBox(StructureTemplateManager structureTemplateManager, BlockPos position, Rotation rotation);
@@ -219,6 +228,7 @@ public abstract class StructurePoolElement {
     public void handleDataMarker(LevelAccessor level, StructureTemplate.StructureBlockInfo dataMarker, BlockPos position, Rotation rotation, RandomSource random, BoundingBox chunkBB);
     public StructurePoolElement setProjection(StructureTemplatePool.Projection projection);
     public StructureTemplatePool.Projection getProjection();
+    public Optional<CornerConstraint> getCornerConstraint();
     public int getGroundLevelDelta();
     public static Function<StructureTemplatePool.Projection, EmptyPoolElement> empty();
     public static Function<StructureTemplatePool.Projection, LegacySinglePoolElement> legacy(String location);
@@ -256,18 +266,18 @@ public class StructureTemplatePool {
     public static final Codec<StructureTemplatePool> DIRECT_CODEC;
     public static final Codec<Holder<StructureTemplatePool>> CODEC;
     public StructureTemplatePool(Holder<StructureTemplatePool> fallback, List<Pair<StructurePoolElement, Integer>> templates);
-    public StructureTemplatePool(Holder<StructureTemplatePool> fallback, List<Pair<Function<Projection, ? extends StructurePoolElement>, Integer>> templates, Projection projection);
+    public StructureTemplatePool(Holder<StructureTemplatePool> fallback, List<Pair<Function<StructureTemplatePool.Projection, ? extends StructurePoolElement>, Integer>> templates, StructureTemplatePool.Projection projection);
     public int getMaxSize(StructureTemplateManager manager);
     public List<Pair<StructurePoolElement, Integer>> getTemplates();
     public Holder<StructureTemplatePool> getFallback();
     public StructurePoolElement getRandomTemplate(RandomSource random);
     public List<StructurePoolElement> getShuffledTemplates(RandomSource random);
     public int size();
-    public static enum Projection implements StringRepresentable {
+    public enum Projection implements StringRepresentable {
         TERRAIN_MATCHING, RIGID;
-        public static final StringRepresentable.EnumCodec<Projection> CODEC;
+        public static final StringRepresentable.EnumCodec<StructureTemplatePool.Projection> CODEC;
         public String getName();
-        public static Projection byName(String name);
+        public static StructureTemplatePool.Projection byName(String name);
         public ImmutableList<StructureProcessor> getProcessors();
         public String getSerializedName();
     }

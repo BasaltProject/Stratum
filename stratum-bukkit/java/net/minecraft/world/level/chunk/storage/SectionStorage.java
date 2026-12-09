@@ -16,6 +16,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.core.HolderGetter;
 public class SectionStorage<R, P> implements AutoCloseable {
     private final SimpleRegionStorage regions;
     private final Codec<P> codec;
@@ -156,5 +157,14 @@ public class SectionStorage<R, P> implements AutoCloseable {
 
 
         }
+    }
+    public SectionStorage(SimpleRegionStorage simpleRegionStorage, Codec<P> codec, Function<R, P> packer, BiFunction<P, Runnable, R> unpacker, Function<Runnable, R> factory, HolderGetter.Provider registryAccess, ChunkIOErrorReporter errorReporter, LevelHeightAccessor levelHeightAccessor) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.storage.SectionStorage#<init>");
+    }
+    public CompletableFuture<?> prefetch(int x, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.storage.SectionStorage#prefetch");
+    }
+    protected void onSectionLoad(R r, long sectionPos) {
     }
 }

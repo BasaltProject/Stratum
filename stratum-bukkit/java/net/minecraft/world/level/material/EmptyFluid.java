@@ -48,4 +48,14 @@ public class EmptyFluid extends Fluid {
     public VoxelShape getShape(FluidState state, BlockGetter level, BlockPos pos) {
         return Shapes.empty();
     }
+    protected EmptyFluid(Fluid.Properties properties) {
+        super();
+    }
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
+        return false;
+    }
+    public boolean isFalling(FluidState fluidState) {
+        return false;
+    }
+    public EmptyFluid() {}
 }

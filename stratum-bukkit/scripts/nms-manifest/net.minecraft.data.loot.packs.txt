@@ -43,7 +43,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public class VanillaChargedCreeperExplosionLoot implements LootTableSubProvider {
     public VanillaChargedCreeperExplosionLoot(LootTableSubProvider.Context output);
     public void run();
-    static record Entry(ResourceKey<LootTable> lootTable, EntityType<?> entityType, Item item) {
+    record Entry(ResourceKey<LootTable> lootTable, EntityType<?> entityType, Item item) {
     }
 }
 //// VanillaChestLoot.java

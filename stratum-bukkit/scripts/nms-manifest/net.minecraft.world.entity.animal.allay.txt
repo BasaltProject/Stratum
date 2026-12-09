@@ -46,7 +46,7 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     protected boolean considersEntityAsAlly(Entity other);
     protected void playStepSound(BlockPos pos, BlockState blockState);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     protected SoundEvent getAmbientSound();
     protected SoundEvent getHurtSound(DamageSource source);
     protected SoundEvent getDeathSound();
@@ -87,7 +87,6 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
         public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 sourcePosition);
     }
     class VibrationUser implements VibrationSystem.User {
-        private VibrationUser();
         public int getListenerRadius();
         public PositionSource getPositionSource();
         public boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> event, GameEvent.Context context);

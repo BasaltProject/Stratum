@@ -43,4 +43,6 @@ public class FillCommand {
     interface NullableCommandFunction<T, R> {
         R apply(T t) throws CommandSyntaxException;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

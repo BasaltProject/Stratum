@@ -58,4 +58,5 @@ public class MenuType<T extends AbstractContainerMenu> implements FeatureElement
         
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.MenuType#<init>");
     }
+    public static final MenuType<ChestMenu> JUKEBOX = null;
 }

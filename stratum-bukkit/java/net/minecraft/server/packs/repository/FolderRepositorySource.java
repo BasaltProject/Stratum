@@ -7,7 +7,7 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.linkfs.LinkFileSystem;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import net.minecraft.world.level.validation.ForbiddenLinkInfo;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.function.BiConsumer;
@@ -48,7 +48,7 @@ public class FolderRepositorySource implements RepositorySource {
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(folder)) {
             for (Path entry : entries) {
                 try {
-                    List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+                    List<ForbiddenLinkInfo> issues = new ArrayList<>();
                     Pack.ResourcesSupplier found = detector.detectPackResources(entry, issues);
                     if (issues.isEmpty() && found != null) {
                         result.accept(entry, found);

@@ -6,12 +6,13 @@ import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attribute, Value value) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attribute, Value value) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<EnvironmentAttributeCheck<?>> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.EnvironmentAttributeCheck.class, "MAP_CODEC");
     public MapCodec<EnvironmentAttributeCheck<Value>> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return attribute.isPositional() ? Set.of(LootContextParams.ORIGIN) : Set.of();
     }
     public boolean test(LootContext context) {
@@ -21,5 +22,10 @@ public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attri
         return () -> new EnvironmentAttributeCheck<>(attribute, value);
 
 
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.EnvironmentAttributeCheck#requiredContextParams");
+    }
+    public void validate(ValidationContext context) {
     }
 }

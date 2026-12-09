@@ -31,6 +31,9 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import java.util.List;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.level.material.Fluid;
 public abstract class SpeleothemBlock extends Block implements SimpleWaterloggedBlock, Fallable {
     private static boolean sameFacing(BlockState state, Direction tip) {
         return state.is(BlockTags.SPELEOTHEMS) && state.getValue(TIP_DIRECTION) == tip;
@@ -206,5 +209,26 @@ public abstract class SpeleothemBlock extends Block implements SimpleWaterlogged
         return 7;
 
 
+    }
+    protected static void spawnFallingStalactite(BlockState state, ServerLevel level, BlockPos pos) {
+    }
+    protected static boolean isStalagmite(BlockState state) {
+        return false;
+    }
+    protected static boolean isStalagmiteStartPos(BlockState state, LevelReader level, BlockPos pos) {
+        return false;
+    }
+    protected List<Direction> getNaturalGrowthDirections() {
+        return java.util.List.of();
+    }
+    protected boolean shouldMergeTips() {
+        return false;
+    }
+    protected void spawnDripParticle(Level level, BlockPos stalactiteTipPos, BlockState stalactiteTipState, BlockPos posAbove, Fluid fluidAbove) {
+    }
+    protected ParticleOptions getDripParticle(Level level, Fluid fluidAbove, BlockPos posAbove) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.SpeleothemBlock#getDripParticle");
+    }
+    protected void fallOnDamage(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
     }
 }

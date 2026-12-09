@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetWrittenBookPagesFunction extends LootItemConditionalFunction {
     private final List<Filterable<Component>> pages;
     private final ListOperation pageOperation;
@@ -31,5 +32,8 @@ public class SetWrittenBookPagesFunction extends LootItemConditionalFunction {
     }
     public MapCodec<SetWrittenBookPagesFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

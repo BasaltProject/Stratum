@@ -11,6 +11,7 @@ import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.parsing.packrat.commands.Grammar;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 
 public class TagParser<T> {
     public static final SimpleCommandExceptionType ERROR_TRAILING_DATA =
@@ -335,5 +336,8 @@ public class TagParser<T> {
     private TagParser(DynamicOps<T> ops, Grammar<T> grammar) {
         
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.nbt.TagParser#<init>");
+    }
+    public T parseFully(CommandParserState state) throws CommandSyntaxException {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.nbt.TagParser#parseFully");
     }
 }

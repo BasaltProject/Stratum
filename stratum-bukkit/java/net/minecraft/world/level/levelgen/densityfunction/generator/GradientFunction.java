@@ -12,6 +12,8 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.TilingMode;
+import com.mojang.serialization.Codec;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromCoordinate, int toCoordinate, float fromValue, float toValue) implements DensityFunction, TreeSource {
     public String treeJson() {
         return "{\"type\":\"minecraft:gradient\",\"axis\":\"" + axis.getSerializedName() + "\",\"tiling\":\"" + tiling.getSerializedName() + "\",\"from_coordinate\":" + fromCoordinate + ",\"to_coordinate\":" + toCoordinate + ",\"from_value\":" + net.minecraft.world.level.levelgen.densityfunction.SamplerKit.number(fromValue) + ",\"to_value\":" + net.minecraft.world.level.levelgen.densityfunction.SamplerKit.number(toValue) + "}";
@@ -68,7 +70,7 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
         Direction.Axis axis();
         float compute(int coordinate);
     }
-    static record ClampedSampler(Direction.Axis axis, int fromCoordinate, int minCoordinate, int maxCoordinate, float fromValue, float coordinateFactor) implements GradientSampler {
+    static record ClampedSampler(Direction.Axis axis, int fromCoordinate, int minCoordinate, int maxCoordinate, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume) {
         GradientSampler.sampleVolume(this, outputBuffer, volume);
         }
@@ -79,7 +81,7 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
         return fromValue + (float) (Mth.clamp(coordinate, minCoordinate, maxCoordinate) - fromCoordinate) * coordinateFactor;
         }
     }
-    static record RepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientSampler {
+    static record RepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume) {
         GradientSampler.sampleVolume(this, outputBuffer, volume);
         }
@@ -90,7 +92,7 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
         return fromValue + (float) Math.floorMod(coordinate - fromCoordinate, coordinateRange) * coordinateFactor;
         }
     }
-    static record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientSampler {
+    static record MirroredRepeatSampler(Direction.Axis axis, int fromCoordinate, int coordinateRange, float fromValue, float coordinateFactor) implements GradientFunction.GradientSampler {
         public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume) {
         GradientSampler.sampleVolume(this, outputBuffer, volume);
         }
@@ -103,6 +105,22 @@ public record GradientFunction(Direction.Axis axis, TilingMode tiling, int fromC
         int within = offset - tile * coordinateRange;
         int steps = (tile & 1) == 0 ? within : coordinateRange - within;
         return fromValue + (float) steps * coordinateFactor;
+        }
+    }
+    public interface Coordinate {
+        Codec<GradientFunction.Coordinate> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.generator.GradientFunction.Coordinate.class, "CODEC");
+        int resolve(DensityFunction.CompileContext context);
+        record Absolute(int coordinate) implements GradientFunction.Coordinate {
+            public static final Codec<GradientFunction.Coordinate.Absolute> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.generator.GradientFunction.Coordinate.Absolute.class, "CODEC");
+            public int resolve(DensityFunction.CompileContext context) {
+                throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.generator.GradientFunction.Coordinate.Absolute#resolve");
+            }
+        }
+        record YAnchor(VerticalAnchor anchor) implements GradientFunction.Coordinate {
+            public static final Codec<GradientFunction.Coordinate.YAnchor> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.densityfunction.generator.GradientFunction.Coordinate.YAnchor.class, "CODEC");
+            public int resolve(DensityFunction.CompileContext context) {
+                throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.generator.GradientFunction.Coordinate.YAnchor#resolve");
+            }
         }
     }
 }

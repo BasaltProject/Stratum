@@ -199,4 +199,10 @@ public class BiomeDefaultFeatures {
     }
     public static void endSpawns(MobSpawnSettings.Builder builder) {
     }
+    public static void addIceCaveOres(BiomeGenerationSettings.Builder builder) {
+    }
+    public static void addIceCaveUndergroundVariety(BiomeGenerationSettings.Builder builder) {
+    }
+    public static void addIceCavesFeatures(BiomeGenerationSettings.Builder builder) {
+    }
 }

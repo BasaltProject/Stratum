@@ -6,6 +6,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SmeltItemFunction extends LootItemConditionalFunction {
     public static final MapCodec<SmeltItemFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SmeltItemFunction.class, "MAP_CODEC");
     private final boolean useInputCount;
@@ -27,5 +28,8 @@ public class SmeltItemFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> smelted(boolean useInputCount) {
         return simpleBuilder(condition -> new SmeltItemFunction(condition, useInputCount));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

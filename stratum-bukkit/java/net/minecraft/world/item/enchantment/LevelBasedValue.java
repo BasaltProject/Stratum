@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 
 public interface LevelBasedValue {
     static MapCodec<? extends LevelBasedValue> bootstrap(Registry<MapCodec<? extends LevelBasedValue>> registry) {
@@ -222,5 +223,7 @@ public interface LevelBasedValue {
     Codec<LevelBasedValue> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.enchantment.LevelBasedValue.class, "CODEC");
     default MapCodec<? extends LevelBasedValue> codec() {
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.enchantment.LevelBasedValue#codec");
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends LevelBasedValue>> registry) {
     }
 }

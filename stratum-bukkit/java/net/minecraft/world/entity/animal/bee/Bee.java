@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.animal.bee;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.ai.util.AirAndWaterRandomPos;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Holder;
 public class Bee extends Animal implements NeutralMob {
     private long angerEndTime = -1L;
     private net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity> angerTarget;
@@ -339,7 +341,7 @@ public class Bee extends Animal implements NeutralMob {
             }
         }
     }
-    class BeeLookControl extends LookControl {
+    class BeeLookControl extends StandardLookControl {
         public BeeLookControl(Mob mob) {
             super(mob);
         }
@@ -563,4 +565,8 @@ public class Bee extends Animal implements NeutralMob {
 }
     private int cropsGrownSincePollination;
 
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+        }
 }

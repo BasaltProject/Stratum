@@ -126,6 +126,7 @@ public abstract class PathNavigation {
     public boolean canFloat();
     public boolean shouldRecomputePath(BlockPos pos);
     public float getMaxDistanceToWaypoint();
+    public int getStuckCountdown();
     public float getMaxVerticalDistanceToWaypoint();
     public boolean isStuck();
     public abstract boolean canNavigateGround();

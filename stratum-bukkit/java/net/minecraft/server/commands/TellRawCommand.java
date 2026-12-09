@@ -7,4 +7,6 @@ public class TellRawCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "tellraw");
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

@@ -91,13 +91,17 @@ public record SplineFunction(CubicSpline<Coordinate> spline) implements DensityF
         public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ) {
         return evaluator.apply(new PointSplineInput(context, blockX, blockY, blockZ, coordinateCount));
         }
-    }
-    static record SamplerCoordinate(DensitySampler sampler, int index, Interval range) implements BoundedFloatFunction<SplineInput> {
+            public Sampler(DensityFunction.CompileContext context, CubicSpline.Multipoint<SplineFunction.Coordinate> spline) {
+            
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction.Sampler#<init>");
+        }
+}
+    static record SamplerCoordinate(DensitySampler sampler, int index, Interval range) implements BoundedFloatFunction<SplineFunction.SplineInput> {
         public float apply(SplineInput input) {
         return input.sampleCoordinate(sampler, index);
         }
     }
-    static class BufferSplineInput implements SplineInput, AutoCloseable {
+    static class BufferSplineInput implements SplineFunction.SplineInput, AutoCloseable {
         private final SamplerContext context;
         private final DensityVolume volume;
         private final ScopedDensityBuffer[] buffers;
@@ -123,8 +127,12 @@ public record SplineFunction(CubicSpline<Coordinate> spline) implements DensityF
             }
         }
         }
-    }
-    static class PointSplineInput implements SplineInput {
+            private BufferSplineInput(SamplerContext context, DensityVolume volume, int coordinateCount, DensityBuffer outputBuffer) {
+            
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.op.SplineFunction.BufferSplineInput#<init>");
+        }
+}
+    static class PointSplineInput implements SplineFunction.SplineInput {
         private final SamplerContext context;
         private final int x;
         private final int y;

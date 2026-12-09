@@ -138,7 +138,7 @@ public class LootTable implements Validatable, LootJson.Node {
     public static Builder lootTable() {
         return new Builder();
     }
-    public static class Builder implements FunctionUserBuilder<Builder> {
+    public static class Builder implements FunctionUserBuilder<LootTable.Builder> {
         private final List<LootPool> pools = new java.util.ArrayList<>();
         private final List<Holder<LootItemFunction>> functions = new java.util.ArrayList<>();
         private ContextKeySet paramSet;

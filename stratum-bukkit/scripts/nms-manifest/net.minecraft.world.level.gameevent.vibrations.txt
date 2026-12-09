@@ -24,7 +24,7 @@ public class VibrationSelector {
     public void addCandidate(VibrationInfo newVibration, long tickTime);
     public Optional<VibrationInfo> chosenCandidate(long time);
     public void startOver();
-    static record VibrationEvent(VibrationInfo event, long tick) {
+    record VibrationEvent(VibrationInfo event, long tick) {
     }
 }
 //// VibrationSystem.java
@@ -46,14 +46,14 @@ public interface VibrationSystem {
     List<ResourceKey<GameEvent>> RESONANCE_EVENTS;
     int NO_VIBRATION_FREQUENCY;
     ToIntFunction<ResourceKey<GameEvent>> VIBRATION_FREQUENCY_FOR_EVENT;
-    Data getVibrationData();
-    User getVibrationUser();
+    VibrationSystem.Data getVibrationData();
+    VibrationSystem.User getVibrationUser();
     static int getGameEventFrequency(Holder<GameEvent> event);
     static int getGameEventFrequency(ResourceKey<GameEvent> event);
     static ResourceKey<GameEvent> getResonanceEventByFrequency(int vibrationFrequency);
     static int getRedstoneStrengthForDistance(float distance, int listenerRadius);
-    public static final class Data {
-        public static final Codec<Data> CODEC;
+    final class Data {
+        public static final Codec<VibrationSystem.Data> CODEC;
         public static final String NBT_TAG_KEY = "listener";
         private Data(VibrationInfo currentVibration, VibrationSelector selectionStrategy, int travelTimeInTicks, boolean reloadVibrationParticle);
         public Data();
@@ -66,7 +66,7 @@ public interface VibrationSystem {
         public boolean shouldReloadVibrationParticle();
         public void setReloadVibrationParticle(boolean reloadVibrationParticle);
     }
-    public static class Listener implements GameEventListener {
+    class Listener implements GameEventListener {
         public Listener(VibrationSystem system);
         public PositionSource getListenerSource();
         public int getListenerRadius();
@@ -74,10 +74,10 @@ public interface VibrationSystem {
         public void forceScheduleVibration(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 origin);
         public static float distanceBetweenInBlocks(BlockPos origin, BlockPos dest);
     }
-    public interface Ticker {
-        static void tick(Level level, Data data, User user);
+    interface Ticker {
+        static void tick(Level level, VibrationSystem.Data data, VibrationSystem.User user);
     }
-    public interface User {
+    interface User {
         int getListenerRadius();
         PositionSource getPositionSource();
         boolean canReceiveVibration(ServerLevel level, BlockPos pos, Holder<GameEvent> event, GameEvent.Context context);

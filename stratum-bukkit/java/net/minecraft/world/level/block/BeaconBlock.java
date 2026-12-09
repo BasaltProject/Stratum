@@ -27,8 +27,8 @@ public class BeaconBlock extends BaseEntityBlock implements BeaconBeamBlock {
     public BeaconBlock(BlockBehaviour.Properties properties) {
         super((int) 0);
     }
-    public DyeColor getColor() {
-        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.BeaconBlock#getColor");
+    public int getColor() {
+        return DyeColor.WHITE.getTextureDiffuseColor();
     }
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState) {
         return super.newBlockEntity(worldPosition, blockState);

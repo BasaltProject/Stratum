@@ -41,13 +41,13 @@ public abstract class AbstractFish extends WaterAnimal implements Bucketable {
     protected abstract SoundEvent getFlopSound();
     protected SoundEvent getSwimSound();
     protected void playStepSound(BlockPos pos, BlockState blockState);
-    static class FishSwimGoal extends RandomSwimmingGoal {
-        public FishSwimGoal(AbstractFish fish);
-        public boolean canUse();
-    }
     static class FishMoveControl<T extends AbstractFish> extends MoveControl<T> {
         public FishMoveControl(T fish);
         public void tick();
+    }
+    static class FishSwimGoal extends RandomSwimmingGoal {
+        public FishSwimGoal(AbstractFish fish);
+        public boolean canUse();
     }
 }
 //// AbstractSchoolingFish.java
@@ -136,10 +136,9 @@ public class Pufferfish extends AbstractFish {
 }
 //// Salmon.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
@@ -169,31 +168,31 @@ public class Salmon extends AbstractSchoolingFish {
     protected void addAdditionalSaveData(ValueOutput output);
     protected void readAdditionalSaveData(ValueInput input);
     public void saveToBucketTag(ItemStack bucket);
-    public Variant getVariant();
+    public Salmon.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public float getSalmonScale();
     protected EntityDimensions getDefaultDimensions(Pose pose);
-    public static enum Variant implements StringRepresentable {
+    public enum Variant implements StringRepresentable {
         SMALL, MEDIUM, LARGE;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
+        public static final Salmon.Variant DEFAULT;
+        public static final Codec<Salmon.Variant> CODEC;
+        public static final EnumStreamCodec<Salmon.Variant> STREAM_CODEC;
         public String getSerializedName();
+        public static Salmon.Variant byId(int id);
     }
 }
 //// TropicalFish.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
@@ -214,20 +213,20 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 public class TropicalFish extends AbstractSchoolingFish {
-    public static final Variant DEFAULT_VARIANT;
-    public static final List<Variant> COMMON_VARIANTS;
+    public static final TropicalFish.Variant DEFAULT_VARIANT;
+    public static final List<TropicalFish.Variant> COMMON_VARIANTS;
     public TropicalFish(EntityType<? extends TropicalFish> type, Level level);
     public static String getPredefinedName(int index);
     public static DyeColor getBaseColor(int packedVariant);
     public static DyeColor getPatternColor(int packedVariant);
-    public static Pattern getPattern(int packedVariant);
+    public static TropicalFish.Pattern getPattern(int packedVariant);
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
     protected void addAdditionalSaveData(ValueOutput output);
     protected void readAdditionalSaveData(ValueInput input);
     public boolean isMaxGroupSizeReached(int groupSize);
     public DyeColor getBaseColor();
     public DyeColor getPatternColor();
-    public Pattern getPattern();
+    public TropicalFish.Pattern getPattern();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -239,27 +238,27 @@ public class TropicalFish extends AbstractSchoolingFish {
     protected SoundEvent getFlopSound();
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public static boolean checkTropicalFishSpawnRules(EntityType<TropicalFish> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    public static enum Base {
+    public enum Base {
         SMALL, LARGE;
     }
-    public static record Variant(Pattern pattern, DyeColor baseColor, DyeColor patternColor) {
-        public static final Codec<Variant> CODEC;
-        public Variant(int packedId);
-        public int getPackedId();
-    }
-    public static enum Pattern implements StringRepresentable, TooltipProvider {
+    public enum Pattern implements StringRepresentable, TooltipProvider {
         KOB, SUNSTREAK, SNOOPER, DASHER, BRINELY, SPOTTY, FLOPPER, STRIPEY, GLITTER, BLOCKFISH, BETTY, CLAYFISH;
-        public static final Codec<Pattern> CODEC;
-        public static final StreamCodec<ByteBuf, Pattern> STREAM_CODEC;
-        public static Pattern byId(int packedId);
-        public Base base();
+        public static final Codec<TropicalFish.Pattern> CODEC;
+        public static final EnumStreamCodec<TropicalFish.Pattern> STREAM_CODEC;
+        public static TropicalFish.Pattern byId(int packedId);
+        public TropicalFish.Base base();
         public int getPackedId();
         public String getSerializedName();
         public Component displayName();
         public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
     }
     static class TropicalFishGroupData extends AbstractSchoolingFish.SchoolSpawnGroupData {
-        private TropicalFishGroupData(TropicalFish leader, Variant variant);
+        private TropicalFishGroupData(TropicalFish leader, TropicalFish.Variant variant);
+    }
+    public record Variant(TropicalFish.Pattern pattern, DyeColor baseColor, DyeColor patternColor) {
+        public static final Codec<TropicalFish.Variant> CODEC;
+        public Variant(int packedId);
+        public int getPackedId();
     }
 }
 //// WaterAnimal.java

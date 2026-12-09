@@ -12,6 +12,7 @@ public class MeleeAttackGoal extends Goal {
     private int ticksUntilNextPathRecalculation;
     private int ticksUntilNextAttack;
     private long lastCanUseCheck;
+    private int attackInterval = 20;
 
     public MeleeAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
         this.mob = mob;
@@ -78,7 +79,7 @@ public class MeleeAttackGoal extends Goal {
     }
 
     protected void resetAttackCooldown() {
-        ticksUntilNextAttack = adjustedTickDelay(20);
+        ticksUntilNextAttack = adjustedTickDelay(attackInterval);
     }
 
     protected boolean isTimeToAttack() {
@@ -94,6 +95,10 @@ public class MeleeAttackGoal extends Goal {
     }
 
     protected int getAttackInterval() {
-        return adjustedTickDelay(20);
+        return adjustedTickDelay(attackInterval);
+    }
+    public MeleeAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen, int attackInterval) {
+        this(mob, speedModifier, followingTargetEvenIfNotSeen);
+        this.attackInterval = attackInterval;
     }
 }

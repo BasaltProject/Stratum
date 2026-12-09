@@ -31,6 +31,9 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import java.util.Optional;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final net.minecraft.resources.Identifier SHERDS_DYNAMIC_DROP_ID = net.minecraft.resources.Identifier.withDefaultNamespace("sherds");
@@ -99,5 +102,8 @@ public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterlog
     }
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return super.mirror(state, mirror);
+    }
+    protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) {
+        return super.getSounds(state);
     }
 }

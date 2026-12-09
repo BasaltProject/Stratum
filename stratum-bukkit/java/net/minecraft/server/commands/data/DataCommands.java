@@ -37,4 +37,6 @@ public class DataCommands {
     interface StringProcessor {
         String process(String string) throws CommandSyntaxException;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

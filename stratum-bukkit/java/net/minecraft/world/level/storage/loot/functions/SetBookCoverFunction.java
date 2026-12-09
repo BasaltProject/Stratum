@@ -9,6 +9,7 @@ import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetBookCoverFunction extends LootItemConditionalFunction {
     private final Optional<String> author;
     private final Optional<Filterable<String>> title;
@@ -30,5 +31,8 @@ public class SetBookCoverFunction extends LootItemConditionalFunction {
     }
     public MapCodec<SetBookCoverFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

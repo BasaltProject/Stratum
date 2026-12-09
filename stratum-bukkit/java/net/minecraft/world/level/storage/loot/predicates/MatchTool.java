@@ -7,12 +7,13 @@ import java.util.Set;
 import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record MatchTool(Optional<ItemPredicate> predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record MatchTool(Optional<ItemPredicate> predicate) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<MatchTool> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.MatchTool.class, "MAP_CODEC");
     public MapCodec<MatchTool> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.TOOL);
     }
     public boolean test(LootContext context) {
@@ -21,5 +22,10 @@ public record MatchTool(Optional<ItemPredicate> predicate) implements LootItemCo
     }
     public static LootItemCondition.Builder toolMatches(ItemPredicate.Builder predicate) {
         return () -> new MatchTool(Optional.of(predicate.build()));
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.MatchTool#requiredContextParams");
+    }
+    public void validate(ValidationContext context) {
     }
 }

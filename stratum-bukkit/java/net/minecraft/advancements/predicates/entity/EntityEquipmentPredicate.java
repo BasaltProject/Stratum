@@ -95,7 +95,10 @@ public record EntityEquipmentPredicate(Optional<ItemPredicate> head, Optional<It
         public EntityEquipmentPredicate build() {
             return new EntityEquipmentPredicate(head, chest, legs, feet, body, mainhand, offhand);
         }
-    }
+            public EntityEquipmentPredicate.Builder saddle(ItemPredicate.Builder saddle) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate.Builder#saddle");
+        }
+}
     public static EntityEquipmentPredicate captainPredicate(HolderGetter<Item> items, HolderGetter<BannerPattern> patternGetter) {
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.entity.EntityEquipmentPredicate#captainPredicate");
     }

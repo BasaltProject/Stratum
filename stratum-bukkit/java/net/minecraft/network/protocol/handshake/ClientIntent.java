@@ -1,6 +1,9 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.network.protocol.handshake;
 
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+
 public enum ClientIntent {
     STATUS, LOGIN, TRANSFER;
 
@@ -18,4 +21,5 @@ public enum ClientIntent {
     public int id() {
         return ordinal() + kFirstId;
     }
+    public static final StreamCodec<ByteBuf, ClientIntent> STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.network.protocol.handshake.ClientIntent.class, "STREAM_CODEC");
 }

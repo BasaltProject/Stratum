@@ -414,4 +414,9 @@ public abstract class RecipeProvider extends RecipeFamilies {
     protected void generateRecipes(BlockFamily family, FeatureFlagSet flagSet) {
         super.generateRecipes(family, flagSet);
     }
+    protected void trimSmithing(ResourceKey<Item> trimTemplateId, ResourceKey<TrimPattern> patternId, ResourceKey<Recipe<?>> recipeId) {
+    }
+    protected static Criterion<InventoryChangeTrigger.TriggerInstance> has(Holder<Item> item) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.recipes.RecipeProvider#has");
+    }
 }

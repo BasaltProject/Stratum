@@ -12,6 +12,7 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 
 public abstract class Settings<T extends Settings<T>> {
     protected final Properties properties;
@@ -162,5 +163,11 @@ public abstract class Settings<T extends Settings<T>> {
             updated.put(key, serializer.apply(newValue));
             return reload(registryAccess, updated);
         }
+            public T update(HolderGetter.Provider registryAccess, V value) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.dedicated.Settings.MutableValue#update");
+        }
+}
+    protected T reload(HolderGetter.Provider registryAccess, Properties properties) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.dedicated.Settings#reload");
     }
 }

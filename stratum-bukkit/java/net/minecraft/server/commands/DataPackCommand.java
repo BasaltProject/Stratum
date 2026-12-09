@@ -13,4 +13,6 @@ public class DataPackCommand {
     interface Inserter {
         void apply(List<Pack> selected, Pack pack) throws CommandSyntaxException;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

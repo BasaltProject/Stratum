@@ -16,6 +16,7 @@ import net.minecraft.world.level.storage.loot.LootContextUser;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+import net.minecraft.world.level.storage.loot.Validatable;
 public class SetStewEffectFunction extends LootItemConditionalFunction {
     private final List<EffectEntry> effects;
     public static final MapCodec<SetStewEffectFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction.class, "MAP_CODEC");
@@ -59,9 +60,12 @@ public class SetStewEffectFunction extends LootItemConditionalFunction {
             return new SetStewEffectFunction(getCondition(), List.copyOf(entries));
         }
     }
-    static record EffectEntry(Holder<MobEffect> effect, Holder<ContextIntProvider> duration) implements LootContextUser {
+    static record EffectEntry(Holder<MobEffect> effect, Holder<ContextIntProvider> duration) implements LootContextUser, Validatable {
         public static final Codec<EffectEntry> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.SetStewEffectFunction.EffectEntry.class, "CODEC");
         public void validate(ValidationContext context) {
         }
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

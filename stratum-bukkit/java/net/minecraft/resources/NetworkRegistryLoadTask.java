@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.core.Registry;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.core.HolderGetter;
 
 public class NetworkRegistryLoadTask<T> extends RegistryLoadTask<T> {
     private final RegistryDataLoader.NetworkedRegistryData networkedData;
@@ -24,5 +25,8 @@ public class NetworkRegistryLoadTask<T> extends RegistryLoadTask<T> {
     public NetworkRegistryLoadTask(RegistryDataLoader.RegistryData<T> data, Lifecycle lifecycle, Map<ResourceKey<?>, Exception> loadingErrors, Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> entries, ResourceProvider knownDataSource) {
         super((net.minecraft.resources.RegistryDataLoader.RegistryData) null, (com.mojang.serialization.Lifecycle) null, (java.util.Map) null);
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.NetworkRegistryLoadTask#<init>");
+    }
+    public CompletableFuture<?> load(HolderGetter.Provider context, Executor executor) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.NetworkRegistryLoadTask#load");
     }
 }

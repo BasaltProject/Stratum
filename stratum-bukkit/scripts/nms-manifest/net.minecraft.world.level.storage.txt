@@ -12,10 +12,10 @@ public class CommandStorage {
     public void set(Identifier id, CompoundTag contents);
     public Stream<Identifier> keys();
     static class Container extends SavedData {
-        public static final Codec<Container> CODEC;
+        public static final Codec<CommandStorage.Container> CODEC;
         private Container(Map<String, CompoundTag> storage);
         private Container();
-        public static SavedDataType<Container> type(String namespace);
+        public static SavedDataType<CommandStorage.Container> type(String namespace);
         public CompoundTag get(String id);
         public void put(String id, CompoundTag contents);
         public Stream<Identifier> getKeys(String namespace);
@@ -68,18 +68,18 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 public interface LevelData {
-    RespawnData getRespawnData();
+    LevelData.RespawnData getRespawnData();
     long getGameTime();
     boolean isHardcore();
     Difficulty getDifficulty();
     boolean isDifficultyLocked();
     default void fillCrashReportCategory(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor);
-    public static record RespawnData(GlobalPos globalPos, float yaw, float pitch) {
-        public static final RespawnData DEFAULT;
-        public static final MapCodec<RespawnData> MAP_CODEC;
-        public static final Codec<RespawnData> CODEC;
-        public static final StreamCodec<ByteBuf, RespawnData> STREAM_CODEC;
-        public static RespawnData of(ResourceKey<Level> dimension, BlockPos pos, float yaw, float pitch);
+    record RespawnData(GlobalPos globalPos, float yaw, float pitch) {
+        public static final LevelData.RespawnData DEFAULT;
+        public static final MapCodec<LevelData.RespawnData> MAP_CODEC;
+        public static final Codec<LevelData.RespawnData> CODEC;
+        public static final StreamCodec<ByteBuf, LevelData.RespawnData> STREAM_CODEC;
+        public static LevelData.RespawnData of(ResourceKey<Level> dimension, BlockPos pos, float yaw, float pitch);
         public ResourceKey<Level> dimension();
         public BlockPos pos();
     }
@@ -87,9 +87,9 @@ public interface LevelData {
 //// LevelDataAndDimensions.java
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
-public record LevelDataAndDimensions(WorldDataAndGenSettings worldDataAndGenSettings, WorldDimensions.Complete dimensions) {
+public record LevelDataAndDimensions(LevelDataAndDimensions.WorldDataAndGenSettings worldDataAndGenSettings, WorldDimensions.Complete dimensions) {
     public static LevelDataAndDimensions create(WorldData data, WorldGenSettings genSettings, WorldDimensions.Complete dimensions);
-    public static record WorldDataAndGenSettings(WorldData data, WorldGenSettings genSettings) {
+    public record WorldDataAndGenSettings(WorldData data, WorldGenSettings genSettings) {
     }
 }
 //// LevelResource.java
@@ -129,9 +129,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.WorldLoader;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -153,21 +153,35 @@ public class LevelStorageSource {
     public static LevelStorageSource createDefault(Path path);
     public static WorldDataConfiguration readDataConfig(Dynamic<?> levelData);
     public static WorldLoader.PackConfig getPackConfig(Dynamic<?> levelDataTag, PackRepository packRepository, boolean safeMode);
-    public static LevelDataAndDimensions getLevelDataAndDimensions(LevelStorageAccess worldAccess, Dynamic<?> levelDataTag, WorldDataConfiguration dataConfiguration, Registry<LevelStem> datapackDimensions, HolderLookup.Provider registryAccess);
-    public static <T extends SavedData> DataResult<T> readExistingSavedData(LevelStorageAccess access, HolderLookup.Provider registryAccess, SavedDataType<T> savedDataType);
+    public static LevelDataAndDimensions getLevelDataAndDimensions(LevelStorageSource.LevelStorageAccess worldAccess, Dynamic<?> levelDataTag, WorldDataConfiguration dataConfiguration, Registry<LevelStem> datapackDimensions, HolderLookup.Provider registryAccess);
+    public static <T extends SavedData> DataResult<T> readExistingSavedData(LevelStorageSource.LevelStorageAccess access, HolderGetter.Provider registryAccess, SavedDataType<T> savedDataType);
     public static void writeGameRules(WorldData worldData, Path worldFolder, GameRules gameRules) throws IOException;
-    public static void writeWorldGenSettings(RegistryAccess registryAccess, Path worldFolder, WorldGenSettings worldGenSettings) throws IOException;
+    public static void writeWorldGenSettings(HolderGetter.Provider registryAccess, Path worldFolder, WorldGenSettings worldGenSettings) throws IOException;
     public String getName();
-    public LevelCandidates findLevelCandidates() throws LevelStorageException;
-    public CompletableFuture<List<LevelSummary>> loadLevelSummaries(LevelCandidates candidates);
+    public LevelStorageSource.LevelCandidates findLevelCandidates() throws LevelStorageException;
+    public CompletableFuture<List<LevelSummary>> loadLevelSummaries(LevelStorageSource.LevelCandidates candidates);
     public boolean isNewLevelIdAcceptable(String levelId);
     public boolean levelExists(String levelId);
     public Path getLevelPath(String levelId);
     public Path getBaseDir();
     public Path getBackupPath();
-    public LevelStorageAccess validateAndCreateAccess(String levelId) throws IOException, ContentValidationException;
-    public LevelStorageAccess createAccess(String levelId) throws IOException;
+    public LevelStorageSource.LevelStorageAccess validateAndCreateAccess(String levelId) throws IOException, ContentValidationException;
+    public LevelStorageSource.LevelStorageAccess createAccess(String levelId) throws IOException;
     public DirectoryValidator getWorldDirValidator();
+    public record LevelCandidates(List<LevelStorageSource.LevelDirectory> levels) implements Iterable<LevelStorageSource.LevelDirectory> {
+        public boolean isEmpty();
+        public Iterator<LevelStorageSource.LevelDirectory> iterator();
+    }
+    public record LevelDirectory(Path path) {
+        public String directoryName();
+        public Path dataFile();
+        public Path oldDataFile();
+        public Path corruptedDataFile(ZonedDateTime time);
+        public Path rawDataFile(ZonedDateTime time);
+        public Path iconFile();
+        public Path lockFile();
+        public Path resourcePath(LevelResource resource);
+    }
     public class LevelStorageAccess implements AutoCloseable {
         private LevelStorageAccess(String levelId, Path path) throws IOException;
         public void releaseTemporarilyAndRun(IORunnable runnable) throws IOException;
@@ -175,7 +189,7 @@ public class LevelStorageSource {
         public boolean checkForLowDiskSpace();
         public void safeClose();
         public LevelStorageSource parent();
-        public LevelDirectory getLevelDirectory();
+        public LevelStorageSource.LevelDirectory getLevelDirectory();
         public String getLevelId();
         public Path getLevelPath(LevelResource resource);
         public Path getDimensionPath(ResourceKey<Level> name);
@@ -197,20 +211,6 @@ public class LevelStorageSource {
         public void close() throws IOException;
         public boolean restoreLevelDataFromOld();
         public Instant getFileModificationTime(boolean fallback);
-    }
-    public static record LevelCandidates(List<LevelDirectory> levels) implements Iterable<LevelDirectory> {
-        public boolean isEmpty();
-        public Iterator<LevelDirectory> iterator();
-    }
-    public static record LevelDirectory(Path path) {
-        public String directoryName();
-        public Path dataFile();
-        public Path oldDataFile();
-        public Path corruptedDataFile(ZonedDateTime time);
-        public Path rawDataFile(ZonedDateTime time);
-        public Path iconFile();
-        public Path lockFile();
-        public Path resourcePath(LevelResource resource);
     }
 }
 //// LevelSummary.java
@@ -239,7 +239,7 @@ public class LevelSummary implements Comparable<LevelSummary> {
     public LevelVersion levelVersion();
     public boolean shouldBackup();
     public boolean isDowngrade();
-    public BackupStatus backupStatus();
+    public LevelSummary.BackupStatus backupStatus();
     public boolean isLocked();
     public boolean isDisabled();
     public boolean isCompatible();
@@ -250,14 +250,14 @@ public class LevelSummary implements Comparable<LevelSummary> {
     public boolean canEdit();
     public boolean canRecreate();
     public boolean canDelete();
-    public static enum BackupStatus {
+    public enum BackupStatus {
         NONE, DOWNGRADE, UPGRADE_TO_SNAPSHOT, FILE_FIXING_REQUIRED;
         public boolean shouldBackup();
         public boolean isSevere();
         public String getTranslationKey();
     }
-    public static class SymlinkLevelSummary extends LevelSummary {
-        public SymlinkLevelSummary(String levelId, Path icon);
+    public static class CorruptedLevelSummary extends LevelSummary {
+        public CorruptedLevelSummary(String levelId, Path icon, long lastPlayed);
         public String getLevelName();
         public Component getInfo();
         public long getLastPlayed();
@@ -268,8 +268,8 @@ public class LevelSummary implements Comparable<LevelSummary> {
         public boolean canEdit();
         public boolean canRecreate();
     }
-    public static class CorruptedLevelSummary extends LevelSummary {
-        public CorruptedLevelSummary(String levelId, Path icon, long lastPlayed);
+    public static class SymlinkLevelSummary extends LevelSummary {
+        public SymlinkLevelSummary(String levelId, Path icon);
         public String getLevelName();
         public Component getInfo();
         public long getLastPlayed();
@@ -322,9 +322,9 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
     protected static final String OLD_PLAYER = "Player";
     protected static final String SINGLEPLAYER_UUID = "singleplayer_uuid";
     protected static final String OLD_WORLD_GEN_SETTINGS = "WorldGenSettings";
-    private PrimaryLevelData(UUID singlePlayerUUID, boolean wasModded, LevelData.RespawnData respawnData, long gameTime, int version, boolean initialized, Set<String> knownServerBrands, Set<String> removedFeatureFlags, LevelSettings settings, SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle, List<Integer> versionHistory);
-    public PrimaryLevelData(LevelSettings levelSettings, SpecialWorldProperty specialWorldProperty, Lifecycle lifecycle);
-    public static <T> PrimaryLevelData parse(Dynamic<T> input, LevelSettings settings, SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle);
+    private PrimaryLevelData(UUID singlePlayerUUID, boolean wasModded, LevelData.RespawnData respawnData, long gameTime, int version, boolean initialized, Set<String> knownServerBrands, Set<String> removedFeatureFlags, LevelSettings settings, PrimaryLevelData.SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle, List<Integer> versionHistory);
+    public PrimaryLevelData(LevelSettings levelSettings, PrimaryLevelData.SpecialWorldProperty specialWorldProperty, Lifecycle lifecycle);
+    public static <T> PrimaryLevelData parse(Dynamic<T> input, LevelSettings settings, PrimaryLevelData.SpecialWorldProperty specialWorldProperty, Lifecycle worldGenSettingsLifecycle);
     public CompoundTag createTag(UUID singlePlayerUUID);
     public static void writeLastPlayed(CompoundTag tag);
     public static Dynamic<?> writeLastPlayed(Dynamic<?> tag);
@@ -361,7 +361,7 @@ public class PrimaryLevelData implements ServerLevelData, WorldData {
     public Set<String> getRemovedFeatureFlags();
     public ServerLevelData overworldData();
     public LevelSettings getLevelSettings();
-    public static enum SpecialWorldProperty {
+    public enum SpecialWorldProperty {
         NONE, FLAT, DEBUG;
     }
 }
@@ -370,13 +370,14 @@ import com.mojang.datafixers.DataFixer;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 public class SavedDataStorage implements AutoCloseable {
-    public SavedDataStorage(Path dataFolder, DataFixer fixerUpper, HolderLookup.Provider registries);
+    public static final int LEGACY_DATA_VERSION = 1343;
+    public SavedDataStorage(Path dataFolder, DataFixer fixerUpper, HolderGetter.Provider registries);
     public <T extends SavedData> T computeIfAbsent(SavedDataType<T> type);
     public <T extends SavedData> T get(SavedDataType<T> type);
     public <T extends SavedData> void set(SavedDataType<T> type, T data);
@@ -402,12 +403,13 @@ public interface ServerLevelData extends WritableLevelData {
 }
 //// TagValueInput.java
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.DataResult.Error;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -416,7 +418,7 @@ import net.minecraft.nbt.TagType;
 import net.minecraft.util.ProblemReporter;
 public class TagValueInput implements ValueInput {
     private TagValueInput(ProblemReporter problemReporter, ValueInputContextHelper context, CompoundTag input);
-    public static ValueInput create(ProblemReporter problemReporter, HolderLookup.Provider holders, CompoundTag tag);
+    public static ValueInput create(ProblemReporter problemReporter, HolderGetter.Provider holders, CompoundTag tag);
     public static ValueInput.ValueInputList create(ProblemReporter problemReporter, HolderLookup.Provider holders, List<CompoundTag> tags);
     public <T> Optional<T> read(String name, Codec<T> codec);
     public <T> Optional<T> read(MapCodec<T> codec);
@@ -438,7 +440,22 @@ public class TagValueInput implements ValueInput {
     public Optional<String> getString(String name);
     public String getStringOr(String name, String defaultValue);
     public Optional<int[]> getIntArray(String name);
-    public HolderLookup.Provider lookup();
+    public HolderGetter.Provider lookup();
+    static class CompoundListWrapper implements ValueInput.ValueInputList {
+        public CompoundListWrapper(ProblemReporter problemReporter, ValueInputContextHelper context, List<CompoundTag> list);
+        public boolean isEmpty();
+        public Stream<ValueInput> stream();
+        public Iterator<ValueInput> iterator();
+    }
+    public record DecodeFromFieldFailedProblem(String name, Tag tag, Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
+    public record DecodeFromListFailedProblem(String name, int index, Tag tag, Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
+    public record DecodeFromMapFailedProblem(Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
     static class ListWrapper implements ValueInput.ValueInputList {
         private ListWrapper(ProblemReporter problemReporter, String name, ValueInputContextHelper context, ListTag list);
         public boolean isEmpty();
@@ -451,44 +468,29 @@ public class TagValueInput implements ValueInput {
         public Stream<T> stream();
         public Iterator<T> iterator();
     }
-    static class CompoundListWrapper implements ValueInput.ValueInputList {
-        public CompoundListWrapper(ProblemReporter problemReporter, ValueInputContextHelper context, List<CompoundTag> list);
-        public boolean isEmpty();
-        public Stream<ValueInput> stream();
-        public Iterator<ValueInput> iterator();
-    }
-    public static record DecodeFromFieldFailedProblem(String name, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public record UnexpectedListElementTypeProblem(String name, int index, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Warning {
         public String description();
     }
-    public static record DecodeFromListFailedProblem(String name, int index, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public record UnexpectedNonNumberProblem(String name, TagType<?> actual) implements ProblemReporter.Warning {
         public String description();
     }
-    public static record DecodeFromMapFailedProblem(DataResult.Error<?> error) implements ProblemReporter.Problem {
-        public String description();
-    }
-    public static record UnexpectedTypeProblem(String name, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem {
-        public String description();
-    }
-    public static record UnexpectedNonNumberProblem(String name, TagType<?> actual) implements ProblemReporter.Problem {
-        public String description();
-    }
-    public static record UnexpectedListElementTypeProblem(String name, int index, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem {
+    public record UnexpectedTypeProblem(String name, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Warning {
         public String description();
     }
 }
 //// TagValueOutput.java
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.DataResult.Error;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.ProblemReporter;
 public class TagValueOutput implements ValueOutput {
     private TagValueOutput(ProblemReporter problemReporter, DynamicOps<Tag> ops, CompoundTag output);
-    public static TagValueOutput createWithContext(ProblemReporter problemReporter, HolderLookup.Provider provider);
+    public static TagValueOutput createWithContext(ProblemReporter problemReporter, HolderGetter.Provider provider);
     public static TagValueOutput createWithoutContext(ProblemReporter problemReporter);
     public <T> void store(String name, Codec<T> codec, T value);
     public <T> void storeNullable(String name, Codec<T> codec, T value);
@@ -508,6 +510,15 @@ public class TagValueOutput implements ValueOutput {
     public void discard(String name);
     public boolean isEmpty();
     public CompoundTag buildResult();
+    public record EncodeToFieldFailedProblem(String name, Object value, Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
+    public record EncodeToListFailedProblem(String name, Object value, Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
+    public record EncodeToMapFailedProblem(Object value, Error<?> error) implements ProblemReporter.Warning {
+        public String description();
+    }
     static class ListWrapper implements ValueOutput.ValueOutputList {
         private ListWrapper(String fieldName, ProblemReporter problemReporter, DynamicOps<Tag> ops, ListTag output);
         public ValueOutput addChild();
@@ -519,31 +530,22 @@ public class TagValueOutput implements ValueOutput {
         public void add(T value);
         public boolean isEmpty();
     }
-    public static record EncodeToFieldFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
-        public String description();
-    }
-    public static record EncodeToListFailedProblem(String name, Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
-        public String description();
-    }
-    public static record EncodeToMapFailedProblem(Object value, DataResult.Error<?> error) implements ProblemReporter.Problem {
-        public String description();
-    }
 }
 //// ValueInput.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import java.util.stream.Stream;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 public interface ValueInput {
     <T> Optional<T> read(String name, Codec<T> codec);
     <T> Optional<T> read(MapCodec<T> codec);
     Optional<ValueInput> child(String name);
     ValueInput childOrEmpty(String name);
-    Optional<ValueInputList> childrenList(String name);
-    ValueInputList childrenListOrEmpty(String name);
-    <T> Optional<TypedInputList<T>> list(String name, Codec<T> codec);
-    <T> TypedInputList<T> listOrEmpty(String name, Codec<T> codec);
+    Optional<ValueInput.ValueInputList> childrenList(String name);
+    ValueInput.ValueInputList childrenListOrEmpty(String name);
+    <T> Optional<ValueInput.TypedInputList<T>> list(String name, Codec<T> codec);
+    <T> ValueInput.TypedInputList<T> listOrEmpty(String name, Codec<T> codec);
     boolean getBooleanOr(String name, boolean defaultValue);
     byte getByteOr(String name, byte defaultValue);
     int getShortOr(String name, short defaultValue);
@@ -556,24 +558,24 @@ public interface ValueInput {
     Optional<String> getString(String name);
     String getStringOr(String name, String defaultValue);
     Optional<int[]> getIntArray(String name);
-    HolderLookup.Provider lookup();
-    public interface TypedInputList<T> extends Iterable<T> {
+    HolderGetter.Provider lookup();
+    interface TypedInputList<T> extends Iterable<T> {
         boolean isEmpty();
         Stream<T> stream();
     }
-    public interface ValueInputList extends Iterable<ValueInput> {
+    interface ValueInputList extends Iterable<ValueInput> {
         boolean isEmpty();
         Stream<ValueInput> stream();
     }
 }
 //// ValueInputContextHelper.java
 import com.mojang.serialization.DynamicOps;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.Tag;
 public class ValueInputContextHelper {
-    public ValueInputContextHelper(HolderLookup.Provider lookup, DynamicOps<Tag> ops);
+    public ValueInputContextHelper(HolderGetter.Provider lookup, DynamicOps<Tag> ops);
     public DynamicOps<Tag> ops();
-    public HolderLookup.Provider lookup();
+    public HolderGetter.Provider lookup();
     public ValueInput empty();
     public ValueInput.ValueInputList emptyList();
     public <T> ValueInput.TypedInputList<T> emptyTypedList();
@@ -595,15 +597,15 @@ public interface ValueOutput {
     void putString(String name, String value);
     void putIntArray(String name, int[] value);
     ValueOutput child(String name);
-    ValueOutputList childrenList(String name);
-    <T> TypedOutputList<T> list(String name, Codec<T> codec);
+    ValueOutput.ValueOutputList childrenList(String name);
+    <T> ValueOutput.TypedOutputList<T> list(String name, Codec<T> codec);
     void discard(String name);
     boolean isEmpty();
-    public interface TypedOutputList<T> {
+    interface TypedOutputList<T> {
         void add(T value);
         boolean isEmpty();
     }
-    public interface ValueOutputList {
+    interface ValueOutputList {
         ValueOutput addChild();
         void discardLast();
         boolean isEmpty();

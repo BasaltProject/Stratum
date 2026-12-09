@@ -47,6 +47,8 @@ import org.basaltmc.stratum.bukkit.Unsupported;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.ticks.SavedTick;
+import java.util.Map.Entry;
+import net.minecraft.world.level.levelgen.RetroGen;
 public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeResolver {
     private final Map<Structure, it.unimi.dsi.fastutil.longs.LongSet> kReferences = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<Structure, StructureStart> kStarts = new java.util.concurrent.ConcurrentHashMap<>();
@@ -472,5 +474,16 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
         public String get() {
             return "chunk@" + pos;
         }
+    }
+    public Heightmap getHeightmap(Heightmap.Types type) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.ChunkAccess#getHeightmap");
+    }
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        return BiomeResolver.super.getBiome(x, y, z);
+    }
+    public void fillBiomes(BiomeResolver biomeResolver) {
+    }
+    public RetroGen getRetroGen() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.ChunkAccess#getRetroGen");
     }
 }

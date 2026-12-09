@@ -1512,7 +1512,7 @@ public class OceanMonumentPieces {
         return definition.hasOpening[direction] && !definition.connections[direction].claimed;
     }
 
-    private static class FitSimpleRoom implements MonumentRoomFitter {
+    private static class FitSimpleRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             return true;
         }
@@ -1523,7 +1523,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitSimpleTopRoom implements MonumentRoomFitter {
+    private static class FitSimpleTopRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             return !definition.hasOpening[kWest] && !definition.hasOpening[kEast]
                 && !definition.hasOpening[kNorth] && !definition.hasOpening[kSouth] && !definition.hasOpening[kUp];
@@ -1535,7 +1535,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitDoubleYRoom implements MonumentRoomFitter {
+    private static class FitDoubleYRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             return free(definition, kUp);
         }
@@ -1547,7 +1547,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitDoubleXRoom implements MonumentRoomFitter {
+    private static class FitDoubleXRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             return free(definition, kEast);
         }
@@ -1559,7 +1559,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitDoubleZRoom implements MonumentRoomFitter {
+    private static class FitDoubleZRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             return free(definition, kNorth);
         }
@@ -1575,7 +1575,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitDoubleXYRoom implements MonumentRoomFitter {
+    private static class FitDoubleXYRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             if (!free(definition, kEast) || !free(definition, kUp)) {
                 return false;
@@ -1593,7 +1593,7 @@ public class OceanMonumentPieces {
         }
     }
 
-    private static class FitDoubleYZRoom implements MonumentRoomFitter {
+    private static class FitDoubleYZRoom implements OceanMonumentPieces.MonumentRoomFitter {
         public boolean fits(RoomDefinition definition) {
             if (!free(definition, kNorth) || !free(definition, kUp)) {
                 return false;

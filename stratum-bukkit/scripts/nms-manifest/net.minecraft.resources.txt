@@ -165,11 +165,12 @@ import com.mojang.serialization.Lifecycle;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.server.packs.resources.ResourceProvider;
 public class NetworkRegistryLoadTask<T> extends RegistryLoadTask<T> {
     public NetworkRegistryLoadTask(RegistryDataLoader.RegistryData<T> data, Lifecycle lifecycle, Map<ResourceKey<?>, Exception> loadingErrors, Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> entries, ResourceProvider knownDataSource);
-    public CompletableFuture<?> load(RegistryOps.RegistryInfoLookup context, Executor executor);
+    public CompletableFuture<?> load(HolderGetter.Provider context, Executor executor);
 }
 //// RegistryDataLoader.java
 import com.mojang.serialization.Codec;
@@ -178,6 +179,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -186,20 +188,22 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.tags.TagNetworkSerialization;
 public class RegistryDataLoader {
-    public static final List<RegistryData<?>> WORLD_REGISTRIES;
-    public static final List<RegistryData<?>> DIMENSION_REGISTRIES;
-    public static final List<RegistryData<?>> RELOADABLE_REGISTRIES;
-    public static final List<RegistryData<?>> SYNCHRONIZED_REGISTRIES;
-    public static CompletableFuture<RegistryAccess.Frozen> load(ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> contextRegistries, List<RegistryData<?>> registriesToLoad, Executor executor);
-    public static CompletableFuture<RegistryAccess.Frozen> load(Map<ResourceKey<? extends Registry<?>>, NetworkedRegistryData> entries, ResourceProvider knownDataSource, List<HolderLookup.RegistryLookup<?>> contextRegistries, List<RegistryData<?>> registriesToLoad, Executor executor);
-    public static record RegistryData<T>(ResourceKey<? extends Registry<T>> key, Codec<T> elementCodec, RegistryValidator<T> validator) {
+    public static final List<RegistryDataLoader.RegistryData<?>> WORLD_REGISTRIES;
+    public static final List<RegistryDataLoader.RegistryData<?>> DIMENSION_REGISTRIES;
+    public static final List<RegistryDataLoader.RegistryData<?>> RELOADABLE_REGISTRIES;
+    public static final List<RegistryDataLoader.RegistryData<?>> SYNCHRONIZED_REGISTRIES;
+    public static Stream<ResourceKey<? extends Registry<?>>> allLoadableRegistries();
+    public static Stream<ResourceKey<? extends Registry<?>>> allKnownRegistries();
+    public static CompletableFuture<RegistryAccess.Frozen> load(ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> contextRegistries, List<RegistryDataLoader.RegistryData<?>> registriesToLoad, Executor executor);
+    public static CompletableFuture<RegistryAccess.Frozen> load(Map<ResourceKey<? extends Registry<?>>, RegistryDataLoader.NetworkedRegistryData> entries, ResourceProvider knownDataSource, List<HolderLookup.RegistryLookup<?>> contextRegistries, List<RegistryDataLoader.RegistryData<?>> registriesToLoad, Executor executor);
+    interface LoaderFactory {
+        <T> RegistryLoadTask<T> create(RegistryDataLoader.RegistryData<T> data, Map<ResourceKey<?>, Exception> loadingErrors);
+    }
+    public record NetworkedRegistryData(List<RegistrySynchronization.PackedRegistryEntry> elements, TagNetworkSerialization.NetworkPayload tags) {
+    }
+    public record RegistryData<T>(ResourceKey<? extends Registry<T>> key, Codec<T> elementCodec, RegistryValidator<T> validator) {
         private RegistryData(ResourceKey<? extends Registry<T>> key, Codec<T> elementCodec);
         public void runWithArguments(BiConsumer<ResourceKey<? extends Registry<T>>, Codec<T>> output);
-    }
-    public static record NetworkedRegistryData(List<RegistrySynchronization.PackedRegistryEntry> elements, TagNetworkSerialization.NetworkPayload tags) {
-    }
-    interface LoaderFactory {
-        <T> RegistryLoadTask<T> create(RegistryData<T> data, Map<ResourceKey<?>, Exception> loadingErrors);
     }
 }
 //// RegistryLoadTask.java
@@ -214,6 +218,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.ConcurrentHolderGetter;
@@ -228,46 +233,39 @@ public abstract class RegistryLoadTask<T> {
     protected RegistryLoadTask(RegistryDataLoader.RegistryData<T> data, Lifecycle lifecycle, Map<ResourceKey<?>, Exception> loadingErrors);
     protected ResourceKey<? extends Registry<T>> registryKey();
     protected Registry<T> readOnlyRegistry();
-    public abstract CompletableFuture<?> load(RegistryOps.RegistryInfoLookup context, Executor executor);
-    protected void registerElements(Stream<PendingRegistration<T>> elements);
+    public abstract CompletableFuture<?> load(HolderGetter.Provider context, Executor executor);
+    protected void registerElements(Stream<RegistryLoadTask.PendingRegistration<T>> elements);
     protected void registerTags(Map<TagKey<T>, List<Holder<T>>> pendingTags);
     public boolean freezeRegistry(Map<ResourceKey<?>, Exception> loadingErrors);
     public Optional<Registry<T>> validateRegistry(Map<ResourceKey<?>, Exception> loadingErrors);
-    protected static record PendingRegistration<T>(ResourceKey<T> key, Either<T, Exception> value, RegistrationInfo registrationInfo) {
+    protected record PendingRegistration<T>(ResourceKey<T> key, Either<T, Exception> value, RegistrationInfo registrationInfo) {
         public static <T> Either<T, Exception> loadFromResource(Decoder<T> elementDecoder, RegistryOps<JsonElement> ops, ResourceKey<T> elementKey, Resource thunk);
         public static <T> Either<T, Exception> findAndLoadFromResource(Decoder<T> elementDecoder, RegistryOps<JsonElement> ops, ResourceKey<T> elementKey, FileToIdConverter converter, ResourceProvider resourceProvider);
         public static <T> Either<T, Exception> loadFromNetwork(Decoder<T> elementDecoder, RegistryOps<Tag> ops, ResourceKey<T> elementKey, Tag contents);
     }
 }
 //// RegistryOps.java
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 public class RegistryOps<T> extends DelegatingOps<T> {
-    public static <T> RegistryOps<T> create(DynamicOps<T> parent, HolderLookup.Provider lookupProvider);
-    public static <T> RegistryOps<T> create(DynamicOps<T> parent, RegistryInfoLookup lookupProvider);
-    public static <T> Dynamic<T> injectRegistryContext(Dynamic<T> dynamic, HolderLookup.Provider lookupProvider);
-    private RegistryOps(DynamicOps<T> parent, RegistryInfoLookup lookupProvider);
+    public static <T> RegistryOps<T> create(DynamicOps<T> parent, HolderGetter.Provider getterProvider);
+    public static <T> Dynamic<T> injectRegistryContext(Dynamic<T> dynamic, HolderGetter.Provider lookupProvider);
+    private RegistryOps(DynamicOps<T> parent, HolderGetter.Provider getterProvider);
     public <U> RegistryOps<U> withParent(DynamicOps<U> parent);
-    public <E> Optional<HolderGetter<E>> getter(ResourceKey<? extends Registry<? extends E>> registryKey);
+    public <E> Optional<? extends HolderGetter<E>> getter(ResourceKey<? extends Registry<? extends E>> registryKey);
     public boolean equals(Object obj);
     public int hashCode();
+    public static <E, O> RecordCodecBuilder<O, E> retrieveRegistryContext(Function<RegistryOps<?>, DataResult<E>> getter);
+    public static <O> RecordCodecBuilder<O, HolderGetter.Provider> retrieveGetterProvider();
     public static <E, O> RecordCodecBuilder<O, HolderGetter<E>> retrieveGetter(ResourceKey<? extends Registry<? extends E>> registryKey);
     public static <E, O> RecordCodecBuilder<O, Holder.Reference<E>> retrieveElement(ResourceKey<E> key);
-    static final class HolderLookupAdapter implements RegistryInfoLookup {
-        public HolderLookupAdapter(HolderLookup.Provider lookupProvider);
-        public <E> Optional<HolderGetter<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey);
-        public boolean equals(Object obj);
-        public int hashCode();
-    }
-    public interface RegistryInfoLookup {
-        <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey);
-    }
 }
 //// RegistryValidator.java
 import java.util.Map;
@@ -287,10 +285,12 @@ import java.util.function.UnaryOperator;
 import net.minecraft.core.Registry;
 import net.minecraft.network.codec.StreamCodec;
 public class ResourceKey<T> {
+    public static final Codec<ResourceKey<? extends Registry<?>>> REGISTRY_CODEC;
     public static final StreamCodec<ByteBuf, ResourceKey<? extends Registry<?>>> REGISTRY_STREAM_CODEC;
     public static <T> Codec<ResourceKey<T>> codec(ResourceKey<? extends Registry<T>> registryName);
     public static <T> StreamCodec<ByteBuf, ResourceKey<T>> streamCodec(ResourceKey<? extends Registry<T>> registryName);
-    public static <T> ResourceKey<T> create(ResourceKey<? extends Registry<T>> registryName, Identifier location);
+    public static <T> ResourceKey<T> create(ResourceKey<? extends Registry<? extends T>> registryName, Identifier location);
+    public static <T> ResourceKey<Registry<T>> createRegistryKey(Identifier root, Identifier identifier);
     public static <T> ResourceKey<Registry<T>> createRegistryKey(Identifier identifier);
     private ResourceKey(Identifier registryName, Identifier identifier);
     public String toString();
@@ -301,7 +301,7 @@ public class ResourceKey<T> {
     public Identifier identifier();
     public Identifier registry();
     public ResourceKey<Registry<T>> registryKey();
-    static record InternKey(Identifier registry, Identifier identifier) {
+    record InternKey(Identifier registry, Identifier identifier) {
     }
 }
 //// ResourceManagerRegistryLoadTask.java
@@ -309,8 +309,9 @@ import com.mojang.serialization.Lifecycle;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.server.packs.resources.ResourceManager;
 public class ResourceManagerRegistryLoadTask<T> extends RegistryLoadTask<T> {
     public ResourceManagerRegistryLoadTask(RegistryDataLoader.RegistryData<T> data, Lifecycle lifecycle, Map<ResourceKey<?>, Exception> loadingErrors, ResourceManager resourceManager);
-    public CompletableFuture<?> load(RegistryOps.RegistryInfoLookup context, Executor executor);
+    public CompletableFuture<?> load(HolderGetter.Provider context, Executor executor);
 }

@@ -85,4 +85,5 @@ public class BlockItemTags {
     public static final BlockItemTagId SIGNS = BlockItemTagId.create("standing_signs", "signs");
     public static final BlockItemTagId HANGING_SIGNS = BlockItemTagId.create("ceiling_hanging_signs", "hanging_signs");
     public static final BlockItemTagId BEE_FOOD = BlockItemTagId.create("bee_attractive", "bee_food");
+    public static final BlockItemTagId JUKEBOX_CONTAINERS = null;
 }

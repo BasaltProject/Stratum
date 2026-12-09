@@ -19,24 +19,24 @@ import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.phys.Vec3;
 public interface AllOf {
     static <T, A extends T> MapCodec<A> codec(Codec<T> topLevelCodec, Function<List<T>, A> constructor, Function<A, List<T>> accessor);
-    static EntityEffects entityEffects(EnchantmentEntityEffect... effects);
-    static LocationBasedEffects locationBasedEffects(EnchantmentLocationBasedEffect... effects);
-    static ValueEffects valueEffects(EnchantmentValueEffect... effects);
-    public static record EntityEffects(List<EnchantmentEntityEffect> effects) implements EnchantmentEntityEffect {
-        public static final MapCodec<EntityEffects> CODEC;
+    static AllOf.EntityEffects entityEffects(EnchantmentEntityEffect... effects);
+    static AllOf.LocationBasedEffects locationBasedEffects(EnchantmentLocationBasedEffect... effects);
+    static AllOf.ValueEffects valueEffects(EnchantmentValueEffect... effects);
+    record EntityEffects(List<EnchantmentEntityEffect> effects) implements EnchantmentEntityEffect {
+        public static final MapCodec<AllOf.EntityEffects> CODEC;
         public void apply(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position);
-        public MapCodec<EntityEffects> codec();
+        public MapCodec<AllOf.EntityEffects> codec();
     }
-    public static record LocationBasedEffects(List<EnchantmentLocationBasedEffect> effects) implements EnchantmentLocationBasedEffect {
-        public static final MapCodec<LocationBasedEffects> CODEC;
+    record LocationBasedEffects(List<EnchantmentLocationBasedEffect> effects) implements EnchantmentLocationBasedEffect {
+        public static final MapCodec<AllOf.LocationBasedEffects> CODEC;
         public void onChangedBlock(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position, boolean becameActive);
         public void onDeactivated(EnchantedItemInUse item, Entity entity, Vec3 position, int level);
-        public MapCodec<LocationBasedEffects> codec();
+        public MapCodec<AllOf.LocationBasedEffects> codec();
     }
-    public static record ValueEffects(List<EnchantmentValueEffect> effects) implements EnchantmentValueEffect {
-        public static final MapCodec<ValueEffects> CODEC;
+    record ValueEffects(List<EnchantmentValueEffect> effects) implements EnchantmentValueEffect {
+        public static final MapCodec<AllOf.ValueEffects> CODEC;
         public float process(int enchantmentLevel, RandomSource random, float value);
-        public MapCodec<ValueEffects> codec();
+        public MapCodec<AllOf.ValueEffects> codec();
     }
 }
 //// ApplyEntityImpulse.java
@@ -131,14 +131,14 @@ public record EnchantmentAttributeEffect(Identifier id, Holder<Attribute> attrib
 //// EnchantmentEntityEffect.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.phys.Vec3;
 public interface EnchantmentEntityEffect extends EnchantmentLocationBasedEffect {
     Codec<EnchantmentEntityEffect> CODEC;
-    static MapCodec<? extends EnchantmentEntityEffect> bootstrap(Registry<MapCodec<? extends EnchantmentEntityEffect>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentEntityEffect>> registry);
     void apply(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position);
     default void onChangedBlock(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position, boolean becameActive);
     MapCodec<? extends EnchantmentEntityEffect> codec();
@@ -146,14 +146,14 @@ public interface EnchantmentEntityEffect extends EnchantmentLocationBasedEffect 
 //// EnchantmentLocationBasedEffect.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.phys.Vec3;
 public interface EnchantmentLocationBasedEffect {
     Codec<EnchantmentLocationBasedEffect> CODEC;
-    static MapCodec<? extends EnchantmentLocationBasedEffect> bootstrap(Registry<MapCodec<? extends EnchantmentLocationBasedEffect>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentLocationBasedEffect>> registry);
     void onChangedBlock(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position, boolean becameActive);
     default void onDeactivated(EnchantedItemInUse item, Entity entity, Vec3 position, int level);
     MapCodec<? extends EnchantmentLocationBasedEffect> codec();
@@ -161,11 +161,11 @@ public interface EnchantmentLocationBasedEffect {
 //// EnchantmentValueEffect.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.util.RandomSource;
 public interface EnchantmentValueEffect {
     Codec<EnchantmentValueEffect> CODEC;
-    static MapCodec<? extends EnchantmentValueEffect> bootstrap(Registry<MapCodec<? extends EnchantmentValueEffect>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentValueEffect>> registry);
     float process(int enchantmentLevel, RandomSource random, float inputValue);
     MapCodec<? extends EnchantmentValueEffect> codec();
 }
@@ -186,7 +186,7 @@ import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-public record ExplodeEffect(boolean attributeToUser, Optional<Holder<DamageType>> damageType, Optional<LevelBasedValue> knockbackMultiplier, Optional<HolderSet<Block>> immuneBlocks, Vec3 offset, LevelBasedValue radius, boolean createFire, Level.ExplosionInteraction blockInteraction, ParticleOptions smallParticle, ParticleOptions largeParticle, WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> sound) implements EnchantmentEntityEffect {
+public record ExplodeEffect(boolean attributeToUser, Optional<Holder<DamageType>> damageType, Optional<LevelBasedValue> knockbackMultiplier, Optional<HolderSet<Block>> immuneBlocks, Vec3 offset, LevelBasedValue radius, boolean createFire, Level.ExplosionInteraction blockInteraction, Optional<ParticleOptions> smallParticle, Optional<ParticleOptions> largeParticle, WeightedList<ExplosionParticleInfo> blockParticles, Optional<Holder<SoundEvent>> sound) implements EnchantmentEntityEffect {
     public static final MapCodec<ExplodeEffect> CODEC;
     public void apply(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position);
     public MapCodec<ExplodeEffect> codec();
@@ -329,29 +329,29 @@ import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.phys.Vec3;
-public record SpawnParticlesEffect(ParticleOptions particle, PositionSource horizontalPosition, PositionSource verticalPosition, VelocitySource horizontalVelocity, VelocitySource verticalVelocity, FloatProvider speed) implements EnchantmentEntityEffect {
+public record SpawnParticlesEffect(ParticleOptions particle, SpawnParticlesEffect.PositionSource horizontalPosition, SpawnParticlesEffect.PositionSource verticalPosition, SpawnParticlesEffect.VelocitySource horizontalVelocity, SpawnParticlesEffect.VelocitySource verticalVelocity, FloatProvider speed) implements EnchantmentEntityEffect {
     public static final MapCodec<SpawnParticlesEffect> CODEC;
-    public static PositionSource offsetFromEntityPosition(float offset);
-    public static PositionSource inBoundingBox();
-    public static VelocitySource movementScaled(float scale);
-    public static VelocitySource fixedVelocity(FloatProvider provider);
+    public static SpawnParticlesEffect.PositionSource offsetFromEntityPosition(float offset);
+    public static SpawnParticlesEffect.PositionSource inBoundingBox();
+    public static SpawnParticlesEffect.VelocitySource movementScaled(float scale);
+    public static SpawnParticlesEffect.VelocitySource fixedVelocity(FloatProvider provider);
     public void apply(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, Entity entity, Vec3 position);
     public MapCodec<SpawnParticlesEffect> codec();
-    public static enum PositionSourceType implements StringRepresentable {
+    public record PositionSource(SpawnParticlesEffect.PositionSourceType type, float offset, float scale) {
+        public static final MapCodec<SpawnParticlesEffect.PositionSource> CODEC;
+        public double getCoordinate(double position, double center, float boundingBoxSpan, RandomSource random);
+    }
+    public enum PositionSourceType implements StringRepresentable {
         ENTITY_POSITION, BOUNDING_BOX;
-        public static final Codec<PositionSourceType> CODEC;
+        public static final Codec<SpawnParticlesEffect.PositionSourceType> CODEC;
         public double getCoordinate(double position, double center, float boundingBoxSpan, RandomSource random);
         public String getSerializedName();
         interface CoordinateSource {
             double getCoordinate(double pos, double center, float boundingBoxSpan, RandomSource random);
         }
     }
-    public static record PositionSource(PositionSourceType type, float offset, float scale) {
-        public static final MapCodec<PositionSource> CODEC;
-        public double getCoordinate(double position, double center, float boundingBoxSpan, RandomSource random);
-    }
-    public static record VelocitySource(float movementScale, FloatProvider base) {
-        public static final MapCodec<VelocitySource> CODEC;
+    public record VelocitySource(float movementScale, FloatProvider base) {
+        public static final MapCodec<SpawnParticlesEffect.VelocitySource> CODEC;
         public double getVelocity(double movement, RandomSource random);
     }
 }

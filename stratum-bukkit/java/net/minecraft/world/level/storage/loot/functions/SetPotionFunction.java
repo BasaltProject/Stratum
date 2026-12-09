@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetPotionFunction extends LootItemConditionalFunction {
     public static final MapCodec<SetPotionFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetPotionFunction.class, "MAP_CODEC");
     private final Holder<Potion> potion;
@@ -26,5 +27,8 @@ public class SetPotionFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> setPotion(Holder<Potion> value) {
         return simpleBuilder(condition -> new SetPotionFunction(condition, value));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

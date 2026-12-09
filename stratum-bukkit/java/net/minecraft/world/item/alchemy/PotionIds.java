@@ -48,4 +48,6 @@ public class PotionIds {
     public static final ResourceKey<Potion> WEAVING = ResourceKey.create(net.minecraft.core.registries.Registries.POTION, net.minecraft.resources.Identifier.withDefaultNamespace("weaving"));
     public static final ResourceKey<Potion> OOZING = ResourceKey.create(net.minecraft.core.registries.Registries.POTION, net.minecraft.resources.Identifier.withDefaultNamespace("oozing"));
     public static final ResourceKey<Potion> INFESTED = ResourceKey.create(net.minecraft.core.registries.Registries.POTION, net.minecraft.resources.Identifier.withDefaultNamespace("infested"));
+    public static final ResourceKey<Potion> FREEZING = null;
+    public static final ResourceKey<Potion> LONG_FREEZING = null;
 }

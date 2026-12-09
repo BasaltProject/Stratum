@@ -135,4 +135,6 @@ public class Heightmap {
     public static enum Usage {
         WORLDGEN, LIVE_WORLD, CLIENT;
     }
+    public static void copyHeightmap(ChunkAccess chunk, Heightmap.Types fromType, Heightmap.Types toType) {
+    }
 }

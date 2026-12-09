@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -14,9 +15,12 @@ import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.util.StringRepresentable;
-public class StringRepresentableArgument<T extends Enum<T> & StringRepresentable> implements ArgumentType<T> {
+public abstract class StringRepresentableArgument<T extends Enum<T> & StringRepresentable> implements SerializableArgument.ContextFree<T> {
     private static final DynamicCommandExceptionType kInvalid = new DynamicCommandExceptionType(value -> Component.translatableEscape("argument.enum.invalid", value));
     private final Supplier<T[]> values;
+
+    @Override
+    public abstract SerializableArgument.Type<? extends StringRepresentableArgument<T>> type();
 
     private java.util.stream.Stream<String> names() {
         return java.util.Arrays.stream(values.get()).map(value -> convertId(value.getSerializedName()));
@@ -36,7 +40,7 @@ public class StringRepresentableArgument<T extends Enum<T> & StringRepresentable
         }
         throw kInvalid.createWithContext(reader, text);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggest(names().toList(), builder);
     }
     public Collection<String> getExamples() {

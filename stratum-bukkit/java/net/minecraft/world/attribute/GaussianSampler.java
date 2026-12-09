@@ -28,9 +28,13 @@ public class GaussianSampler {
     @FunctionalInterface
     public interface Accumulator<V> {
         void accumulate(double weight, V value);
-    }
+            default void accumulate(int sampleX, int sampleY, int sampleZ, double weight) {
+        }
+}
     @FunctionalInterface
     public interface Sampler<V> {
         V get(int x, int y, int z);
+    }
+    public static void sample(Vec3 position, GaussianSampler.Accumulator accumulator) {
     }
 }

@@ -18,7 +18,6 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
@@ -26,6 +25,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.material.condition.ConditionEvaluator;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.Noise;
+import net.minecraft.world.level.biome.BiomeResolver;
 
 public final class MaterialRuleContext {
     private static final int kBelowPreliminarySurface = 8;
@@ -34,7 +34,7 @@ public final class MaterialRuleContext {
     private final DensityVolume expectedVolume;
     private final DensitySamplerSet densitySamplers;
     private final Function<BlockPos, Holder<Biome>> biomeGetter;
-    private final WorldGenerationContext context;
+    private final VerticalAnchor.Context context;
     private final Set<Holder<Biome>> possibleBiomes;
     private final DensityVolume preliminarySurfaceVolume;
     private DensityBuffer preliminarySurfaceBuffer;
@@ -59,7 +59,7 @@ public final class MaterialRuleContext {
     private int stoneAbove;
 
     MaterialRuleContext(MaterialSystem system, RandomState randomState, DensityVolume expectedVolume,
-        DensitySamplerSet densitySamplers, Function<BlockPos, Holder<Biome>> biomeGetter, WorldGenerationContext context,
+        DensitySamplerSet densitySamplers, Function<BlockPos, Holder<Biome>> biomeGetter, VerticalAnchor.Context context,
         Set<Holder<Biome>> possibleBiomes) {
         this.system = system;
         this.randomState = randomState;
@@ -279,5 +279,20 @@ public final class MaterialRuleContext {
                 return body.getAsBoolean();
             }
         };
+    }
+    public MaterialRuleContext(MaterialSystem system, RandomState randomState, DensityVolume expectedVolume, DensitySamplerSet densitySamplers, BiomeResolver biomeGetter, Set<Holder<Biome>> possibleBiomes) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.material.MaterialRuleContext#<init>");
+    }
+    class PrefillableDensityGetter implements MaterialRules.DensityGetter {
+        private PrefillableDensityGetter(DensitySampler.Bound sampler, boolean is2d, DensityVolume prefillVolume) {
+            
+        }
+        public void prefillIfNeeded() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.material.MaterialRuleContext.PrefillableDensityGetter#prefillIfNeeded");
+        }
+        public float get() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.material.MaterialRuleContext.PrefillableDensityGetter#get");
+        }
     }
 }

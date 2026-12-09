@@ -38,6 +38,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 public class Strider extends Animal implements ItemSteerable {
     public Strider(EntityType<? extends Strider> strider, Level level) {
         super(strider, level);
@@ -203,4 +205,13 @@ public class Strider extends Animal implements ItemSteerable {
     public boolean isOnFire() {
         return super.isOnFire();
     }
+    protected void addAdditionalSaveData(ValueOutput output) {
+    }
+    protected void readAdditionalSaveData(ValueInput input) {
+    }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.monster.Strider#getSaddleEquipSound");
+    }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

@@ -8,7 +8,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextUser;
-public interface LootItemFunction extends LootContextUser, BiFunction<ItemStack, LootContext, ItemStack> {
+import net.minecraft.world.level.storage.loot.Validatable;
+public interface LootItemFunction extends LootContextUser, BiFunction<ItemStack, LootContext, ItemStack>, Validatable {
     MapCodec<? extends LootItemFunction> codec();
     static Consumer<ItemStack> decorate(Optional<Holder<LootItemFunction>> maybeFunction, Consumer<ItemStack> output, LootContext context) {
         if (maybeFunction.isEmpty()) {

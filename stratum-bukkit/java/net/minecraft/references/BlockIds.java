@@ -126,4 +126,5 @@ public class BlockIds {
     private static ColorCollection<ResourceKey<Block>> colored(String base) {
         return ColorCollection.prefixWithColor(ColorCollection.create(base)).map(BlockIds::k);
     }
+    public static final ResourceKey<Block> BRITTLE_ICE = null;
 }

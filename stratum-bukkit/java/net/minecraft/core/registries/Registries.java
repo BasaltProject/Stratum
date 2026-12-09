@@ -146,6 +146,12 @@ import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFlo
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 import net.minecraft.world.level.storage.loot.providers.score.ScoreboardNameProvider;
 import net.minecraft.world.timeline.Timeline;
+import java.util.List;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 
 public class Registries {
     public static final ResourceKey<Registry<Block>> BLOCK =
@@ -352,4 +358,9 @@ public class Registries {
     public static String componentsDirPath(ResourceKey<? extends Registry<?>> registryKey) {
         return "components/" + registryKey.identifier().getPath();
     }
+    public static final ResourceKey<Registry<SerializableCustomSuggestion.Type<?>>> COMMAND_SUGGESTION_TYPE = null;
+    public static final ResourceKey<Registry<MapCodec<? extends DispenseBehavior>>> DISPENSE_BEHAVIOR_TYPE = null;
+    public static final ResourceKey<Registry<MapCodec<? extends RuleTest>>> RULE_TEST_TYPE = null;
+    public static final ResourceKey<Registry<BlockSoundSet>> BLOCK_SOUND_SET = null;
+    public static final ResourceKey<Registry<List<DispenseBehavior>>> DISPENSE_BEHAVIOR = null;
 }

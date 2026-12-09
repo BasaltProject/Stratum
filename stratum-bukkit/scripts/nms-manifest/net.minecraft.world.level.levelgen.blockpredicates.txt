@@ -20,10 +20,21 @@ public class AnyOfPredicate extends CombiningPredicate {
     public boolean test(LevelAccessor level, BlockPos origin);
     public BlockPredicateType<?> type();
 }
+//// BelowHeightmapPredicate.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
+public record BelowHeightmapPredicate(Heightmap.Types heightmap) implements BlockPredicate {
+    public static final MapCodec<BelowHeightmapPredicate> CODEC;
+    public boolean test(LevelAccessor level, BlockPos origin);
+    public BlockPredicateType<?> type();
+}
 //// BlockPredicate.java
 import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.function.BiPredicate;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Directional;
@@ -31,12 +42,15 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.material.Fluid;
 public interface BlockPredicate extends BiPredicate<LevelAccessor, BlockPos> {
     Codec<BlockPredicate> CODEC;
     BlockPredicate ONLY_IN_AIR_PREDICATE;
     BlockPredicate ONLY_IN_AIR_OR_WATER_PREDICATE;
+    StatePropertiesPredicate FLUID_SOURCE_BLOCK;
+    StatePropertiesPredicate ANY_FLUID_STATE;
     BlockPredicateType<?> type();
     static BlockPredicate allOf(List<BlockPredicate> predicates);
     static BlockPredicate allOf(BlockPredicate... predicates);
@@ -51,8 +65,10 @@ public interface BlockPredicate extends BiPredicate<LevelAccessor, BlockPos> {
     static BlockPredicate matchesTag(Directional directional, TagKey<Block> tag);
     static BlockPredicate matchesTag(TagKey<Block> tag);
     static BlockPredicate matchesFluids(Directional directional, Fluid... fluids);
-    static BlockPredicate matchesFluids(Vec3i offset, List<Fluid> fluids);
+    static BlockPredicate matchesSourceFluids(Directional directional, Fluid... fluids);
+    static BlockPredicate matchesFluids(Vec3i offset, List<Fluid> fluids, StatePropertiesPredicate stateProperties);
     static BlockPredicate matchesFluids(Fluid... fluids);
+    static BlockPredicate matchesSourceFluids(Fluid... fluids);
     static BlockPredicate not(BlockPredicate predicate);
     static BlockPredicate replaceable();
     static BlockPredicate wouldSurvive(Block block);
@@ -66,6 +82,7 @@ public interface BlockPredicate extends BiPredicate<LevelAccessor, BlockPos> {
     static BlockPredicate unobstructed();
     static BlockPredicate heightRange(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
     static BlockPredicate volumeMatch(Vec3i min, Vec3i max, BlockPredicate match);
+    static BlockPredicate belowHeightmap(Heightmap.Types heightmap);
 }
 //// BlockPredicateType.java
 import com.mojang.serialization.MapCodec;
@@ -86,6 +103,7 @@ public interface BlockPredicateType<P extends BlockPredicate> {
     BlockPredicateType<UnobstructedPredicate> UNOBSTRUCTED;
     BlockPredicateType<HeightRangePredicate> HEIGHT_RANGE;
     BlockPredicateType<VolumeMatchPredicate> VOLUME_MATCH;
+    BlockPredicateType<BelowHeightmapPredicate> BELOW_HEIGHTMAP;
     MapCodec<P> codec();
 }
 //// CombiningPredicate.java
@@ -168,13 +186,14 @@ public class MatchingBlocksPredicate extends StateTestingPredicate {
 }
 //// MatchingFluidsPredicate.java
 import com.mojang.serialization.MapCodec;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 public class MatchingFluidsPredicate extends StateTestingPredicate {
     public static final MapCodec<MatchingFluidsPredicate> CODEC;
-    public MatchingFluidsPredicate(Vec3i offset, HolderSet<Fluid> fluids);
+    public MatchingFluidsPredicate(Vec3i offset, HolderSet<Fluid> fluids, StatePropertiesPredicate statePredicate);
     protected boolean test(BlockState state);
     public BlockPredicateType<?> type();
 }
@@ -209,15 +228,16 @@ public class SolidPredicate extends StateTestingPredicate {
     public BlockPredicateType<?> type();
 }
 //// StateTestingPredicate.java
-import com.mojang.datafixers.Products;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.datafixers.Products.P1;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 public abstract class StateTestingPredicate implements BlockPredicate {
     protected final Vec3i offset;
-    protected static <P extends StateTestingPredicate> Products.P1<RecordCodecBuilder.Mu<P>, Vec3i> stateTestingCodec(RecordCodecBuilder.Instance<P> instance);
+    protected static <P extends StateTestingPredicate> P1<Mu<P>, Vec3i> stateTestingCodec(Instance<P> instance);
     protected StateTestingPredicate(Vec3i offset);
     public final boolean test(LevelAccessor level, BlockPos origin);
     protected abstract boolean test(BlockState state);

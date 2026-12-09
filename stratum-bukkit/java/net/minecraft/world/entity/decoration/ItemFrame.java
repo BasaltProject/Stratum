@@ -202,4 +202,7 @@ public class ItemFrame extends HangingEntity {
     public void move(MoverType moverType, Vec3 delta) {
         return;
     }
+    public void kill(ServerLevel level) {
+        super.kill(level);
+    }
 }

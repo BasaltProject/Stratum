@@ -39,7 +39,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 public class ChunkHolder extends GenerationChunkHolder {
     public static final ChunkResult<LevelChunk> UNLOADED_LEVEL_CHUNK;
-    public ChunkHolder(ChunkPos pos, int ticketLevel, LevelHeightAccessor levelHeightAccessor, LevelLightEngine lightEngine, LevelChangeListener onLevelChange, PlayerProvider playerProvider);
+    public ChunkHolder(ChunkPos pos, int ticketLevel, LevelHeightAccessor levelHeightAccessor, LevelLightEngine lightEngine, ChunkHolder.LevelChangeListener onLevelChange, ChunkHolder.PlayerProvider playerProvider);
     public CompletableFuture<ChunkResult<LevelChunk>> getTickingChunkFuture();
     public CompletableFuture<ChunkResult<LevelChunk>> getEntityTickingChunkFuture();
     public CompletableFuture<ChunkResult<LevelChunk>> getFullChunkFuture();
@@ -178,6 +178,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
     protected void addEntity(Entity entity);
     protected void removeEntity(Entity entity);
     protected void tick();
+    protected void sendEntityChanges();
     public void sendToTrackingPlayers(Entity entity, Packet<? super ClientGamePacketListener> packet);
     public void sendToTrackingPlayersFiltered(Entity entity, Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> targetPredicate);
     protected void sendToTrackingPlayersAndSelf(Entity entity, Packet<? super ClientGamePacketListener> packet);
@@ -205,6 +206,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
         public void removePlayer(ServerPlayer player);
         public void updatePlayer(ServerPlayer player);
         public void updatePlayers(List<ServerPlayer> players);
+        public void sendChanges();
     }
 }
 //// ChunkResult.java
@@ -222,7 +224,7 @@ public interface ChunkResult<T> {
     ChunkResult<T> ifSuccess(Consumer<T> consumer);
     <R> ChunkResult<R> map(Function<T, R> map);
     <E extends Throwable> T orElseThrow(Supplier<E> exceptionSupplier) throws E;
-    public static record Success<T>(T value) implements ChunkResult<T> {
+    record Fail<T>(Supplier<String> error) implements ChunkResult<T> {
         public boolean isSuccess();
         public T orElse(T orElse);
         public String getError();
@@ -230,7 +232,7 @@ public interface ChunkResult<T> {
         public <R> ChunkResult<R> map(Function<T, R> map);
         public <E extends Throwable> T orElseThrow(Supplier<E> exceptionSupplier) throws E;
     }
-    public static record Fail<T>(Supplier<String> error) implements ChunkResult<T> {
+    record Success<T>(T value) implements ChunkResult<T> {
         public boolean isSuccess();
         public T orElse(T orElse);
         public String getError();
@@ -268,10 +270,10 @@ public class ChunkTaskPriorityQueue {
     protected void resortChunkTasks(int oldPriority, ChunkPos pos, int newPriority);
     protected void submit(Runnable task, long chunkPos, int level);
     protected void release(long pos, boolean unschedule);
-    public TasksForChunk pop();
+    public ChunkTaskPriorityQueue. TasksForChunk pop();
     public boolean hasWork();
     public String toString();
-    public static record TasksForChunk(long chunkPos, List<Runnable> tasks) {
+    public record TasksForChunk(long chunkPos, List<Runnable> tasks) {
     }
 }
 //// ChunkTracker.java
@@ -294,13 +296,15 @@ public interface ChunkTrackingView {
     static void difference(ChunkTrackingView from, ChunkTrackingView to, Consumer<ChunkPos> onEnter, Consumer<ChunkPos> onLeave);
     default boolean contains(ChunkPos pos);
     default boolean contains(int x, int z);
+    default boolean containsChunkAround(int chunkX, int chunkZ, int radius);
+    default boolean containsChunkAround(int chunkX, int chunkZ, int negativeXOffset, int xOffset, int negativeZOffset, int zOffset);
     boolean contains(int chunkX, int chunkZ, boolean includeNeighbors);
     void forEach(Consumer<ChunkPos> consumer);
     default boolean isInViewDistance(int chunkX, int chunkZ);
     static boolean isInViewDistance(int centerX, int centerZ, int viewDistance, int chunkX, int chunkZ);
     static boolean isWithinDistance(int centerX, int centerZ, int viewDistance, int chunkX, int chunkZ, boolean includeNeighbors);
-    public static record Positioned(ChunkPos center, int viewDistance) implements ChunkTrackingView {
-        boolean squareIntersects(Positioned other);
+    record Positioned(ChunkPos center, int viewDistance) implements ChunkTrackingView {
+        boolean squareIntersects(ChunkTrackingView.Positioned other);
         public boolean contains(int chunkX, int chunkZ, boolean includeNeighbors);
         public void forEach(Consumer<ChunkPos> consumer);
     }
@@ -383,7 +387,7 @@ public abstract class DistanceManager {
         protected int getLevelFromSource(long to);
         public void runAllUpdates();
     }
-    class PlayerTicketTracker extends FixedPlayerDistanceChunkTracker {
+    class PlayerTicketTracker extends DistanceManager.FixedPlayerDistanceChunkTracker {
         protected PlayerTicketTracker(int maxDistance);
         protected void onLevelChange(long node, int oldLevel, int level);
         public void updateViewDistance(int viewDistance);
@@ -454,13 +458,12 @@ public class LoadingChunkTracker extends ChunkTracker {
 }
 //// ParticleStatus.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 public enum ParticleStatus {
     ALL, DECREASED, MINIMAL;
+    public static final EnumStreamCodec<ParticleStatus> STREAM_CODEC;
     public static final Codec<ParticleStatus> LEGACY_CODEC;
-    public static final StreamCodec<ByteBuf, ParticleStatus> STREAM_CODEC;
     public Component caption();
 }
 //// PlayerMap.java
@@ -617,7 +620,7 @@ import net.minecraft.world.entity.UpdateInterval;
 import net.minecraft.world.phys.Vec3;
 public class ServerEntity {
     public static final int FORCED_POS_UPDATE_PERIOD = 60;
-    public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, Synchronizer synchronizer);
+    public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, ServerEntity.Synchronizer synchronizer);
     public void sendChanges();
     public void removePairing(ServerPlayer player);
     public void addPairing(ServerPlayer player);
@@ -711,7 +714,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -723,6 +725,7 @@ import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.entity.LevelCallback;
 import net.minecraft.world.level.entity.LevelEntityGetter;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -748,11 +751,10 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     public static final IntProvider THUNDER_DURATION;
     public boolean noSave;
     protected final Raids raids;
-    public ServerLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess levelStorage, ServerLevelData levelData, ResourceKey<Level> dimension, LevelStem levelStem, boolean isDebug, long biomeZoomSeed, List<CustomSpawner> customSpawners, boolean tickTime);
+    public ServerLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess levelStorage, ServerLevelData levelData, ResourceKey<Level> dimension, LevelStem levelStem, List<CustomSpawner> customSpawners, boolean tickTime);
     public int getNextEntityId();
     public void setDragonFight(EnderDragonFight fight);
-    public Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
-    public BiomeResolver uncachedBiomeResolver();
+    public Holder<Biome> getUncachedBiome(int x, int y, int z);
     public StructureManager structureManager();
     public ServerClockManager clockManager();
     public EnvironmentAttributeSystem environmentAttributes();
@@ -875,6 +877,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     public boolean isSpawningMonsters();
     public void close() throws IOException;
     public String gatherChunkSourceStats();
+    public PersistentEntitySectionManager<Entity> getEntityManager();
     public boolean areEntitiesLoaded(long chunkKey);
     public boolean isPositionTickingWithEntitiesLoaded(long key);
     public boolean isPositionEntityTicking(BlockPos pos);
@@ -894,7 +897,6 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
     public boolean isCommandBlockEnabled();
     public boolean isSpawnerBlockEnabled();
     final class EntityCallbacks implements LevelCallback<Entity> {
-        private EntityCallbacks();
         public void onCreated(Entity entity);
         public void onDestroyed(Entity entity);
         public void onTickingStart(Entity entity);
@@ -914,6 +916,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -992,6 +995,8 @@ public class ServerPlayer extends Player {
     public final Object object;
     public boolean wonGame;
     public ServerPlayer(MinecraftServer server, ServerLevel level, GameProfile gameProfile, ClientInformation clientInformation);
+    public void updateFallDistanceAndCheckFallDamageForClientControlledEntity(Vec3 movement, boolean onGround);
+    public void fallDamageResettingHack(Vec3 fromPos);
     public BlockPos adjustSpawnLocation(ServerLevel level, BlockPos spawnSuggestion);
     protected void readAdditionalSaveData(ValueInput input);
     protected void addAdditionalSaveData(ValueOutput output);
@@ -1004,7 +1009,7 @@ public class ServerPlayer extends Player {
     public void initInventoryMenu();
     public void onEnterCombat();
     public void onLeaveCombat();
-    public void onInsideBlock(BlockState state);
+    public void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock);
     protected ItemCooldowns createItemCooldowns();
     public void tick();
     public void doTick();
@@ -1037,7 +1042,7 @@ public class ServerPlayer extends Player {
     public void stopSleepInBed(boolean forcefulWakeUp, boolean updateLevelList);
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source);
     protected void onChangedBlock(ServerLevel level, BlockPos pos);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public void onExplosionHit(Entity explosionCausedBy);
     protected void pushEntities();
     public void openTextEdit(SignBlockEntity sign, SignTextSlot slot);
@@ -1091,11 +1096,13 @@ public class ServerPlayer extends Player {
     public String getIpAddress();
     public void updateOptions(ClientInformation information);
     public ClientInformation clientInformation();
+    public String debugInfo(boolean includeLevelName);
     public boolean canChatInColor();
     public ChatVisiblity getChatVisibility();
     public int requestedViewDistance();
     public void sendServerStatus(ServerStatus status);
     public PermissionSet permissions();
+    public void cancelUsingItem();
     public void resetLastActionTime();
     public ServerStatsCounter getStats();
     public ServerRecipeBook getRecipeBook();
@@ -1109,9 +1116,9 @@ public class ServerPlayer extends Player {
     public boolean isChangingDimension();
     public void hasChangedDimension();
     public PlayerAdvancements getAdvancements();
-    public RespawnConfig getRespawnConfig();
+    public ServerPlayer. RespawnConfig getRespawnConfig();
     public void copyRespawnPosition(ServerPlayer player);
-    public void setRespawnPosition(RespawnConfig respawnConfig, boolean showMessage);
+    public void setRespawnPosition(ServerPlayer. RespawnConfig respawnConfig, boolean showMessage);
     public SectionPos getLastSectionPos();
     public void setLastSectionPos(SectionPos lastSectionPos);
     public ChunkTrackingView getChunkTrackingView();
@@ -1158,16 +1165,16 @@ public class ServerPlayer extends Player {
     public void requestDebugSubscriptions(Set<DebugSubscription<?>> subscriptions);
     public Set<DebugSubscription<?>> debugSubscriptions();
     public void swingAndResetAttackStrength(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity);
-    static record RespawnPosAngle(Vec3 position, float yaw, float pitch) {
-        public static RespawnPosAngle of(Vec3 position, BlockPos lookAtBlockPos, float pitch);
+    public record RespawnConfig(LevelData.RespawnData respawnData, boolean forced) {
+        public static final Codec<ServerPlayer.RespawnConfig> CODEC;
+        public boolean isSamePosition(ServerPlayer. RespawnConfig other);
     }
-    public static record RespawnConfig(LevelData.RespawnData respawnData, boolean forced) {
-        public static final Codec<RespawnConfig> CODEC;
-        public boolean isSamePosition(RespawnConfig other);
+    record RespawnPosAngle(Vec3 position, float yaw, float pitch) {
+        public static ServerPlayer.RespawnPosAngle of(Vec3 position, BlockPos lookAtBlockPos, float pitch);
     }
-    public static record SavedPosition(Optional<ResourceKey<Level>> dimension, Optional<Vec3> position, Optional<Vec2> rotation) {
-        public static final MapCodec<SavedPosition> MAP_CODEC;
-        public static final SavedPosition EMPTY;
+    public record SavedPosition(Optional<ResourceKey<Level>> dimension, Optional<Vec3> position, Optional<Vec2> rotation) {
+        public static final MapCodec<ServerPlayer.SavedPosition> MAP_CODEC;
+        public static final ServerPlayer.SavedPosition EMPTY;
     }
 }
 //// ServerPlayerGameMode.java
@@ -1239,7 +1246,7 @@ public class ThreadedLevelLightEngine extends LevelLightEngine implements AutoCl
     public CompletableFuture<ChunkAccess> lightChunk(ChunkAccess centerChunk, boolean lighted);
     public void tryScheduleUpdate();
     public CompletableFuture<?> waitForPendingTasks(int chunkX, int chunkZ);
-    static enum TaskType {
+    enum TaskType {
         PRE_UPDATE, POST_UPDATE;
     }
 }
@@ -1313,7 +1320,6 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -1346,8 +1352,7 @@ public class WorldGenRegion implements WorldGenLevel {
     public FluidState getFluidState(BlockPos pos);
     public Player getNearestPlayer(double x, double y, double z, double maxDist, Predicate<Entity> predicate);
     public int getSkyDarken();
-    public BiomeManager getBiomeManager();
-    public Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
+    public Holder<Biome> getUncachedBiome(int x, int y, int z);
     public LevelLightEngine getLightEngine();
     public boolean destroyBlock(BlockPos pos, boolean dropResources, Entity breaker, int updateLimit);
     public BlockEntity getBlockEntity(BlockPos pos);
@@ -1372,6 +1377,7 @@ public class WorldGenRegion implements WorldGenLevel {
     public int getSeaLevel();
     public RandomSource getRandom();
     public int getHeight(Heightmap.Types type, int x, int z);
+    public boolean anyHeightMatches(Heightmap.Types type, int minX, int minZ, int maxX, int maxZ, int requiredMinY, int requiredMaxY);
     public void playSound(Entity except, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch);
     public void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd);
     public void levelEvent(Entity source, int type, BlockPos pos, int data);

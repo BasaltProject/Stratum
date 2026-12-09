@@ -24,6 +24,7 @@ import net.minecraft.network.protocol.status.ClientStatusPacketListener;
 import net.minecraft.server.network.EventLoopGroupHolder;
 import net.minecraft.util.debugchart.LocalSampleLogger;
 import org.slf4j.Marker;
+import io.netty.channel.ChannelId;
 
 /** The per-client connection object whose single channel field plugins read to reach the netty pipeline. */
 public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -245,5 +246,30 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     }
     public void setBandwidthLogger(LocalSampleLogger bandwidthLogger) {
 
+    }
+    public static final Component PACKET_HANDLER_ERROR_DISCONNECT_REASON = null;
+    public ChannelId channelId() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.Connection#channelId");
+    }
+    public void initiateServerboundStatusConnection(ServerConnectionDetails hostInfo, ClientStatusPacketListener listener) {
+    }
+    public void initiateServerboundPlayConnection(ServerConnectionDetails hostInfo, ClientLoginPacketListener listener) {
+    }
+    public <S extends ServerboundPacketListener, C extends ClientboundPacketListener> void initiateServerboundPlayConnection(ServerConnectionDetails hostInfo, ProtocolInfo<S> outbound, ProtocolInfo<C> inbound, C listener, boolean transfer) {
+    }
+    public void disconnectNonBlocking(DisconnectionDetails details) {
+    }
+    public void setInboundEncryptionKey(Cipher decryptCipher) {
+    }
+    public void setOutboundEncryptionKey(Cipher encryptCipher) {
+    }
+    public void setupInboundCompression(int threshold, boolean validateDecompressed) {
+    }
+    public void setupOutboundCompression(int threshold) {
+    }
+    public void handleDisconnectionOnShutdown() {
+    }
+    public enum ClientboundDisconnectPacketType {
+        NONE, LOGIN, STRICT;
     }
 }

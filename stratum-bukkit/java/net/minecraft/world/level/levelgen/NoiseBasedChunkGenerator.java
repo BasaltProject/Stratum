@@ -21,6 +21,9 @@ import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import java.util.function.BiConsumer;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.world.level.chunk.ProtoChunk;
 public class NoiseBasedChunkGenerator extends ChunkGenerator {
     protected NoiseBasedChunkGenerator() {
         this.settings = null;
@@ -93,5 +96,14 @@ public class NoiseBasedChunkGenerator extends ChunkGenerator {
     }
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
 
+    }
+    protected NoiseBiomeResolver decorateBiomeResolver(Blender blender, ProtoChunk protoChunk, NoiseBiomeResolver noiseBiomeResolver) {
+        return super.decorateBiomeResolver(blender, protoChunk, noiseBiomeResolver);
+    }
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        super.addDebugScreenInfo(addFact, randomState, feetPos, samplerContext);
+    }
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
+        return super.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
     }
 }

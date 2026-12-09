@@ -181,13 +181,13 @@ public class PersistentEntitySectionManager<T extends EntityAccess> implements A
     public void dumpSections(Writer output) throws IOException;
     public String gatherStats();
     public int count();
-    static enum ChunkLoadStatus {
-        FRESH, PENDING, LOADED;
-    }
     class Callback implements EntityInLevelCallback {
         private Callback(T entity, long currentSectionKey, EntitySection<T> currentSection);
         public void onMove();
         public void onRemove(Entity.RemovalReason reason);
+    }
+    enum ChunkLoadStatus {
+        FRESH, PENDING, LOADED;
     }
 }
 //// TransientEntitySectionManager.java
@@ -200,7 +200,8 @@ public class TransientEntitySectionManager<T extends EntityAccess> {
     public LevelEntityGetter<T> getEntityGetter();
     public void addEntity(T entity);
     public int count();
-    public String gatherStats();
+    public int sectionCount();
+    public int tickingCount();
     class Callback implements EntityInLevelCallback {
         private Callback(T entity, long currentSectionKey, EntitySection<T> currentSection);
         public void onMove();

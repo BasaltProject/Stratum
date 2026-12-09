@@ -13,6 +13,9 @@ import net.minecraft.world.level.storage.loot.functions.FunctionUserBuilder;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.ConditionUserBuilder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import com.mojang.datafixers.Products.P2;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 public abstract class LootPoolEntryContainer implements ComposableEntryContainer, Validatable, org.basaltmc.stratum.bukkit.loot.LootJson.Node {
     protected final Optional<Holder<LootItemCondition>> condition;
     protected final Optional<Holder<LootItemFunction>> modifier;
@@ -53,7 +56,7 @@ public abstract class LootPoolEntryContainer implements ComposableEntryContainer
         return expandRaw(context, adjusted);
     }
     public abstract MapCodec<? extends LootPoolEntryContainer> codec();
-    public static abstract class Builder<T extends Builder<T>> implements ConditionUserBuilder<T>, FunctionUserBuilder<T> {
+    public static abstract class Builder<T extends LootPoolEntryContainer.Builder<T>> implements ConditionUserBuilder<T>, FunctionUserBuilder<T> {
         private final java.util.List<Holder<LootItemCondition>> conditions = new java.util.ArrayList<>();
         private final java.util.List<Holder<LootItemFunction>> functions = new java.util.ArrayList<>();
         protected abstract T getThis();

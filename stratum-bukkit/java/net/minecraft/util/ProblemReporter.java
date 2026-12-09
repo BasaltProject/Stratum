@@ -9,6 +9,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import org.slf4j.Logger;
+import java.util.Comparator;
 
 public interface ProblemReporter {
     ProblemReporter DISCARDING = new ProblemReporter() {
@@ -108,16 +109,34 @@ public interface ProblemReporter {
                 throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Collector.ProblemTreeNode#getLines");
             }
         }
+        public Collector(boolean onlyErrors) {
+            
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Collector#<init>");
+        }
+        public Collector(ProblemReporter.PathElement root, boolean onlyErrors) {
+            
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Collector#<init>");
+        }
+        private Collector(ProblemReporter.Collector parent, ProblemReporter.PathElement path, boolean onlyErrors) {
+            
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Collector#<init>");
+        }
+        public boolean hasAnyProblems() {
+            return false;
+        }
+        public boolean hasErrors() {
+            return false;
+        }
 }
 
-    record FieldPathElement(String name) implements PathElement {
+    record FieldPathElement(String name) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "." + name;
         }
     }
 
-    record IndexedFieldPathElement(String name, int index) implements PathElement {
+    record IndexedFieldPathElement(String name, int index) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "." + name + "[" + index + "]";
@@ -134,44 +153,51 @@ public interface ProblemReporter {
         default boolean isFatal() {
             return false;
         }
-    }
+            Comparator<ProblemReporter.Problem> ERROR_FIRST = null;
+        default boolean isError() {
+            return false;
+        }
+        default String descriptionWithLevel() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Problem#descriptionWithLevel");
+        }
+}
 
-    record RootFieldPathElement(String name) implements PathElement {
+    record RootFieldPathElement(String name) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return name;
         }
     }
 
-    record RootElementPathElement(ResourceKey<?> id) implements PathElement {
+    record RootElementPathElement(ResourceKey<?> id) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "{" + id.identifier() + "@" + id.registry() + "}";
         }
     }
 
-    record IndexedPathElement(int index) implements PathElement {
+    record IndexedPathElement(int index) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "[" + index + "]";
         }
     }
 
-    record MapEntryPathElement(String name, String key) implements PathElement {
+    record MapEntryPathElement(String name, String key) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "." + name + "[" + key + "]";
         }
     }
 
-    record ElementReferencePathElement(ResourceKey<?> id) implements PathElement {
+    record ElementReferencePathElement(ResourceKey<?> id) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "->{" + id.identifier() + "@" + id.registry() + "}";
         }
     }
 
-    record CollectionReferencePathElement(TagKey<?> id) implements PathElement {
+    record CollectionReferencePathElement(TagKey<?> id) implements ProblemReporter.PathElement {
         @Override
         public String get() {
             return "->#{" + id.location() + "@" + id.registry() + "}";
@@ -195,6 +221,20 @@ public interface ProblemReporter {
             if (!isEmpty()) {
                 logger.warn("Encountered problems:\n{}", getReport());
             }
+        }
+    }
+    default void reportWarning(ProblemReporter.Warning warning) {
+    }
+    default void reportError(ProblemReporter.Error error) {
+    }
+    interface Error extends ProblemReporter.Problem {
+        default boolean isError() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Error#isError");
+        }
+    }
+    interface Warning extends ProblemReporter.Problem {
+        default boolean isError() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ProblemReporter.Warning#isError");
         }
     }
 }

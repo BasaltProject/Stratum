@@ -16,4 +16,7 @@ public class NotRuleTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.NOT_TEST;
     }
+    public MapCodec<NotRuleTest> codec() {
+        return CODEC;
+    }
 }

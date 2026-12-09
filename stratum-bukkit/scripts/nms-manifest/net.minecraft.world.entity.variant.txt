@@ -37,21 +37,21 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.util.RandomSource;
 public interface PriorityProvider<Context, Condition extends PriorityProvider.SelectorCondition<Context>> {
-    List<Selector<Context, Condition>> selectors();
+    List<PriorityProvider.Selector<Context, Condition>> selectors();
     static <C, T> Stream<T> select(Stream<T> entries, Function<T, PriorityProvider<C, ?>> extractor, C context);
     static <C, T> Optional<T> pick(Stream<T> entries, Function<T, PriorityProvider<C, ?>> extractor, RandomSource randomSource, C context);
-    static <Context, Condition extends SelectorCondition<Context>> List<Selector<Context, Condition>> single(Condition check, int priority);
-    static <Context, Condition extends SelectorCondition<Context>> List<Selector<Context, Condition>> alwaysTrue(int priority);
-    public static record Selector<Context, Condition extends SelectorCondition<Context>>(Optional<Condition> condition, int priority) {
+    static <Context, Condition extends PriorityProvider.SelectorCondition<Context>> List<PriorityProvider.Selector<Context, Condition>> single(Condition check, int priority);
+    static <Context, Condition extends PriorityProvider.SelectorCondition<Context>> List<PriorityProvider.Selector<Context, Condition>> alwaysTrue(int priority);
+    record Selector<Context, Condition extends PriorityProvider.SelectorCondition<Context>>(Optional<Condition> condition, int priority) {
         public Selector(Condition condition, int priority);
         public Selector(int priority);
-        public static <Context, Condition extends SelectorCondition<Context>> Codec<Selector<Context, Condition>> codec(Codec<Condition> conditionCodec);
+        public static <Context, Condition extends PriorityProvider.SelectorCondition<Context>> Codec<PriorityProvider.Selector<Context, Condition>> codec(Codec<Condition> conditionCodec);
     }
-    public interface SelectorCondition<C> extends Predicate<C> {
-        static <C> SelectorCondition<C> alwaysTrue();
+    interface SelectorCondition<C> extends Predicate<C> {
+        static <C> PriorityProvider.SelectorCondition<C> alwaysTrue();
     }
-    public static record UnpackedEntry<C, T>(T entry, int priority, SelectorCondition<C> condition) {
-        public static final Comparator<UnpackedEntry<?, ?>> HIGHEST_PRIORITY_FIRST;
+    record UnpackedEntry<C, T>(T entry, int priority, PriorityProvider.SelectorCondition<C> condition) {
+        public static final Comparator<PriorityProvider.UnpackedEntry<?, ?>> HIGHEST_PRIORITY_FIRST;
     }
 }
 //// SpawnCondition.java
@@ -63,9 +63,9 @@ public interface SpawnCondition extends PriorityProvider.SelectorCondition<Spawn
 }
 //// SpawnConditions.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class SpawnConditions {
-    public static MapCodec<? extends SpawnCondition> bootstrap(Registry<MapCodec<? extends SpawnCondition>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends SpawnCondition>> registry);
 }
 //// SpawnContext.java
 import net.minecraft.core.BlockPos;

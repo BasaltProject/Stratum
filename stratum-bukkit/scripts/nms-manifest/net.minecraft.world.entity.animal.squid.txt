@@ -78,16 +78,15 @@ public class Squid extends AgeableWaterCreature {
     public boolean hasMovementVector();
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public EntityDimensions getDefaultDimensions(Pose pose);
-    static class SquidRandomMovementGoal extends Goal {
-        public SquidRandomMovementGoal(Squid squid);
-        public boolean canUse();
-        public void tick();
-    }
     class SquidFleeGoal extends Goal {
-        private SquidFleeGoal();
         public boolean canUse();
         public void start();
         public boolean requiresUpdateEveryTick();
+        public void tick();
+    }
+    static class SquidRandomMovementGoal extends Goal {
+        public SquidRandomMovementGoal(Squid squid);
+        public boolean canUse();
         public void tick();
     }
 }

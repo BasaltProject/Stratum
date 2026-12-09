@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -19,7 +20,15 @@ import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 
-public class TimeArgument implements ArgumentType<Integer> {
+public class TimeArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final SerializableArgument.Type<TimeArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("0d", "0s", "0t", "0");
     private static final SimpleCommandExceptionType ERROR_INVALID_UNIT = new SimpleCommandExceptionType(Component.translatable("argument.time.invalid_unit"));
     private static final Dynamic2CommandExceptionType ERROR_TICK_COUNT_TOO_LOW = new Dynamic2CommandExceptionType(
@@ -31,12 +40,12 @@ public class TimeArgument implements ArgumentType<Integer> {
         this.minimum = minimum;
     }
 
-    public static TimeArgument time() {
-        return new TimeArgument(0);
+    public static ArgumentType<Integer> time() {
+        return new TimeArgument(0).toBrigadier();
     }
 
-    public static TimeArgument time(int minimum) {
-        return new TimeArgument(minimum);
+    public static ArgumentType<Integer> time(int minimum) {
+        return new TimeArgument(minimum).toBrigadier();
     }
 
     public Integer parse(StringReader reader) throws CommandSyntaxException {
@@ -53,7 +62,7 @@ public class TimeArgument implements ArgumentType<Integer> {
         return ticks;
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         StringReader reader = new StringReader(builder.getRemaining());
         try {
             reader.readFloat();
@@ -75,11 +84,17 @@ public class TimeArgument implements ArgumentType<Integer> {
 
     public static class Info implements ArgumentTypeInfo<TimeArgument, Info.Template> {
         public void serializeToNetwork(Template template, FriendlyByteBuf out) {
+            out.writeByte(1);
             out.writeInt(template.minimum);
         }
 
         public Template deserializeFromNetwork(FriendlyByteBuf in) {
-            return new Template(in.readInt());
+            int flags = in.readByte();
+            int minimum = (flags & 1) != 0 ? in.readInt() : Integer.MIN_VALUE;
+            if ((flags & 2) != 0) {
+                in.readInt();
+            }
+            return new Template(minimum);
         }
 
         public void serializeToJson(Template template, JsonObject out) {

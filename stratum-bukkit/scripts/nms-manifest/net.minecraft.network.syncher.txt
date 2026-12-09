@@ -12,7 +12,7 @@ public interface EntityDataSerializer<T> {
     default EntityDataAccessor<T> createAccessor(int id);
     T copy(T value);
     static <T> EntityDataSerializer<T> forValueType(StreamCodec<? super RegistryFriendlyByteBuf, T> codec);
-    public interface ForValueType<T> extends EntityDataSerializer<T> {
+    interface ForValueType<T> extends EntityDataSerializer<T> {
         default T copy(T value);
     }
 }
@@ -115,19 +115,19 @@ public interface SyncedDataHolder {
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 public class SynchedEntityData {
-    private SynchedEntityData(SyncedDataHolder entity, DataItem<?>[] itemsById);
+    private SynchedEntityData(SyncedDataHolder entity, SynchedEntityData.DataItem<?>[] itemsById);
     public static <T> EntityDataAccessor<T> defineId(Class<? extends SyncedDataHolder> clazz, EntityDataSerializer<T> type);
     public <T> T get(EntityDataAccessor<T> accessor);
     public <T> void set(EntityDataAccessor<T> accessor, T value);
     public <T> void set(EntityDataAccessor<T> accessor, T value, boolean forceDirty);
     public boolean isDirty();
-    public List<DataValue<?>> packDirty();
-    public List<DataValue<?>> getNonDefaultValues();
-    public void assignValues(List<DataValue<?>> items);
-    public static record DataValue<T>(int id, EntityDataSerializer<T> serializer, T value) {
-        public static <T> DataValue<T> create(EntityDataAccessor<T> accessor, T value);
-        public void write(RegistryFriendlyByteBuf output);
-        public static DataValue<?> read(RegistryFriendlyByteBuf input, int id);
+    public List<SynchedEntityData.DataValue<?>> packDirty();
+    public List<SynchedEntityData.DataValue<?>> getNonDefaultValues();
+    public void assignValues(List<SynchedEntityData.DataValue<?>> items);
+    public static class Builder {
+        public Builder(SyncedDataHolder entity);
+        public <T> SynchedEntityData.Builder define(EntityDataAccessor<T> accessor, T value);
+        public SynchedEntityData build();
     }
     public static class DataItem<T> {
         public DataItem(EntityDataAccessor<T> accessor, T initialValue);
@@ -137,11 +137,11 @@ public class SynchedEntityData {
         public boolean isDirty();
         public void setDirty(boolean dirty);
         public boolean isSetToDefault();
-        public DataValue<T> value();
+        public SynchedEntityData.DataValue<T> value();
     }
-    public static class Builder {
-        public Builder(SyncedDataHolder entity);
-        public <T> Builder define(EntityDataAccessor<T> accessor, T value);
-        public SynchedEntityData build();
+    public record DataValue<T>(int id, EntityDataSerializer<T> serializer, T value) {
+        public static <T> SynchedEntityData.DataValue<T> create(EntityDataAccessor<T> accessor, T value);
+        public void write(RegistryFriendlyByteBuf output);
+        public static SynchedEntityData.DataValue<?> read(RegistryFriendlyByteBuf input, int id);
     }
 }

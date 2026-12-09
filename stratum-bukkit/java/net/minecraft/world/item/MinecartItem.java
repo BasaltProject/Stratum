@@ -34,6 +34,8 @@ import net.minecraft.tags.*;
 
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 public class MinecartItem extends Item {
     private final EntityType<? extends AbstractMinecart> type;
 
@@ -76,5 +78,9 @@ public class MinecartItem extends Item {
         }
         stack.shrink(1);
         return InteractionResult.SUCCESS;
+    }
+    public MinecartItem(Item.Properties properties) {
+        super((net.minecraft.resources.Identifier) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.MinecartItem#<init>");
     }
 }

@@ -51,6 +51,14 @@ public interface MobOps extends Mob, org.basaltmc.stratum.bukkit.entity.Cored {
             entity.getLocation().getZ(), headRotationSpeed, maxHeadPitch);
     }
 
+    default boolean isPersistenceRequired() {
+        return core().flag("persistent");
+    }
+
+    default void setPersistenceRequired(boolean persistenceRequired) {
+        core().set("persistent", persistenceRequired);
+    }
+
     default boolean shouldDespawnInPeaceful() {
         return "monster".equals(core().text("category"));
     }

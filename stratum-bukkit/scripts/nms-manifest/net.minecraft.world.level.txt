@@ -113,8 +113,8 @@ public interface BlockGetter extends LevelHeightAccessor {
     default double getBlockFloorHeight(VoxelShape blockShape, Supplier<VoxelShape> belowBlockShape);
     default double getBlockFloorHeight(BlockPos pos);
     static <T, C> T traverseBlocks(Vec3 from, Vec3 to, C context, BiFunction<C, BlockPos, T> consumer, Function<C, T> missFactory);
-    static boolean forEachBlockIntersectedBetween(Vec3 from, Vec3 to, AABB aabbAtTarget, BlockStepVisitor visitor);
-    public interface BlockStepVisitor {
+    static boolean forEachBlockIntersectedBetween(Vec3 from, Vec3 to, AABB aabbAtTarget, BlockGetter.BlockStepVisitor visitor);
+    interface BlockStepVisitor {
         boolean visit(BlockPos pos, int iteration);
     }
 }
@@ -126,9 +126,9 @@ public record CardinalLighting(float down, float up, float north, float south, f
     public static final CardinalLighting DEFAULT;
     public static final CardinalLighting NETHER;
     public float byFace(Direction direction);
-    public static enum Type implements StringRepresentable {
+    public enum Type implements StringRepresentable {
         DEFAULT, NETHER;
-        public static final Codec<Type> CODEC;
+        public static final Codec<CardinalLighting.Type> CODEC;
         public CardinalLighting get();
         public String getSerializedName();
     }
@@ -205,17 +205,17 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class ClipContext {
-    public ClipContext(Vec3 from, Vec3 to, Block block, Fluid fluid, Entity entity);
-    public ClipContext(Vec3 from, Vec3 to, Block block, Fluid fluid, CollisionContext collisionContext);
+    public ClipContext(Vec3 from, Vec3 to, ClipContext.Block block, ClipContext.Fluid fluid, Entity entity);
+    public ClipContext(Vec3 from, Vec3 to, ClipContext.Block block, ClipContext.Fluid fluid, CollisionContext collisionContext);
     public Vec3 getTo();
     public Vec3 getFrom();
     public VoxelShape getBlockShape(BlockState blockState, BlockGetter level, BlockPos pos);
     public VoxelShape getFluidShape(FluidState fluidState, BlockGetter level, BlockPos pos);
-    public static enum Block implements ShapeGetter {
-        COLLIDER, OUTLINE, VISUAL, FALLDAMAGE_RESETTING;
+    public enum Block implements ClipContext.ShapeGetter {
+        COLLIDER, OUTLINE, VISUAL;
         public VoxelShape get(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     }
-    public static enum Fluid {
+    public enum Fluid {
         NONE, SOURCE_ONLY, ANY, WATER;
         public boolean canPick(FluidState fluidState);
     }
@@ -244,11 +244,14 @@ public interface CollisionGetter extends BlockGetter {
     default boolean noCollision(AABB aabb);
     default boolean noCollision(Entity source);
     default boolean noCollision(Entity entity, AABB aabb);
+    default boolean noCollision(double x, double z, AABB aabb);
     default boolean noCollision(Entity entity, AABB aabb, boolean alwaysCollideWithFluids);
+    default boolean noCollision(double x, double z, AABB aabb, boolean alwaysCollideWithFluids);
     default boolean noBlockCollision(Entity entity, AABB aabb);
     default boolean noBlockCollision(Entity entity, AABB aabb, boolean alwaysCollideWithFluids);
     default boolean noEntityCollision(Entity entity, AABB aabb);
     default boolean noBorderCollision(Entity entity, AABB aabb);
+    default boolean noBorderCollision(double x, double z, AABB aabb);
     List<VoxelShape> getEntityCollisions(Entity source, AABB testArea);
     default Iterable<VoxelShape> getCollisions(Entity source, AABB box);
     default Iterable<VoxelShape> getPreMoveCollisions(Entity source, AABB box, Vec3 oldPos);
@@ -379,14 +382,14 @@ public interface Explosion {
     static DamageSource getDefaultDamageSource(Level level, Entity source);
     static LivingEntity getIndirectSourceEntity(Entity source);
     ServerLevel level();
-    BlockInteraction getBlockInteraction();
+    Explosion.BlockInteraction getBlockInteraction();
     LivingEntity getIndirectSourceEntity();
     Entity getDirectSourceEntity();
     float radius();
     Vec3 center();
     boolean canTriggerBlocks();
     boolean shouldAffectBlocklikeEntities();
-    public static enum BlockInteraction {
+    enum BlockInteraction {
         KEEP, DESTROY, DESTROY_WITH_DECAY, TRIGGER_BLOCK;
         public boolean shouldAffectBlocklikeEntities();
     }
@@ -418,6 +421,7 @@ import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Abilities;
@@ -425,7 +429,7 @@ public enum GameType implements StringRepresentable {
     SURVIVAL, CREATIVE, ADVENTURE, SPECTATOR;
     public static final GameType DEFAULT_MODE;
     public static final StringRepresentable.EnumCodec<GameType> CODEC;
-    public static final StreamCodec<ByteBuf, GameType> STREAM_CODEC;
+    public static final EnumStreamCodec<GameType> STREAM_CODEC;
     public static final StreamCodec<ByteBuf, Optional<GameType>> OPTIONAL_STREAM_CODEC;
     public static final Codec<GameType> LEGACY_ID_CODEC;
     public int getId();
@@ -488,7 +492,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.TickingBlockEntity;
@@ -534,7 +537,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
     protected float thunderLevel;
     protected final RandomSource random;
     protected final WritableLevelData levelData;
-    protected Level(WritableLevelData levelData, ResourceKey<Level> dimension, RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration, boolean isClientSide, boolean isDebug, long biomeZoomSeed, int maxChainedNeighborUpdates);
+    protected Level(WritableLevelData levelData, ResourceKey<Level> dimension, RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration, boolean isClientSide, int maxChainedNeighborUpdates);
     public int getNextEntityId();
     public boolean isClientSide();
     public MinecraftServer getServer();
@@ -570,9 +573,13 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
     public void playSound(Entity except, double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch);
     public void playSound(Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch);
     public void playSound(Entity except, Entity sourceEntity, SoundEvent sound, SoundSource source, float volume, float pitch);
+    public void playSound(Entity except, Entity sourceEntity, SoundEvent sound, SoundSource source);
     public void playSound(Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch);
+    public void playSound(Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source);
     public void playLocalSound(BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch, boolean distanceDelay);
+    public void playLocalSound(BlockPos pos, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, boolean distanceDelay);
     public void playLocalSound(Entity sourceEntity, SoundEvent sound, SoundSource source, float volume, float pitch);
+    public void playLocalSound(Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch);
     public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch, boolean distanceDelay);
     public void playPlayerSound(SoundEvent sound, SoundSource source, float volume, float pitch);
     public void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd);
@@ -585,12 +592,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
     public boolean shouldTickDeath(Entity entity);
     public boolean shouldTickBlocksAt(long chunkPos);
     public boolean shouldTickBlocksAt(BlockPos pos);
-    public void explode(Entity source, double x, double y, double z, float r, ExplosionInteraction blockInteraction);
-    public void explode(Entity source, double x, double y, double z, float r, boolean fire, ExplosionInteraction blockInteraction);
-    public void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, Vec3 boomPos, float r, boolean fire, ExplosionInteraction blockInteraction);
-    public void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire, ExplosionInteraction interactionType);
-    public abstract void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire, ExplosionInteraction interactionType, ParticleOptions smallExplosionParticles, ParticleOptions largeExplosionParticles, WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> explosionSound);
-    public abstract String gatherChunkSourceStats();
+    public void explode(Entity source, double x, double y, double z, float r, Level.ExplosionInteraction blockInteraction);
+    public void explode(Entity source, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction blockInteraction);
+    public void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, Vec3 boomPos, float r, boolean fire, Level.ExplosionInteraction blockInteraction);
+    public void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interactionType);
+    public abstract void explode(Entity source, DamageSource damageSource, ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r, boolean fire, Level.ExplosionInteraction interactionType, ParticleOptions smallExplosionParticles, ParticleOptions largeExplosionParticles, WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> explosionSound);
     public BlockEntity getBlockEntity(BlockPos pos);
     public void setBlockEntity(BlockEntity blockEntity);
     public void removeBlockEntity(BlockPos pos);
@@ -654,8 +660,6 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
     public abstract RecipeAccess recipeAccess();
     public BlockPos getBlockRandomPos(int xo, int yo, int zo, int yMask);
     public boolean noSave();
-    public BiomeManager getBiomeManager();
-    public final boolean isDebug();
     protected abstract LevelEntityGetter<Entity> getEntities();
     public long nextSubTickCount();
     public RegistryAccess registryAccess();
@@ -664,9 +668,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
     public abstract EnvironmentAttributeSystem environmentAttributes();
     public int getClientLeafTintColor(BlockPos pos);
     public PalettedContainerFactory palettedContainerFactory();
-    public static enum ExplosionInteraction implements StringRepresentable {
+    public enum ExplosionInteraction implements StringRepresentable {
         NONE, BLOCK, MOB, TNT, TRIGGER;
-        public static final Codec<ExplosionInteraction> CODEC;
+        public static final Codec<Level.ExplosionInteraction> CODEC;
         public String getSerializedName();
     }
 }
@@ -705,6 +709,8 @@ public interface LevelAccessor extends CommonLevelAccessor, ScheduledTickAccess 
     default void neighborShapeChanged(Direction direction, BlockPos pos, BlockPos neighborPos, BlockState neighborState, int updateFlags, int updateLimit);
     default void playSound(Entity except, BlockPos pos, SoundEvent soundEvent, SoundSource source);
     void playSound(Entity except, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch);
+    default void playSound(Entity except, BlockPos pos, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch);
+    default void playSound(Entity except, BlockPos pos, Holder<SoundEvent> sound, SoundSource source);
     void addParticle(ParticleOptions particle, double x, double y, double z, double xd, double yd, double zd);
     void levelEvent(Entity source, int type, BlockPos pos, int data);
     default void levelEvent(int type, BlockPos pos, int data);
@@ -743,7 +749,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.attribute.EnvironmentAttributeReader;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.blockscan.BlockMatcher;
@@ -758,12 +763,11 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
     boolean hasChunk(int chunkX, int chunkZ);
     int getHeight(Heightmap.Types type, int x, int z);
     default int getHeight(Heightmap.Types type, BlockPos pos);
+    default boolean anyHeightMatches(Heightmap.Types type, int minX, int minZ, int maxX, int maxZ, int requiredMinY, int requiredMaxY);
     int getSkyDarken();
-    BiomeManager getBiomeManager();
-    default Holder<Biome> getBiome(BlockPos pos);
     default Stream<BlockState> getBlockStatesIfLoaded(AABB box);
-    default Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
-    Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ);
+    default Holder<Biome> getBiome(int x, int y, int z);
+    Holder<Biome> getUncachedBiome(int x, int y, int z);
     boolean isClientSide();
     int getSeaLevel();
     DimensionType dimensionType();
@@ -803,7 +807,7 @@ public interface LevelReader extends BlockAndLightGetter, CollisionGetter, Signa
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.world.Difficulty;
-public record LevelSettings(String levelName, GameType gameType, DifficultySettings difficultySettings, boolean allowCommands, WorldDataConfiguration dataConfiguration) {
+public record LevelSettings(String levelName, GameType gameType, LevelSettings.DifficultySettings difficultySettings, boolean allowCommands, WorldDataConfiguration dataConfiguration) {
     public static LevelSettings parse(Dynamic<?> input, WorldDataConfiguration loadConfig);
     public LevelSettings withGameType(GameType gameType);
     public LevelSettings withAllowCommands(boolean allowCommands);
@@ -811,9 +815,9 @@ public record LevelSettings(String levelName, GameType gameType, DifficultySetti
     public LevelSettings withDifficultyLock(boolean locked);
     public LevelSettings withDataConfiguration(WorldDataConfiguration dataConfiguration);
     public LevelSettings copy();
-    public static record DifficultySettings(Difficulty difficulty, boolean hardcore, boolean locked) {
-        public static final DifficultySettings DEFAULT;
-        public static final Codec<DifficultySettings> CODEC;
+    public record DifficultySettings(Difficulty difficulty, boolean hardcore, boolean locked) {
+        public static final LevelSettings.DifficultySettings DEFAULT;
+        public static final Codec<LevelSettings.DifficultySettings> CODEC;
     }
 }
 //// LevelSimulatedRW.java
@@ -896,20 +900,15 @@ public final class NaturalSpawner {
     public static final int SPAWN_DISTANCE_BLOCK = 128;
     public static final int INSCRIBED_SQUARE_SPAWN_DISTANCE_CHUNK;
     private NaturalSpawner();
-    public static SpawnState createState(int spawnableChunkCount, ServerLevel level, ChunkGetter chunkGetter, LocalMobCapCalculator localMobCapCalculator);
-    public static List<MobCategory> getFilteredSpawningCategories(SpawnState state, boolean spawnEnemies, boolean spawnPersistent);
-    public static void spawnForChunk(ServerLevel level, LevelChunk chunk, SpawnState state, List<MobCategory> spawningCategories);
-    public static void spawnCategoryForChunk(MobCategory mobCategory, ServerLevel level, LevelChunk chunk, SpawnPredicate extraTest, AfterSpawnCallback spawnCallback);
+    public static NaturalSpawner.SpawnState createState(int spawnableChunkCount, ServerLevel level, NaturalSpawner.ChunkGetter chunkGetter, LocalMobCapCalculator localMobCapCalculator);
+    public static List<MobCategory> getFilteredSpawningCategories(NaturalSpawner.SpawnState state, boolean spawnEnemies, boolean spawnPersistent);
+    public static void spawnForChunk(ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnState state, List<MobCategory> spawningCategories);
+    public static void spawnCategoryForChunk(MobCategory mobCategory, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate extraTest, NaturalSpawner.AfterSpawnCallback spawnCallback);
     public static void spawnCategoryForPosition(MobCategory mobCategory, ServerLevel level, BlockPos start);
-    public static void spawnCategoryForPosition(MobCategory mobCategory, ServerLevel level, ChunkAccess chunk, BlockPos start, SpawnPredicate extraTest, AfterSpawnCallback spawnCallback);
+    public static void spawnCategoryForPosition(MobCategory mobCategory, ServerLevel level, ChunkAccess chunk, BlockPos start, NaturalSpawner.SpawnPredicate extraTest, NaturalSpawner.AfterSpawnCallback spawnCallback);
     public static boolean isInNetherFortressBounds(BlockPos pos, ServerLevel level, MobCategory category, StructureManager structureManager);
     public static boolean isValidEmptySpawnBlock(BlockGetter level, BlockPos pos, BlockState blockState, FluidState fluidState, EntityType<?> type);
     public static void spawnMobsForChunkGeneration(ServerLevelAccessor level, BlockPos sourcePos, ChunkPos chunkPos, RandomSource random);
-    public static class SpawnState {
-        private SpawnState(int spawnableChunkCount, Object2IntOpenHashMap<MobCategory> mobCategoryCounts, PotentialCalculator spawnPotential, LocalMobCapCalculator localMobCapCalculator);
-        public int getSpawnableChunkCount();
-        public Object2IntMap<MobCategory> getMobCategoryCounts();
-    }
     public interface AfterSpawnCallback {
         void run(Mob mob, ChunkAccess levelChunk);
     }
@@ -919,14 +918,11 @@ public final class NaturalSpawner {
     public interface SpawnPredicate {
         boolean test(EntityType<?> type, ServerLevel level, BlockPos blockPos, ChunkAccess levelChunk);
     }
-}
-//// NoiseColumn.java
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.BlockColumn;
-public final class NoiseColumn implements BlockColumn {
-    public NoiseColumn(int minY, BlockState[] column);
-    public BlockState getBlock(int blockY);
-    public void setBlock(int blockY, BlockState state);
+    public static class SpawnState {
+        private SpawnState(int spawnableChunkCount, Object2IntOpenHashMap<MobCategory> mobCategoryCounts, PotentialCalculator spawnPotential, LocalMobCapCalculator localMobCapCalculator);
+        public int getSpawnableChunkCount();
+        public Object2IntMap<MobCategory> getMobCategoryCounts();
+    }
 }
 //// PathNavigationRegion.java
 import java.util.List;
@@ -983,13 +979,11 @@ public interface ScheduledTickAccess {
     default void scheduleTick(BlockPos pos, Fluid type, int tickDelay);
 }
 //// ServerExplosion.java
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 public class ServerExplosion implements Explosion {
@@ -998,7 +992,6 @@ public class ServerExplosion implements Explosion {
     public float radius();
     public Vec3 center();
     public int explode();
-    public Map<Player, Vec3> getHitPlayers();
     public ServerLevel level();
     public LivingEntity getIndirectSourceEntity();
     public Entity getDirectSourceEntity();
@@ -1060,16 +1053,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EquipmentTable;
-public record SpawnData(CompoundTag entityToSpawn, Optional<CustomSpawnRules> customSpawnRules, Optional<EquipmentTable> equipment) {
+public record SpawnData(CompoundTag entityToSpawn, Optional<SpawnData.CustomSpawnRules> customSpawnRules, Optional<EquipmentTable> equipment) {
     public static final String ENTITY_TAG = "entity";
     public static final Codec<SpawnData> CODEC;
     public static final Codec<WeightedList<SpawnData>> LIST_CODEC;
     public SpawnData();
     public CompoundTag getEntityToSpawn();
-    public Optional<CustomSpawnRules> getCustomSpawnRules();
+    public Optional<SpawnData.CustomSpawnRules> getCustomSpawnRules();
     public Optional<EquipmentTable> getEquipment();
-    public static record CustomSpawnRules(InclusiveRange<Integer> blockLightLimit, InclusiveRange<Integer> skyLightLimit) {
-        public static final Codec<CustomSpawnRules> CODEC;
+    public record CustomSpawnRules(InclusiveRange<Integer> blockLightLimit, InclusiveRange<Integer> skyLightLimit) {
+        public static final Codec<SpawnData.CustomSpawnRules> CODEC;
         public boolean isValidPosition(BlockPos blockSpawnPos, ServerLevel level);
     }
 }
@@ -1145,8 +1138,8 @@ public class TicketStorage extends SavedData {
     private TicketStorage(Long2ObjectOpenHashMap<List<Ticket>> tickets, Long2ObjectOpenHashMap<List<Ticket>> deactivatedTickets);
     public TicketStorage();
     public void activateAllDeactivatedTickets();
-    public void setLoadingChunkUpdatedListener(ChunkUpdated loadingChunkUpdatedListener);
-    public void setSimulationChunkUpdatedListener(ChunkUpdated simulationChunkUpdatedListener);
+    public void setLoadingChunkUpdatedListener(TicketStorage. ChunkUpdated loadingChunkUpdatedListener);
+    public void setSimulationChunkUpdatedListener(TicketStorage. ChunkUpdated simulationChunkUpdatedListener);
     public boolean hasTickets();
     public boolean shouldKeepDimensionActive();
     public List<Ticket> getTickets(long key);
@@ -1160,7 +1153,7 @@ public class TicketStorage extends SavedData {
     public String getTicketDebugString(long key, boolean simulation);
     public void purgeStaleTickets(ChunkMap chunkMap);
     public void deactivateTicketsOnClosing();
-    public void removeTicketIf(TicketPredicate predicate, Long2ObjectOpenHashMap<List<Ticket>> removedTickets);
+    public void removeTicketIf(TicketStorage.TicketPredicate predicate, Long2ObjectOpenHashMap<List<Ticket>> removedTickets);
     public void replaceTicketLevelOfType(int newLevel, TicketType ticketType);
     public boolean updateChunkForced(ChunkPos chunkPos, boolean forced);
     public LongSet getForceLoadedChunks();

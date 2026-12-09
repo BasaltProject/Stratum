@@ -237,4 +237,11 @@ public interface Component extends FormattedText, Message {
             return org.basaltmc.stratum.bukkit.facade.ChatJson.toJson(component).toString();
         }
     }
+    int STRING_SIZE_LIMIT = 0;
+    default <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style parentStyle) {
+        return java.util.Optional.empty();
+    }
+    default <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
 }

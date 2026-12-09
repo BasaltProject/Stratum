@@ -18,4 +18,5 @@ public final class FluidTags {
     public static final TagKey<Fluid> ENTITY_FLOATABLE = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.FLUID, "entity_floatable");
 
     private FluidTags() {}
+    public static final TagKey<Fluid> SWIMMABLE = null;
 }

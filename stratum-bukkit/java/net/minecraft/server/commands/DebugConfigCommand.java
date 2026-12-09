@@ -7,4 +7,6 @@ public class DebugConfigCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "debugconfig");
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

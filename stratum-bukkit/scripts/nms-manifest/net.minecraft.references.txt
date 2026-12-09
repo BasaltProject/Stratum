@@ -84,6 +84,7 @@ public class BlockIds {
     public static final ResourceKey<Block> PIGLIN_WALL_HEAD;
     public static final ResourceKey<Block> END_GATEWAY;
     public static final ResourceKey<Block> FROSTED_ICE;
+    public static final ResourceKey<Block> BRITTLE_ICE;
     public static final ResourceKey<Block> KELP_PLANT;
     public static final ResourceKey<Block> DEAD_TUBE_CORAL_WALL_FAN;
     public static final ResourceKey<Block> DEAD_BRAIN_CORAL_WALL_FAN;
@@ -147,6 +148,18 @@ public class BlockItemIds {
     public static final BlockItemId COBBLED_DEEPSLATE;
     public static final BlockItemId POLISHED_DEEPSLATE;
     public static final BlockItemId CALCITE;
+    public static final BlockItemId CALCITE_PILLAR;
+    public static final BlockItemId CALCITE_SLAB;
+    public static final BlockItemId CALCITE_STAIRS;
+    public static final BlockItemId CALCITE_WALL;
+    public static final BlockItemId POLISHED_CALCITE;
+    public static final BlockItemId POLISHED_CALCITE_SLAB;
+    public static final BlockItemId POLISHED_CALCITE_STAIRS;
+    public static final BlockItemId POLISHED_CALCITE_WALL;
+    public static final BlockItemId POLISHED_CALCITE_BRICKS;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_SLAB;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_STAIRS;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_WALL;
     public static final BlockItemId TUFF;
     public static final BlockItemId TUFF_SLAB;
     public static final BlockItemId TUFF_STAIRS;
@@ -459,6 +472,10 @@ public class BlockItemIds {
     public static final BlockItemId SNOW;
     public static final BlockItemId ICE;
     public static final BlockItemId SNOW_BLOCK;
+    public static final BlockItemId SNOW_BRICKS;
+    public static final BlockItemId SNOW_BRICK_SLAB;
+    public static final BlockItemId SNOW_BRICK_STAIRS;
+    public static final BlockItemId SNOW_BRICK_WALL;
     public static final BlockItemId CACTUS;
     public static final BlockItemId CACTUS_FLOWER;
     public static final BlockItemId CLAY;
@@ -535,6 +552,7 @@ public class BlockItemIds {
     public static final BlockItemId SCULK_VEIN;
     public static final BlockItemId SCULK_CATALYST;
     public static final BlockItemId SCULK_SHRIEKER;
+    public static final BlockItemId CHISELED_SOULSHALE;
     public static final BlockItemId ENCHANTING_TABLE;
     public static final BlockItemId END_PORTAL_FRAME;
     public static final BlockItemId END_STONE;
@@ -594,6 +612,11 @@ public class BlockItemIds {
     public static final BlockItemId HAY_BLOCK;
     public static final BlockItemId TERRACOTTA;
     public static final BlockItemId PACKED_ICE;
+    public static final BlockItemId PACKED_ICE_BRICKS;
+    public static final BlockItemId PACKED_ICE_BRICK_SLAB;
+    public static final BlockItemId PACKED_ICE_BRICK_STAIRS;
+    public static final BlockItemId PACKED_ICE_BRICK_WALL;
+    public static final BlockItemId CHISELED_PACKED_ICE;
     public static final BlockItemId DIRT_PATH;
     public static final BlockItemId SUNFLOWER;
     public static final BlockItemId LILAC;
@@ -655,6 +678,7 @@ public class BlockItemIds {
     public static final BlockItemId DEAD_FIRE_CORAL_FAN;
     public static final BlockItemId DEAD_HORN_CORAL_FAN;
     public static final BlockItemId BLUE_ICE;
+    public static final BlockItemId BRITTLE_ICE;
     public static final BlockItemId CONDUIT;
     public static final BlockItemId POLISHED_GRANITE_STAIRS;
     public static final BlockItemId SMOOTH_RED_SANDSTONE_STAIRS;
@@ -875,6 +899,8 @@ public class BlockItemIds {
     public static final BlockItemId MEDIUM_AMETHYST_BUD;
     public static final BlockItemId LARGE_AMETHYST_BUD;
     public static final BlockItemId AMETHYST_CLUSTER;
+    public static final BlockItemId ICE_CRYSTAL;
+    public static final BlockItemId ICICLE;
     public static final BlockItemId POINTED_DRIPSTONE;
     public static final BlockItemId SULFUR_SPIKE;
     public static final BlockItemId OCHRE_FROGLIGHT;
@@ -1070,6 +1096,7 @@ public class ItemIds {
     public static final ResourceKey<Item> WATER_BUCKET;
     public static final ResourceKey<Item> LAVA_BUCKET;
     public static final ResourceKey<Item> SNOWBALL;
+    public static final ResourceKey<Item> ICE_BALL;
     public static final ResourceKey<Item> LEATHER;
     public static final ResourceKey<Item> MILK_BUCKET;
     public static final ResourceKey<Item> PUFFERFISH_BUCKET;
@@ -1231,6 +1258,7 @@ public class ItemIds {
     public static final ResourceKey<Item> ENDERMAN_SPAWN_EGG;
     public static final ResourceKey<Item> ENDERMITE_SPAWN_EGG;
     public static final ResourceKey<Item> SHULKER_SPAWN_EGG;
+    public static final ResourceKey<Item> FROSTBITE_SPAWN_EGG;
     public static final ResourceKey<Item> EXPERIENCE_BOTTLE;
     public static final ResourceKey<Item> FIRE_CHARGE;
     public static final ResourceKey<Item> WIND_CHARGE;
@@ -1302,6 +1330,7 @@ public class ItemIds {
     public static final ResourceKey<Item> MUSIC_DISC_CREATOR;
     public static final ResourceKey<Item> MUSIC_DISC_CREATOR_MUSIC_BOX;
     public static final ResourceKey<Item> MUSIC_DISC_FAR;
+    public static final ResourceKey<Item> MUSIC_DISC_FLURRY;
     public static final ResourceKey<Item> MUSIC_DISC_LAVA_CHICKEN;
     public static final ResourceKey<Item> MUSIC_DISC_MALL;
     public static final ResourceKey<Item> MUSIC_DISC_MELLOHI;

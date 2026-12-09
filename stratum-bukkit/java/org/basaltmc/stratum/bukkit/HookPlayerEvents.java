@@ -88,14 +88,16 @@ final class HookPlayerEvents {
             });
         EventBridge.map("player.take_lectern_book", org.bukkit.event.player.PlayerTakeLecternBookEvent.class, f ->
             f.player() != null && f.block().getState() instanceof org.bukkit.block.Lectern lectern
-                ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(f.player(), lectern) : null);
+                ? new org.bukkit.event.player.PlayerTakeLecternBookEvent(f.player(),
+                    (org.bukkit.inventory.LecternInventory) lectern.getInventory(), lectern) : null);
         EventBridge.map("player.lectern_page", io.papermc.paper.event.player.PlayerLecternPageChangeEvent.class, f -> {
             if (f.player() == null || !(f.block().getState() instanceof org.bukkit.block.Lectern lectern)) {
                 return null;
             }
             int from = (int) f.whole("old_page");
             int to = (int) f.whole("new_page");
-            return new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(f.player(), lectern,
+            return new io.papermc.paper.event.player.PlayerLecternPageChangeEvent(f.player(),
+                (org.bukkit.inventory.LecternInventory) lectern.getInventory(), lectern,
                 lectern.getInventory().getItem(0), to < from
                     ? io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.LEFT
                     : io.papermc.paper.event.player.PlayerLecternPageChangeEvent.PageChangeDirection.RIGHT, from, to);

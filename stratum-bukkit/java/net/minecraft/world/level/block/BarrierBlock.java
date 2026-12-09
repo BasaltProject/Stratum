@@ -49,9 +49,9 @@ public class BarrierBlock extends Block implements SimpleWaterloggedBlock {
         }
         return ItemStack.EMPTY;
     }
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
         if (user instanceof Player player && player.isCreative()) {
-            return SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, type);
+            return SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, fluid);
         }
         return false;
     }

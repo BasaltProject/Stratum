@@ -12,6 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureElement;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.commands.arguments.SerializableArgument;
 
 public final class GameRule<T> implements FeatureElement {
     private final GameRuleCategory category;
@@ -114,5 +115,9 @@ public final class GameRule<T> implements FeatureElement {
     @Override
     public boolean isEnabled(FeatureFlagSet enabledFeatures) {
         return requiredFeatures.isSubsetOf(enabledFeatures);
+    }
+    public GameRule(GameRuleCategory category, GameRuleType gameRuleType, SerializableArgument.ContextFree<T> argument, GameRules.VisitorCaller<T> visitorCaller, Codec<T> valueCodec, ToIntFunction<T> commandResultFunction, T defaultValue, FeatureFlagSet requiredFeatures) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.gamerules.GameRule#<init>");
     }
 }

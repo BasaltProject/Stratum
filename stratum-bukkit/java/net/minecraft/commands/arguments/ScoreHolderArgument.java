@@ -20,7 +20,15 @@ import net.minecraft.world.scores.ScoreHolder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 
-public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Result> {
+public class ScoreHolderArgument implements SerializableArgument.ContextFree<ScoreHolderArgument.Result> {
+    public static final SerializableArgument.Type<ScoreHolderArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("Player", "0123", "*");
     private static final SimpleCommandExceptionType ERROR_NO_RESULTS = new SimpleCommandExceptionType(new LiteralMessage("No scores matched the selector"));
     private final boolean multiple;
@@ -49,12 +57,12 @@ public class ScoreHolderArgument implements ArgumentType<ScoreHolderArgument.Res
         return found;
     }
 
-    public static ScoreHolderArgument scoreHolder() {
-        return new ScoreHolderArgument(false);
+    public static ArgumentType<ScoreHolderArgument.Result> scoreHolder() {
+        return new ScoreHolderArgument(false).toBrigadier();
     }
 
-    public static ScoreHolderArgument scoreHolders() {
-        return new ScoreHolderArgument(true);
+    public static ArgumentType<ScoreHolderArgument.Result> scoreHolders() {
+        return new ScoreHolderArgument(true).toBrigadier();
     }
 
     public Result parse(StringReader reader) throws CommandSyntaxException {

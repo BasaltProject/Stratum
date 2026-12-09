@@ -126,4 +126,6 @@ public class CopyCustomDataFunction extends LootItemConditionalFunction {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
     }
+    public void validateCustom(ValidationContext context) {
+    }
 }

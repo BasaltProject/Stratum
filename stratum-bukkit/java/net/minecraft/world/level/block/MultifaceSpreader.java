@@ -129,7 +129,7 @@ public class MultifaceSpreader {
         }
     }
 
-    public static class DefaultSpreaderConfig implements SpreadConfig {
+    public static class DefaultSpreaderConfig implements MultifaceSpreader.SpreadConfig {
         protected MultifaceBlock block;
 
         public DefaultSpreaderConfig(MultifaceBlock block) {

@@ -28,7 +28,7 @@ import org.bukkit.plugin.messaging.Messenger;
 import org.bukkit.scheduler.BukkitScheduler;
 
 public class BasaltServer extends ServerTail {
-    public static final String kMinecraftVersion = "26.3";
+    public static final String kMinecraftVersion = "26.4";
 
     private static BasaltServer instance;
 

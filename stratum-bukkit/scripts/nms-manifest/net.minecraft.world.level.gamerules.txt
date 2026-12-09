@@ -3,11 +3,12 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import java.util.function.ToIntFunction;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureElement;
 import net.minecraft.world.flag.FeatureFlagSet;
 public final class GameRule<T> implements FeatureElement {
-    public GameRule(GameRuleCategory category, GameRuleType gameRuleType, ArgumentType<T> argument, GameRules.VisitorCaller<T> visitorCaller, Codec<T> valueCodec, ToIntFunction<T> commandResultFunction, T defaultValue, FeatureFlagSet requiredFeatures);
+    public GameRule(GameRuleCategory category, GameRuleType gameRuleType, SerializableArgument.ContextFree<T> argument, GameRules.VisitorCaller<T> visitorCaller, Codec<T> valueCodec, ToIntFunction<T> commandResultFunction, T defaultValue, FeatureFlagSet requiredFeatures);
     public String toString();
     public String id();
     public Identifier getIdentifier();
@@ -68,7 +69,7 @@ public final class GameRuleMap extends SavedData {
     public boolean equals(Object obj);
     public int hashCode();
     public static class Builder {
-        public <T> Builder set(GameRule<T> gameRule, T value);
+        public <T> GameRuleMap.Builder set(GameRule<T> gameRule, T value);
         public GameRuleMap build();
     }
 }
@@ -88,7 +89,6 @@ public interface GameRuleTypeVisitor {
 import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.core.Registry;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.flag.FeatureFlagSet;
 public class GameRules {
@@ -162,7 +162,6 @@ public class GameRules {
     public void setAll(GameRules other, MinecraftServer server);
     public void setAll(GameRuleMap gameRulesMap, MinecraftServer server);
     public void visitGameRuleTypes(GameRuleTypeVisitor visitor);
-    public static GameRule<?> bootstrap(Registry<GameRule<?>> registry);
     public <T> String getAsString(GameRule<T> gameRule);
     public interface VisitorCaller<T> {
         void call(GameRuleTypeVisitor visitor, GameRule<T> key);

@@ -33,6 +33,13 @@ public final class KeySet<T extends Keyed> implements RegistryKeySet<T> {
     }
 
     @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Collection<T> resolve() {
+        return resolve((Registry<T>) io.papermc.paper.registry.RegistryAccess.registryAccess()
+            .getRegistry((RegistryKey) registryKey()));
+    }
+
+    @Override
     public Collection<T> resolve(Registry<T> from) {
         List<T> out = new ArrayList<>();
         for (TypedKey<T> key : keys) {

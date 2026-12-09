@@ -188,7 +188,7 @@ public abstract class PlayerList {
     public int getViewDistance();
     public int getSimulationDistance();
     public MinecraftServer getServer();
-    public void removeAll();
+    public void removeAllForShutdown();
     public void broadcastSystemMessage(Component message, boolean overlay);
     public void broadcastSystemMessage(Component message, Function<ServerPlayer, Component> playerMessages, boolean overlay);
     public void broadcastChatMessage(PlayerChatMessage message, CommandSourceStack sender, ChatType.Bound chatType);
@@ -214,7 +214,7 @@ public interface ProfileResolver {
     Optional<GameProfile> fetchByName(String name);
     Optional<GameProfile> fetchById(UUID id);
     default Optional<GameProfile> fetchByNameOrId(Either<String, UUID> nameOrId);
-    public static class Cached implements ProfileResolver {
+    class Cached implements ProfileResolver {
         public Cached(SessionService sessionService, UserNameToIdResolver nameToIdCache);
         public Optional<GameProfile> fetchByName(String name);
         public Optional<GameProfile> fetchById(UUID id);

@@ -226,4 +226,14 @@ public class SculkSpreader {
             return entry;
         }
     }
+    public SculkSpreader(boolean isWorldGeneration, TagKey<Block> replaceableBlocks, int growthSpawnCost, int noGrowthRadius, int chargeDecayRate, int additionalDecayRate, boolean canPlaceShriekers) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.SculkSpreader#<init>");
+    }
+    public static SculkSpreader createLevelSpreader(boolean canPlaceShriekers) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.SculkSpreader#createLevelSpreader");
+    }
+    public boolean canPlaceShriekers() {
+        return false;
+    }
 }

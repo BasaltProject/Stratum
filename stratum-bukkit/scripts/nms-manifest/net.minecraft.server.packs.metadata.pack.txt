@@ -10,7 +10,7 @@ import net.minecraft.util.InclusiveRange;
 public record PackFormat(int major, int minor) implements Comparable<PackFormat> {
     public static final Codec<PackFormat> BOTTOM_CODEC;
     public static final Codec<PackFormat> TOP_CODEC;
-    public static <ResultType, HolderType extends IntermediaryFormatHolder> DataResult<List<ResultType>> validateHolderList(List<HolderType> list, int lastPreMinorVersion, BiFunction<HolderType, InclusiveRange<PackFormat>, ResultType> constructor);
+    public static <ResultType, HolderType extends PackFormat.IntermediaryFormatHolder> DataResult<List<ResultType>> validateHolderList(List<HolderType> list, int lastPreMinorVersion, BiFunction<HolderType, InclusiveRange<PackFormat>, ResultType> constructor);
     public static int lastPreMinorVersion(PackType type);
     public static MapCodec<InclusiveRange<PackFormat>> packCodec(PackType type);
     public static PackFormat of(int major, int minor);
@@ -18,14 +18,14 @@ public record PackFormat(int major, int minor) implements Comparable<PackFormat>
     public InclusiveRange<PackFormat> minorRange();
     public int compareTo(PackFormat other);
     public String toString();
-    public static record IntermediaryFormat(Optional<PackFormat> min, Optional<PackFormat> max, Optional<Integer> format, Optional<InclusiveRange<Integer>> supported) {
-        public static final MapCodec<IntermediaryFormat> OVERLAY_CODEC;
-        public static IntermediaryFormat fromRange(InclusiveRange<PackFormat> range, int lastPreMinorVersion);
+    public record IntermediaryFormat(Optional<PackFormat> min, Optional<PackFormat> max, Optional<Integer> format, Optional<InclusiveRange<Integer>> supported) {
+        public static final MapCodec<PackFormat.IntermediaryFormat> OVERLAY_CODEC;
+        public static PackFormat.IntermediaryFormat fromRange(InclusiveRange<PackFormat> range, int lastPreMinorVersion);
         public int effectiveMinMajorVersion();
         public DataResult<InclusiveRange<PackFormat>> validate(int lastPreMinorVersion, boolean hasPackFormatField, boolean requireOldField, String context, String oldFieldName);
     }
     public interface IntermediaryFormatHolder {
-        IntermediaryFormat format();
+        PackFormat.IntermediaryFormat format();
     }
 }
 //// PackMetadataSection.java

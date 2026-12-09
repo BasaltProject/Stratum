@@ -125,9 +125,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.LootTable;
 public class LootTableProvider implements SingleRegistryBootstrap<LootTable> {
-    public LootTableProvider(Set<ResourceKey<LootTable>> requiredTables, List<SubProviderEntry> subProviders);
+    public LootTableProvider(Set<ResourceKey<LootTable>> requiredTables, List<LootTableProvider.SubProviderEntry> subProviders);
     public void run(BootstrapContext<LootTable> context);
-    public static record SubProviderEntry(LootTableSubProvider.Factory bootstrap, ContextKeySet paramSet) {
+    public record SubProviderEntry(LootTableSubProvider.Factory bootstrap, ContextKeySet paramSet) {
     }
 }
 //// LootTableSubProvider.java
@@ -137,10 +137,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 public interface LootTableSubProvider {
     void run();
-    public interface Context extends BootstrapContextAccess {
+    interface Context extends BootstrapContextAccess {
         Holder.Reference<LootTable> accept(ResourceKey<LootTable> key, LootTable.Builder value);
     }
-    public interface Factory {
-        LootTableSubProvider create(Context context);
+    interface Factory {
+        LootTableSubProvider create(LootTableSubProvider.Context context);
     }
 }

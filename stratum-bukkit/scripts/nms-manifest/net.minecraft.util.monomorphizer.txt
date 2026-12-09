@@ -1,0 +1,39 @@
+//// GeneratedDelegate.java
+public abstract class GeneratedDelegate {
+    protected GeneratedDelegate(Object target);
+    public final boolean equals(Object obj);
+    public final int hashCode();
+    public final String toString();
+}
+//// MonomorphicDelegateTemplate.java
+import java.lang.classfile.ClassBuilder;
+import java.lang.classfile.ClassElement;
+import java.lang.classfile.ClassTransform;
+import java.lang.classfile.constantpool.ConstantDynamicEntry;
+import java.lang.constant.ClassDesc;
+import java.lang.constant.MethodTypeDesc;
+import java.lang.invoke.MethodHandles.Lookup;
+record MonomorphicDelegateTemplate<Target>(byte[] classBytes) {
+    public static <Target> MonomorphicDelegateTemplate<Target> createTemplate(Class<Target> targetClass);
+    public GeneratedDelegate create(Lookup lookup, Target target);
+    static final class DelegateClassTransform implements ClassTransform {
+        public DelegateClassTransform(ClassDesc thisClassDesc, ClassDesc targetClassDesc, ConstantDynamicEntry targetInstanceCondy);
+        public void accept(ClassBuilder builder, ClassElement element);
+        public void atEnd(ClassBuilder builder);
+        record DispatcherStub(String targetName, MethodTypeDesc targetDesc) {
+            public String dispatcherName();
+            public MethodTypeDesc dispatcherDesc(ClassDesc targetClassDesc);
+        }
+    }
+}
+//// MonomorphizableDelegate.java
+import java.lang.invoke.MethodHandles.Lookup;
+public abstract class MonomorphizableDelegate<Interface, Target extends Interface> {
+    protected final Target target;
+    protected MonomorphizableDelegate(Target target);
+    public Interface asInterface();
+    public Interface makeMonomorphic(Lookup lookup);
+    public final boolean equals(Object obj);
+    public final int hashCode();
+    public final String toString();
+}

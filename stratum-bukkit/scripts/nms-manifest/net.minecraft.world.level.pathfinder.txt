@@ -146,13 +146,13 @@ public final class Path {
     public int hashCode();
     public boolean canReach();
     void setDebug(List<Node> openSet, List<Node> closedSet, Set<Target> targets);
-    public DebugData debugData();
+    public Path. DebugData debugData();
     public String toString();
     public BlockPos getTarget();
     public float getDistToTarget();
     public Path copy();
-    public static record DebugData(List<Node> openSet, List<Node> closedSet, Set<Target> targetNodes) {
-        public static final StreamCodec<ByteBuf, DebugData> STREAM_CODEC;
+    public record DebugData(List<Node> openSet, List<Node> closedSet, Set<Target> targetNodes) {
+        public static final StreamCodec<ByteBuf, Path.DebugData> STREAM_CODEC;
     }
 }
 //// PathComputationType.java
@@ -175,10 +175,12 @@ public class PathFinder {
 //// PathType.java
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.block.state.BlockState;
 public enum PathType {
-    BLOCKED, OPEN, WALKABLE, WALKABLE_DOOR, TRAPDOOR, POWDER_SNOW, ON_TOP_OF_POWDER_SNOW, FENCE, LAVA, WATER, WATER_BORDER, RAIL, UNPASSABLE_RAIL, FIRE_IN_NEIGHBOR, FIRE, DAMAGING_IN_NEIGHBOR, DAMAGING, DOOR_OPEN, DOOR_WOOD_CLOSED, DOOR_IRON_CLOSED, BREACH, LEAVES, STICKY_HONEY, COCOA, DAMAGE_CAUTIOUS, ON_TOP_OF_TRAPDOOR, BIG_MOBS_CLOSE_TO_DANGER;
+    BLOCKED, OPEN, WALKABLE, WALKABLE_DOOR, DROP_DOWN, POWDER_SNOW, ON_TOP_OF_POWDER_SNOW, FENCE, LAVA, WATER, WATER_BORDER, RAIL, UNPASSABLE_RAIL, FIRE_IN_NEIGHBOR, FIRE, DAMAGING_IN_NEIGHBOR, DAMAGING, DOOR_OPEN, DOOR_WOOD_CLOSED, DOOR_IRON_CLOSED, BREACH, LEAVES, STICKY, AVOID_IN_AIR, DAMAGE_CAUTIOUS, ON_TOP_OF_DROP_DOWN, BIG_MOBS_CLOSE_TO_DANGER;
     public static final StreamCodec<ByteBuf, PathType> STREAM_CODEC;
     public float getMalus();
+    public boolean isForState(BlockState blockState);
 }
 //// PathTypeCache.java
 import net.minecraft.core.BlockPos;
@@ -236,7 +238,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.PathNavigationRegion;
 public class WalkNodeEvaluator extends NodeEvaluator {
     public static final double SPACE_BETWEEN_WALL_POSTS = 0.5;
-    public WalkNodeEvaluator();
     public void prepare(PathNavigationRegion level, Mob entity);
     public void done();
     public Node getStart();

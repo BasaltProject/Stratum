@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.timeline.Timeline;
+import net.minecraft.world.level.biome.BiomeResolver;
 public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
     private final Map<EnvironmentAttribute<?>, ValueSampler<?>> samplers = new java.util.HashMap<>();
 
@@ -140,6 +141,24 @@ public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
                 }
             }
             return attribute.sanitizeValue(value);
+        }
+            public EnvironmentAttributeLayerValues getValuePerLayer(Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.attribute.EnvironmentAttributeSystem.ValueSampler#getValuePerLayer");
+        }
+}
+    void setLayerDisabled(EnvironmentAttribute<?> attribute, int layerIndex, boolean disabled) {
+    }
+    <Value> EnvironmentAttributeLayerValues getValuePerLayer(EnvironmentAttribute<Value> attribute, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.attribute.EnvironmentAttributeSystem#getValuePerLayer");
+    }
+    record BiomeLayer<Value>(EnvironmentAttribute<Value> attribute, BiomeResolver biomeResolver) implements EnvironmentAttributeLayer.Positional<Value> {
+        public Value applyPositional(Value baseValue, Vec3 pos, SpatialAttributeInterpolator biomeWeights) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.attribute.EnvironmentAttributeSystem.BiomeLayer#applyPositional");
+        }
+    }
+    record ConstantLayer<Value>(EnvironmentAttributeMap.Entry<Value, ?> entry) implements EnvironmentAttributeLayer.Constant<Value> {
+        public Value applyConstant(Value baseValue) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.attribute.EnvironmentAttributeSystem.ConstantLayer#applyConstant");
         }
     }
 }

@@ -22,6 +22,10 @@ import net.minecraft.world.item.component.*;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 public class BottleItem extends Item {
     public BottleItem(Item.Properties properties) {
         super(properties);
@@ -56,5 +60,9 @@ public class BottleItem extends Item {
     protected ItemStack turnBottleIntoItem(ItemStack itemStack, Player player, ItemStack itemStackToTurnInto) {
         player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
         return ItemUtils.createFilledResult(itemStack, player, itemStackToTurnInto);
+    }
+    public static void playGlassBottleFillSound(Level level, Player player) {
+    }
+    public static void playGlassBottleFillSound(Level level, Player player, double x, double y, double z) {
     }
 }

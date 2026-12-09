@@ -35,14 +35,8 @@ public class CrashReport {
     public static void preload();
 }
 //// CrashReportCategory.java
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.block.state.BlockState;
 public class CrashReportCategory {
     public CrashReportCategory(String title);
-    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, double x, double y, double z);
-    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, BlockPos pos);
-    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, int x, int y, int z);
     public CrashReportCategory setDetail(String key, CrashReportDetail<String> callback);
     public CrashReportCategory setDetail(String key, Object value);
     public void setDetailError(String key, Throwable t);
@@ -50,25 +44,36 @@ public class CrashReportCategory {
     public boolean validateStackTrace(StackTraceElement source, StackTraceElement next);
     public void getDetails(StringBuilder builder);
     public StackTraceElement[] getStacktrace();
-    public static void populateBlockDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos, BlockState state);
-    public static CrashReportCategory populateBlockLocationDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos);
-    public static record Entry(String key, String value) {
+    public record Entry(String key, String value) {
         public Entry(String key, Object rawValue);
     }
 }
 //// CrashReportDetail.java
 import java.util.concurrent.Callable;
-public interface CrashReportDetail<V> extends Callable< V> {
+public interface CrashReportDetail<V> extends Callable<V> {
+}
+//// CrashReportUtil.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+public class CrashReportUtil {
+    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, double x, double y, double z);
+    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, BlockPos pos);
+    public static String formatLocation(LevelHeightAccessor levelHeightAccessor, int x, int y, int z);
+    public static void populateBlockDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos, BlockState state);
+    public static CrashReportCategory populateBlockLocationDetails(CrashReportCategory category, LevelHeightAccessor levelHeightAccessor, BlockPos pos);
 }
 //// DefaultUncaughtExceptionHandler.java
+import java.lang.Thread.UncaughtExceptionHandler;
 import org.slf4j.Logger;
-public class DefaultUncaughtExceptionHandler implements Thread.UncaughtExceptionHandler {
+public class DefaultUncaughtExceptionHandler implements UncaughtExceptionHandler {
     public DefaultUncaughtExceptionHandler(Logger logger);
     public void uncaughtException(Thread t, Throwable e);
 }
 //// DefaultUncaughtExceptionHandlerWithName.java
+import java.lang.Thread.UncaughtExceptionHandler;
 import org.slf4j.Logger;
-public class DefaultUncaughtExceptionHandlerWithName implements Thread.UncaughtExceptionHandler {
+public class DefaultUncaughtExceptionHandlerWithName implements UncaughtExceptionHandler {
     public DefaultUncaughtExceptionHandlerWithName(Logger logger);
     public void uncaughtException(Thread t, Throwable e);
 }
@@ -136,20 +141,19 @@ public class ReportedException extends RuntimeException {
     public String getMessage();
 }
 //// SharedConstants.java
-import io.netty.util.ResourceLeakDetector;
 import io.netty.util.ResourceLeakDetector.Level;
 import net.minecraft.world.level.ChunkPos;
 public class SharedConstants {
     public static final boolean SNAPSHOT = false;
-    public static final int WORLD_VERSION = 5023;
+    public static final int WORLD_VERSION = 5136;
     public static final String SERIES = "main";
-    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 777;
-    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 338;
-    public static final int SNBT_NAG_VERSION = 4997;
+    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 778;
+    public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 353;
+    public static final int SNBT_NAG_VERSION = 5116;
     public static final boolean CRASH_EAGERLY = false;
-    public static final int RESOURCE_PACK_FORMAT_MAJOR = 97;
-    public static final int RESOURCE_PACK_FORMAT_MINOR = 1;
-    public static final int DATA_PACK_FORMAT_MAJOR = 121;
+    public static final int RESOURCE_PACK_FORMAT_MAJOR = 104;
+    public static final int RESOURCE_PACK_FORMAT_MINOR = 0;
+    public static final int DATA_PACK_FORMAT_MAJOR = 129;
     public static final int DATA_PACK_FORMAT_MINOR = 0;
     public static final String RPC_MANAGEMENT_SERVER_API_VERSION = "3.1.0";
     public static final int LANGUAGE_FORMAT = 1;
@@ -189,8 +193,7 @@ public class SharedConstants {
     public static final boolean DEBUG_MONITOR_TICK_TIMES;
     public static final boolean DEBUG_KEEP_JIGSAW_BLOCKS_DURING_STRUCTURE_GEN;
     public static final boolean DEBUG_DONT_SAVE_WORLD;
-    public static final boolean DEBUG_LARGE_DRIPSTONE;
-    public static final boolean DEBUG_ORE_VEINS;
+    public static final boolean DEBUG_LARGE_SPELEOTHEM;
     public static final boolean DEBUG_SCULK_CATALYST;
     public static final boolean DEBUG_BYPASS_REALMS_VERSION_CHECK;
     public static final boolean DEBUG_SOCIAL_INTERACTIONS;
@@ -212,7 +215,6 @@ public class SharedConstants {
     public static final boolean DEBUG_SIMULATE_LIBRARY_LOAD_FAILURE;
     public static final boolean DEBUG_IGNORE_LOCAL_MOB_CAP;
     public static final boolean DEBUG_DISABLE_LIQUID_SPREADING;
-    public static final boolean DEBUG_AQUIFERS;
     public static final boolean DEBUG_JFR_PROFILING_ENABLE_LEVEL_LOADING;
     public static final boolean DEBUG_ENTITY_BLOCK_INTERSECTION;
     public static boolean debugGenerateSquareTerrainWithoutNoise;
@@ -223,14 +225,11 @@ public class SharedConstants {
     public static final boolean DEBUG_DISABLE_CARVERS;
     public static final boolean DEBUG_DISABLE_STRUCTURES;
     public static final boolean DEBUG_DISABLE_FEATURES;
-    public static final boolean DEBUG_DISABLE_ORE_VEINS;
     public static final boolean DEBUG_DISABLE_BLENDING;
-    public static final boolean DEBUG_DISABLE_BELOW_ZERO_RETROGENERATION;
     public static final int DEFAULT_MINECRAFT_PORT = 25565;
-    public static final boolean DEBUG_SUBTITLES;
     public static final int DEBUG_FAKE_LATENCY_MS;
     public static final int DEBUG_FAKE_JITTER_MS;
-    public static final ResourceLeakDetector.Level NETTY_LEAK_DETECTION;
+    public static final Level NETTY_LEAK_DETECTION;
     public static final boolean COMMAND_STACK_TRACES;
     public static final boolean DEBUG_WORLD_RECREATE;
     public static final boolean DEBUG_SHOW_SERVER_DEBUG_VALUES;
@@ -239,11 +238,12 @@ public class SharedConstants {
     public static final boolean DEBUG_FORCE_TELEMETRY;
     public static final boolean DEBUG_DONT_SEND_TELEMETRY_TO_BACKEND;
     public static final boolean DEBUG_ENABLE_FARLANDS;
+    public static final boolean DEBUG_DISABLE_RUNTIME_MONOMORPHIZATION;
+    public static final boolean DEBUG_DUMP_RUNTIME_MONOMORPHIC_CLASSES;
     public static final long MAXIMUM_TICK_TIME_NANOS;
     public static final float MAXIMUM_BLOCK_EXPLOSION_RESISTANCE = 3600000.0F;
     public static final boolean USE_DEVONLY = false;
     public static boolean CHECK_DATA_FIXER_SCHEMA;
-    public static boolean IS_RUNNING_IN_IDE;
     public static boolean IS_RENDERDOC_ATTACHED;
     public static final int WORLD_RESOLUTION = 16;
     public static final int MAX_CHAT_LENGTH = 256;
@@ -253,7 +253,6 @@ public class SharedConstants {
     public static final int MAX_CHAINED_NEIGHBOR_UPDATES = 1000000;
     public static final int MAX_RENDER_DISTANCE = 32;
     public static final int MAX_CLOUD_DISTANCE = 128;
-    public static final char[] ILLEGAL_FILE_CHARACTERS;
     public static final int TICKS_PER_SECOND = 20;
     public static final int MILLIS_PER_TICK = 50;
     public static final int TICKS_PER_MINUTE = 1200;
@@ -276,6 +275,7 @@ public @interface SuppressForbidden {
 //// SystemReport.java
 public class SystemReport {
     public static final long BYTES_PER_MEBIBYTE = 1048576L;
+    public static void setVersionDetails(String name, String id, String debugPrefix);
     public SystemReport();
     public void setDetail(String key, String value);
     public void setDetail(String key, CrashReportDetail<Object> valueSupplier);
@@ -305,7 +305,7 @@ public interface WorldVersion {
     PackFormat packVersion(PackType packType);
     Date buildTime();
     boolean stable();
-    public static record Simple(String id, String name, DataVersion dataVersion, int protocolVersion, PackFormat resourcePackVersion, PackFormat datapackVersion, Date buildTime, boolean stable) implements WorldVersion {
+    record Simple(String id, String name, DataVersion dataVersion, int protocolVersion, PackFormat resourcePackVersion, PackFormat datapackVersion, Date buildTime, boolean stable) implements WorldVersion {
         public PackFormat packVersion(PackType packType);
     }
 }

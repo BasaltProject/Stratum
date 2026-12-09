@@ -55,5 +55,8 @@ public class DensityFunctionCompiler {
         throw new UnsupportedOperationException("A prepared cache is never encoded");
 
         }
-    }
+            public String getDebugName() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.DensityFunctionCompiler.PreparedCache#getDebugName");
+        }
+}
 }

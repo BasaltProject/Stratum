@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.basaltmc.stratum.bukkit.item.ItemData;
+import net.minecraft.network.chat.Component;
 
 public class ArmorSlot extends Slot {
     private final LivingEntity owner;
@@ -60,5 +61,8 @@ public class ArmorSlot extends Slot {
     @Override
     public Identifier getNoItemIcon() {
         return emptyIcon;
+    }
+    public Component getNarrationName() {
+        return super.getNarrationName();
     }
 }

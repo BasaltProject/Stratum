@@ -40,4 +40,7 @@ public record TimeCheck(Holder<WorldClock> clock, Optional<Long> period, IntRang
             return new TimeCheck(clockHolder, period, range);
         }
     }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.TimeCheck#constantValue");
+    }
 }

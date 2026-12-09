@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.InclusiveRange;
 public record CountOnEveryLayerPlacement(IntProvider count) implements PlacementModifier {
     private static boolean isEmpty(BlockState state) {
         return state.isAir() || state.is(Blocks.WATER) || state.is(Blocks.LAVA);
@@ -55,5 +56,8 @@ public record CountOnEveryLayerPlacement(IntProvider count) implements Placement
     }
     public MapCodec<CountOnEveryLayerPlacement> codec() {
         return CODEC;
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.CountOnEveryLayerPlacement#modifyXzDomain");
     }
 }

@@ -113,3 +113,4 @@ shelter_pottery_sherd uncommon
 skull_pottery_sherd uncommon
 snort_pottery_sherd uncommon
 ominous_bottle uncommon
+music_disc_flurry uncommon

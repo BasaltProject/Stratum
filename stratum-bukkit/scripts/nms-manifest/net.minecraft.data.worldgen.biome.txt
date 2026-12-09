@@ -70,5 +70,6 @@ public class OverworldBiomes {
     public static Biome sulfurCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers);
     public static Biome lushCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers);
     public static Biome dripstoneCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers);
+    public static Biome iceCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers);
     public static Biome deepDark(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers);
 }

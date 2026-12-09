@@ -4,24 +4,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 public interface Aquifer {
-    static Aquifer createDisabled(FluidPicker fluidRule);
+    static Aquifer createDisabled(Aquifer.FluidPicker fluidRule);
     BlockState computeSubstance(int blockX, int blockY, int blockZ, double density);
     boolean shouldScheduleFluidUpdate();
-    public static record Config(DensityFunction barrierNoise, DensityFunction fluidLevelFloodednessNoise, DensityFunction fluidLevelSpreadNoise, DensityFunction lavaNoise, DensityFunction exclusion, DensityFunction surfaceLevel) {
-        public static final Codec<Config> CODEC;
-        public Aquifer create(DensitySamplerSet cachingSamplers, PositionalRandomFactory positionalRandomFactory, DensityVolume volume, FluidPicker fluidRule);
+    record Config(DensityFunction barrierNoise, DensityFunction fluidLevelFloodednessNoise, DensityFunction fluidLevelSpreadNoise, DensityFunction lavaNoise, DensityFunction exclusion, DensityFunction surfaceLevel) {
+        public static final Codec<Aquifer.Config> CODEC;
+        public Aquifer create(DensitySamplerSet cachingSamplers, PositionalRandomFactory positionalRandomFactory, DensityVolume volume, Aquifer.FluidPicker fluidRule);
+        public Aquifer.Config rewrite(DfRewriteRule rule);
     }
-    public static class NoiseBasedAquifer implements Aquifer {
-        private NoiseBasedAquifer(DensitySamplerSet cachingSamplers, Config config, PositionalRandomFactory positionalRandomFactory, DensityVolume volume, FluidPicker globalFluidPicker);
-        public BlockState computeSubstance(int blockX, int blockY, int blockZ, double density);
-        public boolean shouldScheduleFluidUpdate();
+    interface FluidPicker {
+        Aquifer.FluidStatus computeFluid(int blockX, int blockY, int blockZ);
     }
-    public static record FluidStatus(int fluidLevel, BlockState fluidType) {
+    record FluidStatus(int fluidLevel, BlockState fluidType) {
         public BlockState at(int blockY);
     }
-    public interface FluidPicker {
-        FluidStatus computeFluid(int blockX, int blockY, int blockZ);
+    class NoiseBasedAquifer implements Aquifer {
+        private NoiseBasedAquifer(DensitySamplerSet cachingSamplers, Aquifer.Config config, PositionalRandomFactory positionalRandomFactory, DensityVolume volume, Aquifer.FluidPicker globalFluidPicker);
+        public BlockState computeSubstance(int blockX, int blockY, int blockZ, double density);
+        public boolean shouldScheduleFluidUpdate();
     }
 }
 //// Beardifier.java
@@ -43,31 +45,11 @@ public class Beardifier implements DensitySampler {
     public static final int BEARD_KERNEL_RADIUS = 12;
     public static final Beardifier EMPTY;
     public static Beardifier forStructuresInChunk(StructureManager structureManager, ChunkPos chunkPos);
-    public Beardifier(List<Rigid> pieces, List<JigsawJunction> junctions, BoundingBox affectedBox);
+    public Beardifier(List<Beardifier.Rigid> pieces, List<JigsawJunction> junctions, BoundingBox affectedBox);
     public void sampleVolume(SamplerContext context, DensityBuffer outputBuffer, DensityVolume volume);
     public float sampleValue(SamplerContext context, int blockX, int blockY, int blockZ);
-    public static record Rigid(BoundingBox box, TerrainAdjustment terrainAdjustment, int groundLevelDelta) {
+    public record Rigid(BoundingBox box, TerrainAdjustment terrainAdjustment, int groundLevelDelta) {
     }
-}
-//// BelowZeroRetrogen.java
-import com.mojang.serialization.Codec;
-import java.util.BitSet;
-import java.util.Optional;
-import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-public final class BelowZeroRetrogen {
-    public static final Codec<BelowZeroRetrogen> CODEC;
-    public static final LevelHeightAccessor UPGRADE_HEIGHT_ACCESSOR;
-    private BelowZeroRetrogen(ChunkStatus targetStatus, Optional<BitSet> missingBedrock);
-    public static void replaceOldBedrock(ProtoChunk chunk);
-    public void applyBedrockMask(ProtoChunk chunk);
-    public ChunkStatus targetStatus();
-    public boolean hasBedrockHoles();
-    public boolean hasBedrockHole(int x, int z);
-    public static BiomeResolver getBiomeResolver(BiomeResolver biomeResolver, ChunkAccess protoChunk);
 }
 //// BitRandomSource.java
 import net.minecraft.util.RandomSource;
@@ -82,6 +64,21 @@ public interface BitRandomSource extends RandomSource {
     default float nextFloat();
     default double nextDouble();
 }
+//// ChunkTerrainBuilder.java
+import java.util.Set;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.chunk.CarvingMask;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+public class ChunkTerrainBuilder {
+    public ChunkTerrainBuilder(RandomState randomState, DensitySamplerSet densitySamplers, DensityVolume expectedVolume, MaterialRule materialRule, BiomeResolver biomeResolver, Set<Holder<Biome>> possibleBiomes);
+    public void fillChunk(ChunkAccess chunk, NoiseChunk noiseChunk, CarvingMask carvingMask);
+    public void fillColumn(ChunkAccess chunk, NoiseColumn column, int blockX, int blockZ, CarvingMask.Column carvingColumn, Aquifer aquifer);
+}
 //// Column.java
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -90,8 +87,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.block.state.BlockState;
 public abstract class Column {
-    public static Range around(int lowest, int highest);
-    public static Range inside(int floor, int ceiling);
+    public static Column.Range around(int lowest, int highest);
+    public static Column.Range inside(int floor, int ceiling);
     public static Column below(int ceiling);
     public static Column fromHighest(int highest);
     public static Column above(int floor);
@@ -104,6 +101,13 @@ public abstract class Column {
     public Column withFloor(OptionalInt floor);
     public Column withCeiling(OptionalInt ceiling);
     public static Optional<Column> scan(LevelSimulatedReader level, BlockPos pos, int searchRange, Predicate<BlockState> insideColumn, Predicate<BlockState> validEdge);
+    public static final class Line extends Column {
+        private Line();
+        public OptionalInt getCeiling();
+        public OptionalInt getFloor();
+        public OptionalInt getHeight();
+        public String toString();
+    }
     public static final class Range extends Column {
         public Range(int floor, int ceiling);
         public OptionalInt getCeiling();
@@ -112,13 +116,6 @@ public abstract class Column {
         public int ceiling();
         public int floor();
         public int height();
-        public String toString();
-    }
-    public static final class Line extends Column {
-        private Line();
-        public OptionalInt getCeiling();
-        public OptionalInt getFloor();
-        public OptionalInt getHeight();
         public String toString();
     }
     public static final class Ray extends Column {
@@ -131,37 +128,29 @@ public abstract class Column {
 }
 //// DebugLevelSource.java
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 public class DebugLevelSource extends ChunkGenerator {
     public static final MapCodec<DebugLevelSource> CODEC;
-    protected static final BlockState AIR;
-    protected static final BlockState BARRIER;
     public static final int HEIGHT = 70;
-    public static final int BARRIER_HEIGHT = 60;
     public DebugLevelSource(Holder.Reference<Biome> plains);
     protected MapCodec<? extends ChunkGenerator> codec();
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager);
-    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, BiomeManager biomeManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
-    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState);
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState);
-    public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
-    public static BlockState getBlockStateFor(int worldX, int worldZ);
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion);
     public int getMinY();
     public int getGenDepth();
@@ -175,18 +164,16 @@ public class Density {
 }
 //// FlatLevelSource.java
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -201,10 +188,9 @@ public class FlatLevelSource extends ChunkGenerator {
     protected MapCodec<? extends ChunkGenerator> codec();
     public FlatLevelGeneratorSettings settings();
     public int getSpawnHeight(LevelHeightAccessor heightAccessor);
-    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, BiomeManager biomeManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
-    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState);
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState);
-    public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion);
     public int getMinY();
     public int getGenDepth();
@@ -214,9 +200,9 @@ public class FlatLevelSource extends ChunkGenerator {
 import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 public class GenerationStep {
-    public static enum Decoration implements StringRepresentable {
+    public enum Decoration implements StringRepresentable {
         RAW_GENERATION, LAKES, LOCAL_MODIFICATIONS, UNDERGROUND_STRUCTURES, SURFACE_STRUCTURES, STRONGHOLDS, UNDERGROUND_ORES, UNDERGROUND_DECORATION, FLUID_SPRINGS, VEGETAL_DECORATION, TOP_LAYER_MODIFICATION;
-        public static final Codec<Decoration> CODEC;
+        public static final Codec<GenerationStep.Decoration> CODEC;
         public String getName();
         public String getSerializedName();
     }
@@ -261,25 +247,26 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 public class Heightmap {
-    public Heightmap(ChunkAccess chunk, Types heightmapType);
-    public static void primeHeightmaps(ChunkAccess chunk, Set<Types> types);
+    public Heightmap(ChunkAccess chunk, Heightmap.Types heightmapType);
+    public static void copyHeightmap(ChunkAccess chunk, Heightmap.Types fromType, Heightmap.Types toType);
+    public static void primeHeightmaps(ChunkAccess chunk, Set<Heightmap.Types> types);
     public boolean update(int localX, int localY, int localZ, BlockState state);
     public int getFirstAvailable(int x, int z);
     public int getHighestTaken(int x, int z);
-    public void setRawData(ChunkAccess chunk, Types type, long[] data);
+    public void setRawData(ChunkAccess chunk, Heightmap.Types type, long[] data);
     public long[] getRawData();
-    public static enum Usage {
-        WORLDGEN, LIVE_WORLD, CLIENT;
-    }
-    public static enum Types implements StringRepresentable {
+    public enum Types implements StringRepresentable {
         WORLD_SURFACE_WG, WORLD_SURFACE, OCEAN_FLOOR_WG, OCEAN_FLOOR, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES;
-        public static final Codec<Types> CODEC;
-        public static final StreamCodec<ByteBuf, Types> STREAM_CODEC;
+        public static final Codec<Heightmap.Types> CODEC;
+        public static final StreamCodec<ByteBuf, Heightmap.Types> STREAM_CODEC;
         public String getSerializationKey();
         public boolean sendToClient();
         public boolean keepAfterWorldgen();
         public Predicate<BlockState> isOpaque();
         public String getSerializedName();
+    }
+    public enum Usage {
+        WORLDGEN, LIVE_WORLD, CLIENT;
     }
 }
 //// LegacyRandomSource.java
@@ -309,52 +296,83 @@ public class MarsagliaPolarGaussian {
 }
 //// NoiseBasedChunkGenerator.java
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 public final class NoiseBasedChunkGenerator extends ChunkGenerator {
     public static final MapCodec<NoiseBasedChunkGenerator> CODEC;
     public NoiseBasedChunkGenerator(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings);
-    protected BiomeResolver decorateBiomeResolver(Blender blender, ChunkAccess protoChunk, BiomeResolver biomeResolver);
+    protected NoiseBiomeResolver decorateBiomeResolver(Blender blender, ProtoChunk protoChunk, NoiseBiomeResolver noiseBiomeResolver);
     public ChunkPos getOrigin(RandomState randomState);
     protected MapCodec<? extends ChunkGenerator> codec();
     public Holder<NoiseGeneratorSettings> generatorSettings();
     public boolean stable(ResourceKey<NoiseGeneratorSettings> expectedPreset);
-    public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState);
-    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState);
-    public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
-    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, BiomeManager biomeManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext);
+    public NoiseColumn getBaseColumn(int blockX, int blockZ, LevelHeightAccessor heightAccessor, RandomState randomState);
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes);
     public int getGenDepth();
     public int getSeaLevel();
     public int getMinY();
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion);
 }
 //// NoiseChunk.java
-import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 public class NoiseChunk implements AutoCloseable {
-    public NoiseChunk(RandomState randomState, Beardifier beardifier, NoiseGeneratorSettings settings, Aquifer.FluidPicker globalFluidPicker, Blender blender, DensityVolume volume);
+    public NoiseChunk(RandomState randomState, DensityVolume volume, ContextMap samplerFields, DensityFunction finalDensity, Aquifer.Config aquifer, Aquifer.FluidPicker globalFluidPicker);
     public DensityVolume volume();
     public Aquifer aquifer();
     public DensitySamplerSet cachingSamplers();
+    public NoiseColumn prepareColumn(int x, int z);
+    public DensityVolume volumeWithBlocks();
     public void close();
+}
+//// NoiseColumn.java
+import java.util.BitSet;
+import net.minecraft.world.level.block.state.BlockState;
+public class NoiseColumn {
+    public static final BlockState SOLID;
+    public static final BlockState AIR;
+    final BlockState[] blocks;
+    final BitSet fluidUpdates;
+    int topIndexY;
+    int surfaceGradientX;
+    int surfaceGradientZ;
+    public NoiseColumn(int minBlockY, int sizeY);
+    public int minBlockY();
+    public int sizeY();
+    public int blockY(int indexY);
+    public BlockState getBlockForIndex(int indexY);
+    public boolean scheduleFluidUpdateForIndex(int indexY);
+    public int getCeilingBelowIndex(int indexY);
+    public int topIndexY();
+    public void setSolid(int blockY);
+    public void setFluid(int blockY, BlockState block);
+    public BlockState getBlock(int blockY);
+    public boolean isSolid(int blockY);
+    public boolean isEmpty(int blockY);
+    public int findTopSolidBlockY();
+    public int topBlockY();
+    public int maxBlockY();
+    public int surfaceGradientX();
+    public int surfaceGradientZ();
 }
 //// NoiseGeneratorSettings.java
 import com.mojang.serialization.Codec;
@@ -366,7 +384,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
-public record NoiseGeneratorSettings(NoiseSettings noiseSettings, BlockState defaultBlock, BlockState defaultFluid, NoiseRouter noiseRouter, Holder<MaterialRule> materialRule, List<SpawnTargetPoint> spawnTarget, int seaLevel, boolean disableMobGeneration, Optional<Aquifer.Config> aquifers, boolean useLegacyRandomSource, DebugFunctions debugFunctions) {
+public record NoiseGeneratorSettings(NoiseSettings noiseSettings, BlockState defaultFluid, NoiseRouter noiseRouter, Holder<MaterialRule> materialRule, List<SpawnTargetPoint> spawnTarget, int seaLevel, boolean disableMobGeneration, Optional<Aquifer.Config> aquifers, boolean useLegacyRandomSource, NoiseGeneratorSettings.DebugFunctions debugFunctions) {
     public static final Codec<NoiseGeneratorSettings> DIRECT_CODEC;
     public static final Codec<Holder<NoiseGeneratorSettings>> CODEC;
     public static final ResourceKey<NoiseGeneratorSettings> OVERWORLD;
@@ -376,15 +394,14 @@ public record NoiseGeneratorSettings(NoiseSettings noiseSettings, BlockState def
     public static final ResourceKey<NoiseGeneratorSettings> END;
     public static final ResourceKey<NoiseGeneratorSettings> CAVES;
     public static final ResourceKey<NoiseGeneratorSettings> FLOATING_ISLANDS;
-    public boolean disableMobGeneration();
     public WorldgenRandom.Algorithm getRandomSource();
     public static void bootstrap(BootstrapContext<NoiseGeneratorSettings> context);
-    public static record DebugFunctions(List<DebugFunctionEntry> functions) {
-        public static final DebugFunctions EMPTY;
-        public static final Codec<DebugFunctions> CODEC;
+    public record DebugFunctionEntry(String label, DensityFunction function) {
+        public static final Codec<NoiseGeneratorSettings.DebugFunctionEntry> CODEC;
     }
-    public static record DebugFunctionEntry(String label, DensityFunction function) {
-        public static final Codec<DebugFunctionEntry> CODEC;
+    public record DebugFunctions(List<NoiseGeneratorSettings.DebugFunctionEntry> functions) {
+        public static final NoiseGeneratorSettings.DebugFunctions EMPTY;
+        public static final Codec<NoiseGeneratorSettings.DebugFunctions> CODEC;
     }
 }
 //// NoiseRouter.java
@@ -392,8 +409,10 @@ import com.mojang.serialization.Codec;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
+import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 public record NoiseRouter(DensityFunction temperature, DensityFunction vegetation, DensityFunction continents, DensityFunction erosion, DensityFunction depth, DensityFunction ridges, DensityFunction chunkSurfaceLevel, DensityFunction finalDensity) {
     public static final Codec<NoiseRouter> CODEC;
+    public NoiseRouter rewrite(DfRewriteRule rule);
     public Climate.Sampler createClimateSampler(DensitySamplerSet densitySamplers);
 }
 //// NoiseRouterData.java
@@ -453,7 +472,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 public class NoiseSpawnFinder {
     private NoiseSpawnFinder(List<SpawnTargetPoint> targetPoints, DensitySamplerSet samplers);
     public static BlockPos findSpawnPosition(List<SpawnTargetPoint> targetPoints, DensitySamplerSet samplers);
-    static record Result(BlockPos location, long fitness) {
+    record Result(BlockPos location, long fitness) {
     }
 }
 //// Noises.java
@@ -512,6 +531,7 @@ public class Noises {
     public static final ResourceKey<NormalNoise> ICEBERG_PILLAR;
     public static final ResourceKey<NormalNoise> ICEBERG_PILLAR_ROOF;
     public static final ResourceKey<NormalNoise> ICEBERG_SURFACE;
+    public static final ResourceKey<NormalNoise> ICE_CAVE_GRADIENT;
     public static final ResourceKey<NormalNoise> SULFUR_CAVE_GRADIENT;
     public static final ResourceKey<NormalNoise> SWAMP;
     public static final ResourceKey<NormalNoise> CALCITE;
@@ -561,8 +581,9 @@ public interface PositionalRandomFactory {
 import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.densityfunction.DensityBufferPool;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -572,35 +593,59 @@ import net.minecraft.world.level.levelgen.material.MaterialSystem;
 import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public final class RandomState {
-    public static RandomState create(HolderGetter<NormalNoise> noises, long seed, NoiseGeneratorSettings settings);
-    public static RandomState create(HolderGetter<NormalNoise> noises, long seed, boolean useLegacyRandom, BlockState defaultBlock, int seaLevel, NoiseRouter noiseRouter);
-    private RandomState(HolderGetter<NormalNoise> noises, long seed, boolean useLegacyRandom, BlockState defaultBlock, int seaLevel, NoiseRouter router);
+    public static RandomState createForTesting(HolderGetter<NormalNoise> noises, long seed, NoiseGeneratorSettings generatorSettings);
+    public static RandomState createForGenerator(HolderGetter<NormalNoise> noises, long seed, ChunkGenerator generator, LevelHeightAccessor heightAccessor);
+    public RandomState(HolderGetter<NormalNoise> noises, long seed, boolean useLegacyRandom, NoiseRouter router, VerticalAnchor.Context verticalAnchors);
     public DensitySamplerSet samplersWithContext(SamplerContext context);
     public Climate.Sampler createClimateSampler(SamplerContext context);
     public Noise getOrCreateNoise(ResourceKey<NormalNoise> noise);
     public PositionalRandomFactory getOrCreateRandomFactory(Identifier name);
-    public MaterialSystem surfaceSystem();
+    public MaterialSystem materialSystem();
     public DensitySampler getSampler(DensityFunction function);
     public float sampleBlockValueUncached(DensityFunction function, int x, int y, int z);
     public DensityBufferPool acquireDensityBufferPool();
     public void releaseDensityBufferPool(DensityBufferPool pool);
     public void garbageCollect();
     public long seed();
+    public VerticalAnchor.Context verticalAnchors();
 }
 //// RandomSupport.java
 public final class RandomSupport {
     public static final long GOLDEN_RATIO_64 = -7046029254386353131L;
     public static final long SILVER_RATIO_64 = 7640891576956012809L;
     public static long mixStafford13(long z);
-    public static Seed128bit upgradeSeedTo128bitUnmixed(long legacySeed);
-    public static Seed128bit upgradeSeedTo128bit(long legacySeed);
-    public static Seed128bit seedFromHashOf(String input);
+    public static RandomSupport.Seed128bit upgradeSeedTo128bitUnmixed(long legacySeed);
+    public static RandomSupport.Seed128bit upgradeSeedTo128bit(long legacySeed);
+    public static RandomSupport.Seed128bit seedFromHashOf(String input);
     public static long generateUniqueSeed();
-    public static record Seed128bit(long seedLo, long seedHi) {
-        public Seed128bit xor(long lo, long hi);
-        public Seed128bit xor(Seed128bit other);
-        public Seed128bit mixed();
+    public record Seed128bit(long seedLo, long seedHi) {
+        public RandomSupport.Seed128bit xor(long lo, long hi);
+        public RandomSupport.Seed128bit xor(RandomSupport.Seed128bit other);
+        public RandomSupport.Seed128bit mixed();
     }
+}
+//// RetroGen.java
+import com.mojang.serialization.Codec;
+import java.util.BitSet;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+public final class RetroGen {
+    public static final Codec<RetroGen> CODEC;
+    public static final LevelHeightAccessor UPGRADE_HEIGHT_ACCESSOR;
+    private RetroGen(ChunkStatus targetStatus, List<ChunkStatus> statusesToRerun, boolean hasBelowZeroRetroGen, Optional<BitSet> missingBedrock);
+    public static void replaceOldBedrock(ProtoChunk chunk);
+    public void applyBedrockMask(ProtoChunk chunk);
+    public ChunkStatus targetStatus();
+    public ChunkStatus getNextStatus(ChunkStatus status);
+    public boolean hasBedrockHoles();
+    public boolean hasBedrockHole(int x, int z);
+    public static NoiseBiomeResolver getBiomeResolver(NoiseBiomeResolver noiseBiomeResolver, ProtoChunk protoChunk);
+    public boolean keepsLight();
+    public String toString();
 }
 //// SingleThreadedRandomSource.java
 import net.minecraft.util.RandomSource;
@@ -623,6 +668,14 @@ public record SpawnTargetPoint(Map<Holder<DensityFunction>, Climate.Parameter> p
     public static final Codec<SpawnTargetPoint> CODEC;
     public long sampleFitness(DensitySamplerSet samplers, int blockX, int blockY, int blockZ);
 }
+//// SurfaceExtensions.java
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.BlockColumn;
+public class SurfaceExtensions {
+    public SurfaceExtensions(RandomState randomState, int seaLevel, PositionalRandomFactory noiseRandom);
+    public void extendErodedBadlands(NoiseColumn column, int blockX, int blockZ);
+    public void extendFrozenOcean(int minSurfaceLevel, Biome surfaceBiome, BlockColumn column, int blockX, int blockZ, int height);
+}
 //// ThreadSafeLegacyRandomSource.java
 import net.minecraft.util.RandomSource;
 public class ThreadSafeLegacyRandomSource implements BitRandomSource {
@@ -635,37 +688,30 @@ public class ThreadSafeLegacyRandomSource implements BitRandomSource {
 }
 //// VerticalAnchor.java
 import com.mojang.serialization.Codec;
-public interface VerticalAnchor {
-    Codec<VerticalAnchor> CODEC;
-    VerticalAnchor BOTTOM;
-    VerticalAnchor TOP;
-    static VerticalAnchor absolute(int value);
-    static VerticalAnchor aboveBottom(int offset);
-    static VerticalAnchor belowTop(int offset);
-    static VerticalAnchor bottom();
-    static VerticalAnchor top();
-    static VerticalAnchor relativeToSeaLevel(int offset);
-    static VerticalAnchor seaLevel();
-    int resolveY(WorldGenerationContext heightAccessor);
-    public static record Absolute(int y) implements VerticalAnchor {
-        public static final Codec<Absolute> CODEC;
-        public int resolveY(WorldGenerationContext heightAccessor);
-        public String toString();
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+public record VerticalAnchor(VerticalAnchor.Type type, int offset) {
+    public static final Codec<VerticalAnchor> CODEC;
+    public static VerticalAnchor absolute(int value);
+    public static VerticalAnchor aboveBottom(int offset);
+    public static VerticalAnchor belowTop(int offset);
+    public static VerticalAnchor bottom();
+    public static VerticalAnchor top();
+    public static VerticalAnchor relativeToSeaLevel(int offset);
+    public static VerticalAnchor seaLevel();
+    public int resolveY(VerticalAnchor.Context context);
+    public String toString();
+    public record Context(int minY, int height, int seaLevel) {
+        public static VerticalAnchor.Context from(LevelAccessor level);
+        public static VerticalAnchor.Context from(ChunkGenerator generator, LevelHeightAccessor heightAccessor);
+        public int maxY();
     }
-    public static record AboveBottom(int offset) implements VerticalAnchor {
-        public static final Codec<AboveBottom> CODEC;
-        public int resolveY(WorldGenerationContext heightAccessor);
-        public String toString();
-    }
-    public static record BelowTop(int offset) implements VerticalAnchor {
-        public static final Codec<BelowTop> CODEC;
-        public int resolveY(WorldGenerationContext heightAccessor);
-        public String toString();
-    }
-    public static record RelativeToSeaLevel(int offset) implements VerticalAnchor {
-        public static final Codec<RelativeToSeaLevel> CODEC;
-        public int resolveY(WorldGenerationContext heightAccessor);
-        public String toString();
+    public enum Type implements StringRepresentable {
+        ABSOLUTE, ABOVE_BOTTOM, BELOW_TOP, RELATIVE_TO_SEA_LEVEL;
+        public static final Codec<VerticalAnchor.Type> CODEC;
+        public String getSerializedName();
     }
 }
 //// WorldDimensions.java
@@ -688,7 +734,7 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 public record WorldDimensions(Map<ResourceKey<LevelStem>, LevelStem> dimensions) {
     public static final MapCodec<WorldDimensions> CODEC;
-    public WorldDimensions(Registry<LevelStem> registry);
+    public WorldDimensions(HolderLookup<LevelStem> registry);
     public static Stream<ResourceKey<LevelStem>> keysInOrder(Set<ResourceKey<LevelStem>> knownKeys);
     public WorldDimensions replaceOverworldGenerator(HolderLookup.Provider registries, ChunkGenerator generator);
     public static Map<ResourceKey<LevelStem>, LevelStem> withOverworld(HolderLookup<DimensionType> dimensionTypes, Map<ResourceKey<LevelStem>, LevelStem> dimensions, ChunkGenerator generator);
@@ -697,38 +743,26 @@ public record WorldDimensions(Map<ResourceKey<LevelStem>, LevelStem> dimensions)
     public Optional<LevelStem> get(ResourceKey<LevelStem> key);
     public ImmutableSet<ResourceKey<Level>> levels();
     public boolean isDebug();
-    public Complete bake(Registry<LevelStem> baseDimensions);
-    public static record Complete(Registry<LevelStem> dimensions, PrimaryLevelData.SpecialWorldProperty specialWorldProperty) {
+    public WorldDimensions.Complete bake(Registry<LevelStem> baseDimensions);
+    public record Complete(Registry<LevelStem> dimensions, PrimaryLevelData.SpecialWorldProperty specialWorldProperty) {
         public Lifecycle lifecycle();
         public RegistryAccess.Frozen dimensionsRegistryAccess();
     }
 }
 //// WorldGenSettings.java
 import com.mojang.serialization.Codec;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 public final class WorldGenSettings extends SavedData {
     public static final Codec<WorldGenSettings> CODEC;
     public static final SavedDataType<WorldGenSettings> TYPE;
     public WorldGenSettings(WorldOptions options, WorldDimensions dimensions);
-    public static WorldGenSettings of(WorldOptions options, RegistryAccess registryAccess);
+    public static WorldGenSettings of(WorldOptions options, HolderLookup.Provider registryAccess);
     public WorldOptions options();
     public WorldDimensions dimensions();
     public int hashCode();
     public String toString();
-}
-//// WorldGenerationContext.java
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-public class WorldGenerationContext {
-    public static WorldGenerationContext of(LevelAccessor level);
-    public WorldGenerationContext(ChunkGenerator generator, LevelHeightAccessor heightAccessor);
-    private WorldGenerationContext(LevelAccessor level);
-    public int getMinGenY();
-    public int getGenDepth();
-    public int seaLevel();
 }
 //// WorldOptions.java
 import com.mojang.serialization.MapCodec;
@@ -765,7 +799,7 @@ public class WorldgenRandom extends LegacyRandomSource {
     public void setLargeFeatureSeed(long seed, int chunkX, int chunkZ);
     public void setLargeFeatureWithSalt(long seed, int x, int z, int blend);
     public static RandomSource seedSlimeChunk(int x, int z, long seed, long salt);
-    public static enum Algorithm {
+    public enum Algorithm {
         LEGACY, XOROSHIRO;
         public RandomSource newInstance(long seed);
     }

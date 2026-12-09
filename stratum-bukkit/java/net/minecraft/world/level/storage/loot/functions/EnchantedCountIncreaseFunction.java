@@ -31,7 +31,7 @@ public class EnchantedCountIncreaseFunction extends LootItemConditionalFunction 
     public MapCodec<EnchantedCountIncreaseFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.ATTACKING_ENTITY);
     }
     public void validate(ValidationContext context) {
@@ -69,5 +69,8 @@ public class EnchantedCountIncreaseFunction extends LootItemConditionalFunction 
         public LootItemFunction build() {
             return new EnchantedCountIncreaseFunction(getCondition(), enchantment, count, limit);
         }
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

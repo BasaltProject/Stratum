@@ -37,4 +37,7 @@ public class HoneyBlock extends HalfTransparentBlock {
     public static void showJumpParticles(Entity entity) {
         showParticles(entity, 10);
     }
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return super.getBlockSupportShape(state, level, pos);
+    }
 }

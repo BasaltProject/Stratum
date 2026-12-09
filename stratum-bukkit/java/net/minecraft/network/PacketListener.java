@@ -7,7 +7,7 @@ import net.minecraft.ReportedException;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
-public interface PacketListener {
+public interface PacketListener extends PacketProcessor.Handler {
     default PacketFlow flow() {
         return PacketFlow.SERVERBOUND;
     }

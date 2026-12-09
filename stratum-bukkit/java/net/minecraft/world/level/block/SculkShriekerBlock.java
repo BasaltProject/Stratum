@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.util.valueproviders.IntProvider;
 
 public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final double TOP_Y = 0.5;
@@ -73,5 +74,8 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
     }
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type) {
         return super.getTicker(level, blockState, type);
+    }
+    public SculkShriekerBlock(IntProvider xpRange, BlockBehaviour.Properties properties) {
+        super((int) 0);
     }
 }

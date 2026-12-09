@@ -74,12 +74,6 @@ public class Cat extends TamableAnimal {
         public boolean canUse();
         public boolean canContinueToUse();
     }
-    static class CatTemptGoal extends TemptGoal {
-        public CatTemptGoal(Cat mob, double speedModifier, Predicate<ItemStack> items, boolean canScare);
-        public void tick();
-        protected boolean canScare();
-        public boolean canUse();
-    }
     static class CatRelaxOnOwnerGoal extends Goal {
         public CatRelaxOnOwnerGoal(Cat cat);
         public boolean canUse();
@@ -88,19 +82,26 @@ public class Cat extends TamableAnimal {
         public void stop();
         public void tick();
     }
+    static class CatTemptGoal extends TemptGoal {
+        public CatTemptGoal(Cat mob, double speedModifier, Predicate<ItemStack> items, boolean canScare);
+        public void tick();
+        protected boolean canScare();
+        public boolean canUse();
+    }
 }
 //// CatSoundVariant.java
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
-public record CatSoundVariant(CatSoundSet adultSounds, CatSoundSet babySounds) {
+import net.minecraft.world.entity.animal.AgeableSoundVariant;
+public record CatSoundVariant(CatSoundVariant.CatSoundSet adultSounds, CatSoundVariant.CatSoundSet babySounds) implements AgeableSoundVariant<CatSoundVariant.CatSoundSet> {
     public static final Codec<CatSoundVariant> DIRECT_CODEC;
-    public static final Codec<CatSoundVariant> NETWORK_CODEC;
     public static final Codec<Holder<CatSoundVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<CatSoundVariant>> STREAM_CODEC;
-    public static record CatSoundSet(Holder<SoundEvent> ambientSound, Holder<SoundEvent> strayAmbientSound, Holder<SoundEvent> hissSound, Holder<SoundEvent> hurtSound, Holder<SoundEvent> deathSound, Holder<SoundEvent> eatSound, Holder<SoundEvent> begForFoodSound, Holder<SoundEvent> purrSound, Holder<SoundEvent> purreowSound) {
+    public record CatSoundSet(Optional<Holder<SoundEvent>> ambientSound, Optional<Holder<SoundEvent>> strayAmbientSound, Optional<Holder<SoundEvent>> hissSound, Optional<Holder<SoundEvent>> hurtSound, Optional<Holder<SoundEvent>> deathSound, Optional<Holder<SoundEvent>> eatSound, Optional<Holder<SoundEvent>> begForFoodSound, Optional<Holder<SoundEvent>> purrSound, Optional<Holder<SoundEvent>> purreowSound) {
     }
 }
 //// CatSoundVariants.java
@@ -114,7 +115,7 @@ public class CatSoundVariants {
     public static final ResourceKey<CatSoundVariant> ROYAL;
     public static void bootstrap(BootstrapContext<CatSoundVariant> context);
     public static Holder<CatSoundVariant> pickRandomSoundVariant(RegistryAccess registryAccess, RandomSource random);
-    public static enum SoundSet {
+    public enum SoundSet {
         CLASSIC, ROYAL;
         public String getIdentifier();
         public String getSoundEventIdentifier();

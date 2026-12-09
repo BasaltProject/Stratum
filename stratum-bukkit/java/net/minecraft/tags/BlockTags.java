@@ -292,4 +292,23 @@ public final class BlockTags {
     public static final TagKey<Block> AIR = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.BLOCK, "air");
 
     private BlockTags() {}
+    public static final TagKey<Block> JUKEBOX_CONTAINERS = null;
+    public static final TagKey<Block> FACE_OCCLUDING_ICE_BLOCKS = null;
+    public static final TagKey<Block> WALL_SIDE_SHAPE_OVERRIDE = null;
+    public static final TagKey<Block> ICE_CAVE_ORE_REPLACEABLES = null;
+    public static final TagKey<Block> ICE_CREVASSE_REPLACEABLES = null;
+    public static final TagKey<Block> LARGE_ICICLE_REPLACEABLE = null;
+    public static final TagKey<Block> TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS = null;
+    public static final TagKey<Block> TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS = null;
+    public static final TagKey<Block> MELTS_ICICLE_ABOVE = null;
+    public static final TagKey<Block> DROP_DOWN = null;
+    public static final TagKey<Block> PATHFINDING_AVOID_IN_AIR = null;
+    public static final TagKey<Block> PATHFINDING_DAMAGE_CAUTIOUS = null;
+    public static final TagKey<Block> PATHFINDING_DAMAGING = null;
+    public static final TagKey<Block> PATHFINDING_DROP_DOWN = null;
+    public static final TagKey<Block> PATHFINDING_LEAVES = null;
+    public static final TagKey<Block> PATHFINDING_OPEN = null;
+    public static final TagKey<Block> PATHFINDING_POWDER_SNOW = null;
+    public static final TagKey<Block> PATHFINDING_RAILS = null;
+    public static final TagKey<Block> PATHFINDING_STICKY = null;
 }

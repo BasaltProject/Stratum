@@ -82,4 +82,8 @@ public interface LevelAccessor extends CommonLevelAccessor, ScheduledTickAccess 
     default void gameEvent(ResourceKey<GameEvent> gameEvent, BlockPos pos, GameEvent.Context context) {
 
     }
+    default void playSound(Entity except, BlockPos pos, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch) {
+    }
+    default void playSound(Entity except, BlockPos pos, Holder<SoundEvent> sound, SoundSource source) {
+    }
 }

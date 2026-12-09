@@ -19,6 +19,7 @@ import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.core.HolderGetter;
 
 public class DedicatedServerProperties extends Settings<DedicatedServerProperties> {
     private static String nativeText(String key, String fallback) {
@@ -151,4 +152,14 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.dedicated.DedicatedServerProperties.WorldDimensionData#create");
         }
 }
+    public String statusContactDetails = null;
+    public boolean enableLegacyStatus = false;
+    public String allowedConnectionIds = null;
+    public int keyRotationPeriodSeconds = 0;
+    protected DedicatedServerProperties reload(HolderGetter.Provider registryAccess, Properties properties) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.dedicated.DedicatedServerProperties#reload");
+    }
+    public boolean acceptsConnectionId(String id) {
+        return false;
+    }
 }

@@ -66,6 +66,7 @@ public class BlockTransformers {
     public static final ResourceKey<BlockTransformer> SHOVEL;
     public static final ResourceKey<BlockTransformer> AXE;
     public static final ResourceKey<BlockTransformer> HOE;
+    public static final ResourceKey<BlockTransformer> HONEYCOMB;
     public static void bootstrap(BootstrapContext<BlockTransformer> context);
 }
 //// BlocksAttacks.java
@@ -85,23 +86,23 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-public record BlocksAttacks(float blockDelaySeconds, float disableCooldownScale, List<DamageReduction> damageReductions, ItemDamageFunction itemDamage, Optional<HolderSet<DamageType>> bypassedBy, Optional<Holder<SoundEvent>> blockSound, Optional<Holder<SoundEvent>> disableSound) {
+public record BlocksAttacks(float blockDelaySeconds, float disableCooldownScale, List<BlocksAttacks.DamageReduction> damageReductions, BlocksAttacks.ItemDamageFunction itemDamage, Optional<HolderSet<DamageType>> bypassedBy, Optional<Holder<SoundEvent>> blockSound, Optional<Holder<SoundEvent>> disableSound) {
     public static final Codec<BlocksAttacks> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, BlocksAttacks> STREAM_CODEC;
     public void onBlocked(ServerLevel level, LivingEntity user);
     public void disable(ServerLevel level, LivingEntity user, float baseSeconds, ItemStack blockingWith);
     public void hurtBlockingItem(Level level, ItemStack item, LivingEntity user, InteractionHand hand, float damage);
     public int blockDelayTicks();
-    public float resolveBlockedDamage(DamageSource source, float dealtDamage, double angle);
-    public static record DamageReduction(float horizontalBlockingAngle, Optional<HolderSet<DamageType>> type, float base, float factor) {
-        public static final Codec<DamageReduction> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, DamageReduction> STREAM_CODEC;
+    public Optional<Float> resolveBlockedDamage(DamageSource source, float dealtDamage, double angle);
+    public record DamageReduction(float horizontalBlockingAngle, Optional<HolderSet<DamageType>> type, float base, float factor) {
+        public static final Codec<BlocksAttacks.DamageReduction> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, BlocksAttacks.DamageReduction> STREAM_CODEC;
         public float resolve(DamageSource source, float dealtDamage, double angle);
     }
-    public static record ItemDamageFunction(float threshold, float base, float factor) {
-        public static final Codec<ItemDamageFunction> CODEC;
-        public static final StreamCodec<ByteBuf, ItemDamageFunction> STREAM_CODEC;
-        public static final ItemDamageFunction DEFAULT;
+    public record ItemDamageFunction(float threshold, float base, float factor) {
+        public static final Codec<BlocksAttacks.ItemDamageFunction> CODEC;
+        public static final StreamCodec<ByteBuf, BlocksAttacks.ItemDamageFunction> STREAM_CODEC;
+        public static final BlocksAttacks.ItemDamageFunction DEFAULT;
         public int apply(float dealtDamage);
     }
 }
@@ -161,14 +162,14 @@ public final class BundleContents implements ContainerComponent<BundleContents>,
     public int getSelectedItemIndex();
     public ItemStackTemplate getSelectedItem();
     public BundleContents copyWithContents(Stream<ItemStack> newContents);
-    public Mutable asMutable();
+    public BundleContents.Mutable asMutable();
     public boolean equals(Object obj);
     public int hashCode();
     public String toString();
     public static class Mutable extends GrowableMutableContainer<BundleContents> {
         private Mutable(List<ItemStack> items, Fraction weight, int selectedItem);
         public Mutable();
-        public Mutable clearItems();
+        public BundleContents.Mutable clearItems();
         public int tryInsert(ItemStack itemsToAdd);
         public int tryTransfer(Slot slot, Player player);
         public void toggleSelectedItem(int selectedItem);
@@ -207,7 +208,7 @@ public record ChargedProjectiles(List<ItemStackTemplate> items) implements Conta
     public int size();
     public boolean isEmpty();
     public ChargedProjectiles copyWithContents(Stream<ItemStack> newContents);
-    public Mutable asMutable();
+    public ChargedProjectiles.Mutable asMutable();
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
     public static class Mutable extends GrowableMutableContainer<ChargedProjectiles> {
         private Mutable(List<ItemStack> items);
@@ -231,6 +232,7 @@ public record Compostable(ResolvableInt layers) {
 //// Consumable.java
 import com.mojang.serialization.Codec;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -243,7 +245,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.level.Level;
-public record Consumable(float consumeSeconds, ItemUseAnimation animation, Holder<SoundEvent> sound, boolean hasConsumeParticles, List<ConsumeEffect> onConsumeEffects) {
+public record Consumable(float consumeSeconds, ItemUseAnimation animation, Optional<Holder<SoundEvent>> sound, boolean hasConsumeParticles, List<ConsumeEffect> onConsumeEffects) {
     public static final float DEFAULT_CONSUME_SECONDS = 1.6F;
     public static final Codec<Consumable> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Consumable> STREAM_CODEC;
@@ -253,19 +255,17 @@ public record Consumable(float consumeSeconds, ItemUseAnimation animation, Holde
     public int consumeTicks();
     public void emitParticlesAndSounds(RandomSource random, LivingEntity user, ItemStack itemStack, int particleCount);
     public boolean shouldEmitParticlesAndSounds(int useItemRemainingTicks);
-    public static Builder builder();
+    public static Consumable.Builder builder();
     public static class Builder {
         private Builder();
-        public Builder consumeSeconds(float consumeSeconds);
-        public Builder animation(ItemUseAnimation animation);
-        public Builder sound(Holder<SoundEvent> sound);
-        public Builder soundAfterConsume(Holder<SoundEvent> soundAfterConsume);
-        public Builder hasConsumeParticles(boolean hasConsumeParticles);
-        public Builder onConsume(ConsumeEffect effect);
+        public Consumable.Builder consumeSeconds(float consumeSeconds);
+        public Consumable.Builder animation(ItemUseAnimation animation);
+        public Consumable.Builder noSound();
+        public Consumable.Builder sound(Holder<SoundEvent> sound);
+        public Consumable.Builder soundAfterConsume(Holder<SoundEvent> soundAfterConsume);
+        public Consumable.Builder hasConsumeParticles(boolean hasConsumeParticles);
+        public Consumable.Builder onConsume(ConsumeEffect effect);
         public Consumable build();
-    }
-    public interface OverrideConsumeSound {
-        SoundEvent getConsumeSound(ItemStack itemStack);
     }
 }
 //// ConsumableListener.java
@@ -302,8 +302,8 @@ public interface ContainerComponent<T extends ContainerComponent<T>> {
     Stream<ItemStack> itemCopies();
     int size();
     T copyWithContents(Stream<ItemStack> newContents);
-    Mutable<T> asMutable();
-    public interface Mutable<T> extends SlotCollection {
+    ContainerComponent.Mutable<T> asMutable();
+    interface Mutable<T> extends SlotCollection {
         T toImmutable();
     }
 }
@@ -428,23 +428,26 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
-public record FireworkExplosion(Shape shape, IntList colors, IntList fadeColors, boolean hasTrail, boolean hasTwinkle) implements TooltipProvider {
+import net.minecraft.world.level.block.ColorCollection;
+public record FireworkExplosion(FireworkExplosion.Shape shape, IntList colors, IntList fadeColors, boolean hasTrail, boolean hasTwinkle) implements TooltipProvider {
     public static final FireworkExplosion DEFAULT;
     public static final Codec<IntList> COLOR_LIST_CODEC;
     public static final Codec<FireworkExplosion> CODEC;
     public static final StreamCodec<ByteBuf, FireworkExplosion> STREAM_CODEC;
+    public static final ColorCollection<Integer> DEFAULT_COLOR_TINTS;
+    public static int defaultFireworkTint(DyeColor dyeColor);
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
     public void addAdditionalTooltip(Consumer<Component> consumer);
     public FireworkExplosion withFadeColors(IntList fadeColors);
-    public static enum Shape implements StringRepresentable {
+    public enum Shape implements StringRepresentable {
         SMALL_BALL, LARGE_BALL, STAR, CREEPER, BURST;
-        public static final StreamCodec<ByteBuf, Shape> STREAM_CODEC;
-        public static final Codec<Shape> CODEC;
+        public static final StreamCodec<ByteBuf, FireworkExplosion.Shape> STREAM_CODEC;
+        public static final Codec<FireworkExplosion.Shape> CODEC;
         public MutableComponent getName();
         public int getId();
-        public static Shape byId(int id);
         public String getSerializedName();
     }
 }
@@ -509,53 +512,53 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import org.apache.commons.lang3.function.TriConsumer;
-public record ItemAttributeModifiers(List<Entry> modifiers) {
+public record ItemAttributeModifiers(List<ItemAttributeModifiers.Entry> modifiers) {
     public static final ItemAttributeModifiers EMPTY;
     public static final Codec<ItemAttributeModifiers> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemAttributeModifiers> STREAM_CODEC;
     public static final DecimalFormat ATTRIBUTE_MODIFIER_FORMAT;
-    public static Builder builder();
+    public static ItemAttributeModifiers.Builder builder();
     public ItemAttributeModifiers withModifierAdded(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
-    public void forEach(EquipmentSlotGroup slot, TriConsumer<Holder<Attribute>, AttributeModifier, Display> consumer);
+    public void forEach(EquipmentSlotGroup slot, TriConsumer<Holder<Attribute>, AttributeModifier, ItemAttributeModifiers.Display> consumer);
     public void forEach(EquipmentSlotGroup slot, BiConsumer<Holder<Attribute>, AttributeModifier> consumer);
     public void forEach(EquipmentSlot slot, BiConsumer<Holder<Attribute>, AttributeModifier> consumer);
     public double compute(Holder<Attribute> attribute, double baseValue, EquipmentSlot slot);
+    public static class Builder {
+        private Builder();
+        public ItemAttributeModifiers.Builder add(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
+        public ItemAttributeModifiers.Builder add(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot, ItemAttributeModifiers.Display display);
+        public ItemAttributeModifiers build();
+    }
     public interface Display {
-        Codec<Display> CODEC;
-        StreamCodec<RegistryFriendlyByteBuf, Display> STREAM_CODEC;
-        static Display attributeModifiers();
-        static Display hidden();
-        static Display override(Component component);
-        Type type();
+        Codec<ItemAttributeModifiers.Display> CODEC;
+        StreamCodec<RegistryFriendlyByteBuf, ItemAttributeModifiers.Display> STREAM_CODEC;
+        static ItemAttributeModifiers.Display attributeModifiers();
+        static ItemAttributeModifiers.Display hidden();
+        static ItemAttributeModifiers.Display override(Component component);
+        ItemAttributeModifiers.Display.Type type();
         void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
-        public static enum Type implements StringRepresentable {
+        record Default() implements ItemAttributeModifiers.Display {
+            public ItemAttributeModifiers.Display.Type type();
+            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
+        }
+        record Hidden() implements ItemAttributeModifiers.Display {
+            public ItemAttributeModifiers.Display.Type type();
+            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
+        }
+        record OverrideText(Component component) implements ItemAttributeModifiers.Display {
+            public ItemAttributeModifiers.Display.Type type();
+            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
+        }
+        enum Type implements StringRepresentable {
             DEFAULT, HIDDEN, OVERRIDE;
             public String getSerializedName();
         }
-        public static record Default() implements Display {
-            public Type type();
-            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
-        }
-        public static record Hidden() implements Display {
-            public Type type();
-            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
-        }
-        public static record OverrideText(Component component) implements Display {
-            public Type type();
-            public void apply(Consumer<Component> consumer, Player player, Holder<Attribute> attribute, AttributeModifier modifier);
-        }
     }
-    public static record Entry(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot, Display display) {
-        public static final Codec<Entry> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC;
+    public record Entry(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot, ItemAttributeModifiers.Display display) {
+        public static final Codec<ItemAttributeModifiers.Entry> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, ItemAttributeModifiers.Entry> STREAM_CODEC;
         public Entry(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
         public boolean matches(Holder<Attribute> attribute, Identifier id);
-    }
-    public static class Builder {
-        private Builder();
-        public Builder add(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot);
-        public Builder add(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot, Display display);
-        public ItemAttributeModifiers build();
     }
 }
 //// ItemContainerContents.java
@@ -587,17 +590,17 @@ public final class ItemContainerContents implements ContainerComponent<ItemConta
     public Iterable<ItemStackTemplate> nonEmptyItems();
     public int size();
     public ItemContainerContents copyWithContents(Stream<ItemStack> newContents);
-    public Mutable asMutable();
+    public ItemContainerContents.Mutable asMutable();
     public boolean equals(Object obj);
     public int hashCode();
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
-    static record Slot(int index, ItemStackTemplate item) {
-        public static final Codec<Slot> CODEC;
-    }
     public static class Mutable extends GrowableMutableContainer<ItemContainerContents> {
         private Mutable(List<ItemStack> items);
         public boolean canInsertNewSlots();
         public ItemContainerContents toImmutable();
+    }
+    record Slot(int index, ItemStackTemplate item) {
+        public static final Codec<ItemContainerContents.Slot> CODEC;
     }
 }
 //// ItemLore.java
@@ -632,7 +635,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-public record KineticWeapon(int contactCooldownTicks, int delayTicks, Optional<Condition> dismountConditions, Optional<Condition> knockbackConditions, Optional<Condition> damageConditions, float forwardMovement, float damageMultiplier, Optional<Holder<SoundEvent>> sound, Optional<Holder<SoundEvent>> hitSound) {
+public record KineticWeapon(int contactCooldownTicks, int delayTicks, Optional<KineticWeapon.Condition> dismountConditions, Optional<KineticWeapon.Condition> knockbackConditions, Optional<KineticWeapon.Condition> damageConditions, float forwardMovement, float damageMultiplier, Optional<Holder<SoundEvent>> sound, Optional<Holder<SoundEvent>> hitSound) {
     public static final int HIT_FEEDBACK_TICKS = 10;
     public static final Codec<KineticWeapon> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, KineticWeapon> STREAM_CODEC;
@@ -641,12 +644,12 @@ public record KineticWeapon(int contactCooldownTicks, int delayTicks, Optional<C
     public void makeLocalHitSound(Entity causer);
     public int computeDamageUseDuration();
     public void damageEntities(ItemStack stack, int ticksRemaining, LivingEntity livingEntity, EquipmentSlot equipmentSlot);
-    public static record Condition(int maxDurationTicks, float minSpeed, float minRelativeSpeed) {
-        public static final Codec<Condition> CODEC;
-        public static final StreamCodec<ByteBuf, Condition> STREAM_CODEC;
+    public record Condition(int maxDurationTicks, float minSpeed, float minRelativeSpeed) {
+        public static final Codec<KineticWeapon.Condition> CODEC;
+        public static final StreamCodec<ByteBuf, KineticWeapon.Condition> STREAM_CODEC;
         public boolean test(int ticksUsed, double attackerSpeed, double relativeSpeed, double entityFactor);
-        public static Optional<Condition> ofAttackerSpeed(int untilTicks, float minAttackerSpeed);
-        public static Optional<Condition> ofRelativeSpeed(int untilTicks, float minRelativeSpeed);
+        public static Optional<KineticWeapon.Condition> ofAttackerSpeed(int untilTicks, float minAttackerSpeed);
+        public static Optional<KineticWeapon.Condition> ofRelativeSpeed(int untilTicks, float minRelativeSpeed);
     }
 }
 //// LodestoneTracker.java
@@ -666,21 +669,19 @@ import com.mojang.serialization.Codec;
 import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
-public record MapDecorations(Map<String, Entry> decorations) {
+public record MapDecorations(Map<String, MapDecorations.Entry> decorations) {
     public static final MapDecorations EMPTY;
     public static final Codec<MapDecorations> CODEC;
-    public MapDecorations withDecoration(String id, Entry entry);
-    public static record Entry(Holder<MapDecorationType> type, double x, double z, float rotation) {
-        public static final Codec<Entry> CODEC;
+    public MapDecorations withDecoration(String id, MapDecorations.Entry entry);
+    public record Entry(Holder<MapDecorationType> type, double x, double z, float rotation) {
+        public static final Codec<MapDecorations.Entry> CODEC;
     }
 }
 //// MapPostProcessing.java
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 public enum MapPostProcessing {
     LOCK, SCALE;
-    public static final IntFunction<MapPostProcessing> ID_MAP;
     public static final StreamCodec<ByteBuf, MapPostProcessing> STREAM_CODEC;
     public int id();
 }
@@ -770,33 +771,33 @@ public abstract class ResolvableProfile implements TooltipProvider {
     public static ResolvableProfile createResolved(GameProfile gameProfile);
     public static ResolvableProfile createUnresolved(String name);
     public static ResolvableProfile createUnresolved(UUID id);
-    protected abstract Either<GameProfile, Partial> unpack();
+    protected abstract Either<GameProfile, ResolvableProfile.Partial> unpack();
     protected ResolvableProfile(GameProfile partialProfile, PlayerSkin.Patch skinPatch);
     public abstract CompletableFuture<GameProfile> resolveProfile(ProfileResolver profileResolver);
     public GameProfile partialProfile();
     public PlayerSkin.Patch skinPatch();
     public abstract Optional<String> name();
-    protected static record Partial(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
-        public static final Partial EMPTY;
-        public static final StreamCodec<ByteBuf, Partial> STREAM_CODEC;
-    }
-    public static final class Static extends ResolvableProfile {
-        public static final Static EMPTY;
-        private Static(Either<GameProfile, Partial> contents, PlayerSkin.Patch skinPatch);
-        public CompletableFuture<GameProfile> resolveProfile(ProfileResolver profileResolver);
-        protected Either<GameProfile, Partial> unpack();
-        public Optional<String> name();
-        public boolean equals(Object o);
-        public int hashCode();
-        public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
-    }
     public static final class Dynamic extends ResolvableProfile {
         private Dynamic(Either<String, UUID> nameOrId, PlayerSkin.Patch skinPatch);
         public Optional<String> name();
         public boolean equals(Object o);
         public int hashCode();
-        protected Either<GameProfile, Partial> unpack();
+        protected Either<GameProfile, ResolvableProfile.Partial> unpack();
         public CompletableFuture<GameProfile> resolveProfile(ProfileResolver profileResolver);
+        public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
+    }
+    protected record Partial(Optional<String> name, Optional<UUID> id, PropertyMap properties) {
+        public static final ResolvableProfile.Partial EMPTY;
+        public static final StreamCodec<ByteBuf, ResolvableProfile.Partial> STREAM_CODEC;
+    }
+    public static final class Static extends ResolvableProfile {
+        public static final ResolvableProfile.Static EMPTY;
+        private Static(Either<GameProfile, ResolvableProfile.Partial> contents, PlayerSkin.Patch skinPatch);
+        public CompletableFuture<GameProfile> resolveProfile(ProfileResolver profileResolver);
+        protected Either<GameProfile, ResolvableProfile.Partial> unpack();
+        public Optional<String> name();
+        public boolean equals(Object o);
+        public int hashCode();
         public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
     }
 }
@@ -863,17 +864,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-public record SuspiciousStewEffects(List<Entry> effects) implements ConsumableListener, TooltipProvider {
+public record SuspiciousStewEffects(List<SuspiciousStewEffects.Entry> effects) implements ConsumableListener, TooltipProvider {
     public static final SuspiciousStewEffects EMPTY;
     public static final int DEFAULT_DURATION = 160;
     public static final Codec<SuspiciousStewEffects> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, SuspiciousStewEffects> STREAM_CODEC;
-    public SuspiciousStewEffects withEffectAdded(Entry entry);
+    public SuspiciousStewEffects withEffectAdded(SuspiciousStewEffects.Entry entry);
     public void onConsume(Level level, LivingEntity user, ItemStack stack, Consumable consumable);
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
-    public static record Entry(Holder<MobEffect> effect, int duration) {
-        public static final Codec<Entry> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC;
+    public record Entry(Holder<MobEffect> effect, int duration) {
+        public static final Codec<SuspiciousStewEffects.Entry> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, SuspiciousStewEffects.Entry> STREAM_CODEC;
         public MobEffectInstance createEffectInstance();
     }
 }
@@ -896,17 +897,17 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-public record Tool(List<Rule> rules, float defaultMiningSpeed, int damagePerBlock, boolean canDestroyBlocksInCreative) {
+public record Tool(List<Tool.Rule> rules, float defaultMiningSpeed, int damagePerBlock, boolean canDestroyBlocksInCreative) {
     public static final Codec<Tool> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Tool> STREAM_CODEC;
     public float getMiningSpeed(BlockState state);
     public boolean isCorrectForDrops(BlockState state);
-    public static record Rule(HolderSet<Block> blocks, Optional<Float> speed, Optional<Boolean> correctForDrops) {
-        public static final Codec<Rule> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Rule> STREAM_CODEC;
-        public static Rule minesAndDrops(HolderSet<Block> blocks, float speed);
-        public static Rule deniesDrops(HolderSet<Block> blocks);
-        public static Rule overrideSpeed(HolderSet<Block> blocks, float speed);
+    public record Rule(HolderSet<Block> blocks, Optional<Float> speed, Optional<Boolean> correctForDrops) {
+        public static final Codec<Tool.Rule> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, Tool.Rule> STREAM_CODEC;
+        public static Tool.Rule minesAndDrops(HolderSet<Block> blocks, float speed);
+        public static Tool.Rule deniesDrops(HolderSet<Block> blocks);
+        public static Tool.Rule overrideSpeed(HolderSet<Block> blocks, float speed);
     }
 }
 //// TooltipDisplay.java
@@ -915,7 +916,7 @@ import java.util.SequencedSet;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-public record TooltipDisplay(boolean hideTooltip, SequencedSet<DataComponentType<?>> hiddenComponents) {
+public record TooltipDisplay(boolean splitLines, boolean hideTooltip, SequencedSet<DataComponentType<?>> hiddenComponents) {
     public static final Codec<TooltipDisplay> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, TooltipDisplay> STREAM_CODEC;
     public static final TooltipDisplay DEFAULT;
@@ -930,7 +931,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 public interface TooltipProvider {
     void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
-    public interface Getter<T> {
+    interface Getter<T> {
         TooltipProvider get(T component);
     }
 }
@@ -945,7 +946,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -954,6 +957,7 @@ public final class TypedEntityData<IdType> implements TooltipProvider {
     public static <B extends ByteBuf, T> StreamCodec<B, TypedEntityData<T>> streamCodec(StreamCodec<B, T> typeCodec);
     private TypedEntityData(IdType type, CompoundTag data);
     public static <T> TypedEntityData<T> of(T type, CompoundTag data);
+    public static EntityType<?> getType(ItemStack itemStack);
     public IdType type();
     public boolean contains(String name);
     public boolean equals(Object obj);
@@ -999,7 +1003,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 public record UseRemainder(ItemStackTemplate convertInto) {
     public static final Codec<UseRemainder> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, UseRemainder> STREAM_CODEC;
-    public ItemStack convertIntoRemainder(ItemStack usedStack, int stackCountBeforeUsing, boolean hasInfiniteMaterials, OnExtraCreatedRemainder onExtraCreatedRemainder);
+    public ItemStack convertIntoRemainder(ItemStack usedStack, int stackCountBeforeUsing, boolean hasInfiniteMaterials, UseRemainder.OnExtraCreatedRemainder onExtraCreatedRemainder);
     public interface OnExtraCreatedRemainder {
         void apply(ItemStack extraCreatedRemainder);
     }
@@ -1035,7 +1039,7 @@ public record WritableBookContent(List<Filterable<String>> pages) implements Boo
 import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -1058,8 +1062,8 @@ public record WrittenBookContent(Filterable<String> title, String author, int ge
     public WrittenBookContent(Filterable<String> title, String author, int generation, List<Filterable<Component>> pages, boolean resolved);
     public static Codec<List<Filterable<Component>>> pagesCodec(Codec<Component> contentCodec);
     public WrittenBookContent craftCopy();
-    public static boolean resolveForItem(ItemStack itemStack, ResolutionContext context, HolderLookup.Provider registries);
-    public WrittenBookContent resolve(ResolutionContext context, HolderLookup.Provider registries);
+    public static boolean resolveForItem(ItemStack itemStack, ResolutionContext context, HolderGetter.Provider registries);
+    public WrittenBookContent resolve(ResolutionContext context, HolderGetter.Provider registries);
     public WrittenBookContent markResolved();
     public List<Component> getPages(boolean filterEnabled);
     public WrittenBookContent withReplacedPages(List<Filterable<Component>> newPages);

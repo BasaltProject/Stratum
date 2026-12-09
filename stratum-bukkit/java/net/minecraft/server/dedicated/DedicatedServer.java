@@ -31,6 +31,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ServerConnectionDetails;
 
 public class DedicatedServer extends MinecraftServer implements ServerInterface {
     private static final int kCommandWaitSeconds = 10;
@@ -402,5 +404,16 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface 
     }
     public Map<String, String> getCodeOfConducts() {
         return super.getCodeOfConducts();
+    }
+    public void handleConsoleInput(String msg) {
+    }
+    public boolean enableLegacyStatus() {
+        return super.enableLegacyStatus();
+    }
+    public String statusContactDetails() {
+        return super.statusContactDetails();
+    }
+    public boolean acceptsConnection(Connection connection, ServerConnectionDetails details) {
+        return super.acceptsConnection(connection, details);
     }
 }

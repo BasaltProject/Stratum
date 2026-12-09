@@ -144,4 +144,6 @@ public record Advancement(Optional<Identifier> parent, Optional<DisplayInfo> dis
 }
     public void validate(ProblemReporter reporter, HolderGetter.Provider lootData) {
     }
+    public void validate(ProblemReporter reporter) {
+    }
 }

@@ -41,6 +41,7 @@ public final class MenuTypes {
         add("furnace", "FURNACE", 3, org.bukkit.inventory.view.FurnaceView.class);
         add("grindstone", "GRINDSTONE", 3, InventoryView.class);
         add("hopper", "HOPPER", 5, InventoryView.class);
+        add("jukebox", "CHEST", 27, org.bukkit.inventory.view.JukeboxView.class);
         add("lectern", "LECTERN", 1, org.bukkit.inventory.view.LecternView.class);
         add("loom", "LOOM", 4, org.bukkit.inventory.view.LoomView.class);
         add("merchant", "MERCHANT", 3, org.bukkit.inventory.view.MerchantView.class);
@@ -55,6 +56,15 @@ public final class MenuTypes {
 
     private static void add(String id, String type, int size, Class<? extends InventoryView> view) {
         all.put(id, new BasaltMenuType(NamespacedKey.minecraft(id), type, size, view));
+    }
+
+    /** The window under a view this class made, which is the view itself for every other one. */
+    public static BasaltInventoryView window(InventoryView view) {
+        if (Proxy.isProxyClass(view.getClass())
+            && Proxy.getInvocationHandler(view) instanceof ViewHandler handler) {
+            return handler.base;
+        }
+        return (BasaltInventoryView) view;
     }
 
     public static List<Keyed> list() {
@@ -76,6 +86,21 @@ public final class MenuTypes {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static final class BasaltMenuType implements MenuType.Typed {
+        @Override
+        public boolean is(io.papermc.paper.registry.TypedKey other) {
+            return getKey().asString().equals(other.key().asString());
+        }
+
+        @Override
+        public boolean is(net.kyori.adventure.key.Key other) {
+            return getKey().asString().equals(other.asString());
+        }
+
+        @Override
+        public boolean is(io.papermc.paper.registry.tag.TagKey tag) {
+            return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+        }
+
         private final NamespacedKey key;
         private final String typeName;
         private final int size;
@@ -106,6 +131,10 @@ public final class MenuTypes {
         public InventoryView create(HumanEntity player, Component title) {
             InventoryType type = type();
             Inventory top = new CustomInventory(null, type, size, title);
+            if (view == org.bukkit.inventory.view.JukeboxView.class) {
+                return new JukeboxWindow(player, TypedInventories.jukebox(top),
+                    title == null ? type.defaultTitle() : title, -1);
+            }
             top = TypedInventories.wrap(top);
             BasaltInventoryView base = new BasaltInventoryView(player, top, title == null ? type.defaultTitle() : title,
                 false, -1);

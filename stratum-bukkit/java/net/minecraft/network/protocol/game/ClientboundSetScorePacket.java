@@ -23,7 +23,7 @@ public record ClientboundSetScorePacket(String owner, String objectiveName, int 
         java.util.Objects.requireNonNull(numberFormat);
     }
     public int packetId() {
-        return 0x70;
+        return org.basaltmc.stratum.bukkit.net.PacketIds.clientbound("set_score");
     }
     public void write(ByteBuf out) {
         PacketCodec.string(out, owner);

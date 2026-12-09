@@ -38,12 +38,12 @@ import net.minecraft.world.entity.ai.sensing.SensorType;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.phys.Vec3;
 public class Brain<E extends LivingEntity> {
-    public static <E extends LivingEntity> Provider<E> provider(Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes);
-    public static <E extends LivingEntity> Provider<E> provider(Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, ActivitySupplier<E> activities);
-    public static <E extends LivingEntity> Provider<E> provider(Collection<? extends MemoryModuleType<?>> memoryTypes, Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, ActivitySupplier<E> activities);
+    public static <E extends LivingEntity> Brain.Provider<E> provider(Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes);
+    public static <E extends LivingEntity> Brain.Provider<E> provider(Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, Brain.ActivitySupplier<E> activities);
+    public static <E extends LivingEntity> Brain.Provider<E> provider(Collection<? extends MemoryModuleType<?>> memoryTypes, Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, Brain.ActivitySupplier<E> activities);
     protected Brain(Collection<? extends MemoryModuleType<?>> memoryTypes, Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, List<ActivityData<E>> activities, MemoryMap memories, RandomSource randomSource);
     public Brain();
-    public Packed pack();
+    public Brain.Packed pack();
     public boolean hasMemoryValue(MemoryModuleType<?> type);
     public void clearMemories();
     public <U> void eraseMemory(MemoryModuleType<U> type);
@@ -53,7 +53,7 @@ public class Brain<E extends LivingEntity> {
     public <U> Optional<U> getMemory(MemoryModuleType<U> type);
     public <U> Optional<U> getMemoryInternal(MemoryModuleType<U> type);
     public <U> long getTimeUntilExpiry(MemoryModuleType<U> type);
-    public void forEach(Visitor visitor);
+    public void forEach(Brain.Visitor visitor);
     public <U> boolean isMemoryValue(MemoryModuleType<U> memoryType, U value);
     public boolean checkMemory(MemoryModuleType<?> type, MemoryStatus status);
     public void setSchedule(EnvironmentAttribute<Activity> schedule);
@@ -72,16 +72,16 @@ public class Brain<E extends LivingEntity> {
     public void tick(ServerLevel level, E body);
     public void stopAll(ServerLevel level, E body);
     public boolean isBrainDead();
-    public static final class Provider<E extends LivingEntity> {
-        private Provider(Collection<? extends MemoryModuleType<?>> memoryTypes, Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, ActivitySupplier<E> activities);
-        public Brain<E> makeBrain(E body, Packed packed);
-    }
-    public static record Packed(MemoryMap memories) {
-        public static final Packed EMPTY;
-        public static final Codec<Packed> CODEC;
-    }
     public interface ActivitySupplier<E extends LivingEntity> {
         List<ActivityData<E>> createActivities(E body);
+    }
+    public record Packed(MemoryMap memories) {
+        public static final Brain.Packed EMPTY;
+        public static final Codec<Brain.Packed> CODEC;
+    }
+    public static final class Provider<E extends LivingEntity> {
+        private Provider(Collection<? extends MemoryModuleType<?>> memoryTypes, Collection<? extends SensorType<? extends Sensor<? super E>>> sensorTypes, Brain.ActivitySupplier<E> activities);
+        public Brain<E> makeBrain(E body, Brain.Packed packed);
     }
     public interface Visitor {
         <U> void acceptEmpty(MemoryModuleType<U> type);

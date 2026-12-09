@@ -104,7 +104,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
         Block block = state.getBlock();
         boolean replaceable = state.canBeReplaced(content);
         boolean sneaking = user != null && user.isShiftKeyDown();
-        boolean accepts = replaceable || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, state, content);
+        boolean accepts = replaceable || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, state, content.defaultFluidState());
         if (!(state.isAir() || accepts && (!sneaking || hitResult == null))) {
             return hitResult != null && emptyContents(user, level, hitResult.getBlockPos().relative(hitResult.getDirection()), null);
         }

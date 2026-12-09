@@ -64,6 +64,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.waypoints.Waypoint;
+import java.util.List;
 public class LivingEntity extends Entity implements Attackable, WaypointTransmitter {
     public void knockback(double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect, org.bukkit.event.entity.EntityKnockbackEvent.KnockbackCause cause) {
         knockback(power, xd, zd, source, damage, comesFromEffect);
@@ -366,7 +367,7 @@ public class LivingEntity extends Entity implements Attackable, WaypointTransmit
         return;
     }
     protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable) {
-        return equippable.equipSound();
+        return equippable.equipSound().orElse(null);
     }
     public void remove(Entity.RemovalReason reason) {
         if (live() != null) {
@@ -1690,4 +1691,36 @@ public class LivingEntity extends Entity implements Attackable, WaypointTransmit
         return new LootParams(builder.getLevel(), builder.contextMap(), java.util.Map.of(), 0.0F);
     }
 
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
+    protected Optional<Holder<SoundEvent>> getEquipSound(EquipmentSlot slot, Equippable equippable) {
+        return java.util.Optional.empty();
+    }
+    public void healNaturally(float heal) {
+    }
+    public boolean canHealNaturally() {
+        return false;
+    }
+    public Optional<Holder<SoundEvent>> getConsumeSoundOverride(ItemStack itemStack) {
+        return java.util.Optional.empty();
+    }
+    public void setLastDamageSource(DamageSource source) {
+    }
+    public void makeSound(Holder<SoundEvent> sound) {
+    }
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+        }
+    protected void travelFlying(Vec3 input, float fluidSpeed, float airSpeed) {
+        }
+    protected void jumpOutOfFluid(double oldY) {
+        }
+    public boolean isFluidDeepEnoughToSwim(TagKey<Fluid> fluidTag) {
+        return false;
+    }
+    public void lerpHeadTo(float yRot) {
+        super.lerpHeadTo(yRot);
+    }
+    protected boolean isWearingFreezeImmuneWearables() {
+        return false;
+    }
 }

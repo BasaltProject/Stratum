@@ -12,4 +12,8 @@ public class LoginPacketTypes {
     public static final PacketType<ServerboundHelloPacket> SERVERBOUND_HELLO = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("hello"));
     public static final PacketType<ServerboundKeyPacket> SERVERBOUND_KEY = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("key"));
     public static final PacketType<ServerboundLoginAcknowledgedPacket> SERVERBOUND_LOGIN_ACKNOWLEDGED = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("login_acknowledged"));
+    public static final PacketType<ClientboundKeyPacket> CLIENTBOUND_KEY = null;
+    public static final PacketType<ClientboundSetupCompressionPacket> CLIENTBOUND_SETUP_COMPRESSION = null;
+    public static final PacketType<ClientboundApplyOptionsPacket> CLIENTBOUND_APPLY_OPTIONS = null;
+    public static final PacketType<ServerboundOptionsAppliedPacket> SERVERBOUND_OPTIONS_APPLIED = null;
 }

@@ -219,4 +219,7 @@ public abstract class AbstractVillager extends AgeableMob implements Npc, Mercha
     }
     private Player tradingPlayer;
     private int unhappyCounter;
+    protected boolean canShearEquipment(Player player) {
+        return false;
+    }
 }

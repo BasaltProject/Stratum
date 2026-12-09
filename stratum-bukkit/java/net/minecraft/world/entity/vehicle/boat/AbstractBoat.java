@@ -229,4 +229,6 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
     public void remove(Entity.RemovalReason reason) {
         super.remove(reason);
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

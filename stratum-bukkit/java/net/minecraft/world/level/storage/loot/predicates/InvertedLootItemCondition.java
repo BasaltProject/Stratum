@@ -26,4 +26,7 @@ public record InvertedLootItemCondition(Holder<LootItemCondition> term) implemen
     public static LootItemCondition.Builder invert(Holder<LootItemCondition> term) {
         return () -> new InvertedLootItemCondition(term);
     }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.InvertedLootItemCondition#constantValue");
+    }
 }

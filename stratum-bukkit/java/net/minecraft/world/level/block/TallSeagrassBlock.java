@@ -39,7 +39,7 @@ public class TallSeagrassBlock extends DoublePlantBlock implements LiquidBlockCo
     protected FluidState getFluidState(BlockState state) {
         return super.getFluidState(state);
     }
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
         return false;
     }
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {

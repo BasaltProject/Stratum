@@ -69,7 +69,7 @@ public class ClientboundSetObjectivePacket implements WirePacket, Packet<ClientG
 
     @Override
     public int packetId() {
-        return 0x6c;
+        return org.basaltmc.stratum.bukkit.net.PacketIds.clientbound("set_objective");
     }
 
     @Override

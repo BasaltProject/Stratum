@@ -22,8 +22,8 @@ public class CookiePacketTypes {
     public static final PacketType<ServerboundCookieResponsePacket> SERVERBOUND_COOKIE_RESPONSE;
 }
 //// ServerCookiePacketListener.java
-import net.minecraft.network.protocol.game.ServerPacketListener;
-public interface ServerCookiePacketListener extends ServerPacketListener {
+import net.minecraft.network.ServerboundPacketListener;
+public interface ServerCookiePacketListener extends ServerboundPacketListener {
     void handleCookieResponse(ServerboundCookieResponsePacket packet);
 }
 //// ServerboundCookieResponsePacket.java

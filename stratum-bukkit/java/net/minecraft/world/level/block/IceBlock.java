@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.Direction;
 public class IceBlock extends HalfTransparentBlock {
     protected IceBlock(int index) {
         super(index);
@@ -16,7 +17,7 @@ public class IceBlock extends HalfTransparentBlock {
     public IceBlock(BlockBehaviour.Properties properties) {
         super((net.minecraft.world.level.block.state.BlockBehaviour.Properties) null);
     }
-    public static BlockState meltsInto() {
+    public BlockState meltsInto() {
         return Blocks.WATER.defaultBlockState();
     }
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack destroyedWith) {
@@ -29,5 +30,11 @@ public class IceBlock extends HalfTransparentBlock {
         boolean ultrawarm = level instanceof net.minecraft.server.level.ServerLevel server
             && server.getWorld().getEnvironment() == org.bukkit.World.Environment.NETHER;
         level.setBlock(pos, ultrawarm ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState(), 3);
+    }
+    protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction) {
+        return super.skipRendering(state, neighborState, direction);
+    }
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        super.animateTick(state, level, pos, random);
     }
 }

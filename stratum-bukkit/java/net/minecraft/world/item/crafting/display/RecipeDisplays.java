@@ -1,6 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.item.crafting.display;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class RecipeDisplays {
     public static RecipeDisplay.Type<?> bootstrap(Registry<RecipeDisplay.Type<?>> registry) {
         Registry.register(registry, "crafting_shapeless", ShapelessCraftingRecipeDisplay.TYPE);
@@ -8,5 +9,7 @@ public class RecipeDisplays {
         Registry.register(registry, "furnace", FurnaceRecipeDisplay.TYPE);
         Registry.register(registry, "stonecutter", StonecutterRecipeDisplay.TYPE);
         return Registry.register(registry, "smithing", SmithingRecipeDisplay.TYPE);
+    }
+    public static void bootstrap(WritableRegistry<RecipeDisplay.Type<?>> registry) {
     }
 }

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.LiteralMessage;
@@ -27,7 +28,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 
-public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgument.Result<T>> {
+public class ResourceOrTagArgument<T> implements SerializableArgument.ContextFree<ResourceOrTagArgument.Result<T>> {
+    public static final SerializableArgument.Type<ResourceOrTagArgument<?>> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012", "#skeletons", "#minecraft:skeletons");
     private static final DynamicCommandExceptionType ERROR_INVALID_TYPE = new DynamicCommandExceptionType(value -> new LiteralMessage("Invalid registry for " + value));
     private final ResourceKey<? extends Registry<T>> registryKey;
@@ -36,8 +45,8 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
         this.registryKey = registryKey;
     }
 
-    public static <T> ResourceOrTagArgument<T> resourceOrTag(CommandBuildContext context, ResourceKey<? extends Registry<T>> key) {
-        return new ResourceOrTagArgument<>(context, key);
+    public static <T> ArgumentType<ResourceOrTagArgument.Result<T>> resourceOrTag(CommandBuildContext context, ResourceKey<? extends Registry<T>> key) {
+        return new ResourceOrTagArgument<>(context, key).toBrigadier();
     }
 
     private Registry<T> registry() {
@@ -71,7 +80,7 @@ public class ResourceOrTagArgument<T> implements ArgumentType<ResourceOrTagArgum
         return new ResourceResult<>(value);
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return builder.buildFuture();
     }
 

@@ -3,7 +3,6 @@ import com.mojang.serialization.Codec;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.advancements.triggers.Criterion;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -18,35 +17,36 @@ public record Advancement(Optional<Identifier> parent, Optional<DisplayInfo> dis
     public Advancement(Optional<Identifier> parent, Optional<DisplayInfo> display, AdvancementRewards rewards, Map<String, Criterion<?>> criteria, AdvancementRequirements requirements, boolean sendsTelemetryEvent);
     public static Component name(AdvancementHolder holder);
     public boolean isRoot();
-    public void validate(ProblemReporter reporter, HolderGetter.Provider lootData);
+    public void validate(ProblemReporter reporter);
     public static class Builder {
-        public Builder();
-        public static Builder advancement();
-        public static Builder recipeAdvancement();
-        public Builder parent(AdvancementHolder parent);
-        public Builder parent(Identifier parent);
-        public Builder rootDisplay(ItemStackTemplate icon, Component title, Component description, Identifier background, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
-        public Builder rootDisplay(Item icon, Component title, Component description, Identifier background, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
-        public Builder display(ItemStackTemplate icon, Component title, Component description, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
-        public Builder display(Item icon, Component title, Component description, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
-        public Builder display(DisplayInfo display);
-        public Builder rewards(AdvancementRewards.Builder rewards);
-        public Builder rewards(AdvancementRewards rewards);
-        public Builder addCriterion(String name, Criterion<?> criterion);
-        public Builder requirements(AdvancementRequirements.Strategy strategy);
-        public Builder requirements(AdvancementRequirements requirements);
-        public Builder sendsTelemetryEvent();
+        public static Advancement.Builder advancement();
+        public static Advancement.Builder recipeAdvancement();
+        public Advancement.Builder parent(AdvancementHolder parent);
+        public Advancement.Builder parent(Identifier parent);
+        public Advancement.Builder rootDisplay(ItemStackTemplate icon, Component title, Component description, Identifier background, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
+        public Advancement.Builder rootDisplay(Item icon, Component title, Component description, Identifier background, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
+        public Advancement.Builder display(ItemStackTemplate icon, Component title, Component description, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
+        public Advancement.Builder display(Item icon, Component title, Component description, AdvancementType frame, boolean showToast, boolean announceChat, boolean hidden);
+        public Advancement.Builder display(DisplayInfo display);
+        public Advancement.Builder rewards(AdvancementRewards.Builder rewards);
+        public Advancement.Builder rewards(AdvancementRewards rewards);
+        public Advancement.Builder addCriterion(String name, Criterion<?> criterion);
+        public Advancement.Builder requirements(AdvancementRequirements.Strategy strategy);
+        public Advancement.Builder requirements(AdvancementRequirements requirements);
+        public Advancement.Builder sendsTelemetryEvent();
         public AdvancementHolder build(Identifier id);
         public AdvancementHolder save(BootstrapContext<Advancement> output, String name);
     }
 }
 //// AdvancementHolder.java
+import net.minecraft.core.Holder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 public record AdvancementHolder(Identifier id, Advancement value) {
     public static final StreamCodec<RegistryFriendlyByteBuf, AdvancementHolder> STREAM_CODEC;
+    public static AdvancementHolder wrap(Holder.Reference<Advancement> holder);
     public void register(BootstrapContext<Advancement> output);
     public boolean equals(Object obj);
     public int hashCode();
@@ -120,8 +120,8 @@ public record AdvancementRequirements(List<List<String>> requirements) {
     public String toString();
     public Set<String> names();
     public interface Strategy {
-        Strategy AND;
-        Strategy OR;
+        AdvancementRequirements.Strategy AND;
+        AdvancementRequirements.Strategy OR;
         AdvancementRequirements create(Collection<String> criteria);
     }
 }
@@ -142,14 +142,14 @@ public record AdvancementRewards(int experience, HolderSet<LootTable> loot, List
     public static final AdvancementRewards EMPTY;
     public void grant(ServerPlayer player);
     public static class Builder {
-        public static Builder experience(int amount);
-        public Builder addExperience(int amount);
-        public static Builder loot(Holder<LootTable> id);
-        public Builder addLootTable(Holder<LootTable> id);
-        public static Builder recipe(ResourceKey<Recipe<?>> id);
-        public Builder addRecipe(ResourceKey<Recipe<?>> id);
-        public static Builder function(Identifier id);
-        public Builder runs(Identifier function);
+        public static AdvancementRewards.Builder experience(int amount);
+        public AdvancementRewards.Builder addExperience(int amount);
+        public static AdvancementRewards.Builder loot(Holder<LootTable> id);
+        public AdvancementRewards.Builder addLootTable(Holder<LootTable> id);
+        public static AdvancementRewards.Builder recipe(ResourceKey<Recipe<?>> id);
+        public AdvancementRewards.Builder addRecipe(ResourceKey<Recipe<?>> id);
+        public static AdvancementRewards.Builder function(Identifier id);
+        public AdvancementRewards.Builder runs(Identifier function);
         public AdvancementRewards build();
     }
 }

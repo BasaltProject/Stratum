@@ -15,7 +15,6 @@ public enum BorderStatus {
 }
 //// WorldBorder.java
 import com.mojang.serialization.Codec;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
@@ -25,12 +24,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class WorldBorder extends SavedData {
-    public static final double MAX_SIZE = 59999968.0;
-    public static final double MAX_CENTER_COORDINATE = 29999984.0;
+    public static final double MAX_SIZE = 5.999997E7F;
+    public static final double MAX_CENTER_COORDINATE = 2.9999984E7;
     public static final Codec<WorldBorder> CODEC;
     public static final SavedDataType<WorldBorder> TYPE;
     public WorldBorder();
-    public WorldBorder(Settings settings);
+    public WorldBorder(WorldBorder.Settings settings);
     public boolean isWithinBounds(BlockPos pos);
     public boolean isWithinBounds(Vec3 pos);
     public boolean isWithinBounds(ChunkPos pos);
@@ -46,6 +45,7 @@ public class WorldBorder extends SavedData {
     public VoxelShape getCollisionShape();
     public double getDistanceToBorder(double x, double z);
     public boolean isInsideCloseToBorder(Entity source, AABB boundingBox);
+    public boolean isInsideCloseToBorder(double x, double z, AABB boundingBox);
     public BorderStatus getStatus();
     public double getMinX();
     public double getMinX(float deltaPartialTick);
@@ -63,7 +63,6 @@ public class WorldBorder extends SavedData {
     public double getLerpTarget();
     public void setSize(double size);
     public void lerpSizeBetween(double from, double to, long ticks, long gameTime);
-    protected List<BorderChangeListener> getListeners();
     public void addListener(BorderChangeListener listener);
     public void removeListener(BorderChangeListener listener);
     public void setAbsoluteMaxSize(int absoluteMaxSize);
@@ -79,7 +78,22 @@ public class WorldBorder extends SavedData {
     public void setWarningBlocks(int warningBlocks);
     public void tick();
     public void applyInitialSettings(long gameTime);
-    class MovingBorderExtent implements BorderExtent {
+    interface BorderExtent {
+        double getMinX(float deltaPartialTick);
+        double getMaxX(float deltaPartialTick);
+        double getMinZ(float deltaPartialTick);
+        double getMaxZ(float deltaPartialTick);
+        double getSize();
+        double getLerpSpeed();
+        long getLerpTime();
+        double getLerpTarget();
+        BorderStatus getStatus();
+        void onAbsoluteMaxSizeChange();
+        void onCenterChange();
+        WorldBorder.BorderExtent update();
+        VoxelShape getCollisionShape();
+    }
+    class MovingBorderExtent implements WorldBorder.BorderExtent {
         private MovingBorderExtent(double from, double to, long duration, long gameTime);
         public double getMinX(float deltaPartialTick);
         public double getMinZ(float deltaPartialTick);
@@ -93,10 +107,15 @@ public class WorldBorder extends SavedData {
         public BorderStatus getStatus();
         public void onCenterChange();
         public void onAbsoluteMaxSizeChange();
-        public BorderExtent update();
+        public WorldBorder.BorderExtent update();
         public VoxelShape getCollisionShape();
     }
-    class StaticBorderExtent implements BorderExtent {
+    public record Settings(double centerX, double centerZ, double damagePerBlock, double safeZone, int warningBlocks, int warningTime, double size, long lerpTime, double lerpTarget) {
+        public static final WorldBorder.Settings DEFAULT;
+        public static final Codec<WorldBorder.Settings> CODEC;
+        public Settings(WorldBorder worldBorder);
+    }
+    class StaticBorderExtent implements WorldBorder.BorderExtent {
         public StaticBorderExtent(double size);
         public double getMinX(float deltaPartialTick);
         public double getMaxX(float deltaPartialTick);
@@ -109,27 +128,7 @@ public class WorldBorder extends SavedData {
         public double getLerpTarget();
         public void onAbsoluteMaxSizeChange();
         public void onCenterChange();
-        public BorderExtent update();
+        public WorldBorder.BorderExtent update();
         public VoxelShape getCollisionShape();
-    }
-    public static record Settings(double centerX, double centerZ, double damagePerBlock, double safeZone, int warningBlocks, int warningTime, double size, long lerpTime, double lerpTarget) {
-        public static final Settings DEFAULT;
-        public static final Codec<Settings> CODEC;
-        public Settings(WorldBorder worldBorder);
-    }
-    interface BorderExtent {
-        double getMinX(float deltaPartialTick);
-        double getMaxX(float deltaPartialTick);
-        double getMinZ(float deltaPartialTick);
-        double getMaxZ(float deltaPartialTick);
-        double getSize();
-        double getLerpSpeed();
-        long getLerpTime();
-        double getLerpTarget();
-        BorderStatus getStatus();
-        void onAbsoluteMaxSizeChange();
-        void onCenterChange();
-        BorderExtent update();
-        VoxelShape getCollisionShape();
     }
 }

@@ -63,6 +63,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 public abstract class BlockBehaviour implements FeatureElement {
     public abstract static class BlockStateBase extends StateHolder<Block, BlockState> implements TypedInstance<Block> {
@@ -272,6 +275,20 @@ public abstract class BlockBehaviour implements FeatureElement {
             public boolean isFaceSturdy(Direction direction, SupportType supportType) {
                 throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase.Cache#isFaceSturdy");
             }
+        }
+        public FellFromLocation getFellFromLocation(Level level, BlockPos pos, LivingEntity mob) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase#getFellFromLocation");
+        }
+        public void spawnAfterBreak(ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker) {
+        }
+        public Optional<ResourceKey<BlockSoundSet>> getSounds() {
+            return java.util.Optional.empty();
+        }
+        public Optional<Holder<BlockSoundSet>> getSoundsAsHolder(LevelReader level) {
+            return java.util.Optional.empty();
+        }
+        public BlockSoundSet getSounds(LevelReader level) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour.BlockStateBase#getSounds");
         }
 }
     protected static final Direction[] UPDATE_SHAPE_ORDER = new Direction[] {Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH, Direction.DOWN, Direction.UP};
@@ -783,7 +800,13 @@ public abstract class BlockBehaviour implements FeatureElement {
             }
             return id == null ? null : net.minecraft.util.Util.makeDescriptionId("block", id.identifier());
         }
-    }
+            public BlockBehaviour.Properties sound(ResourceKey<BlockSoundSet> blockSoundSet) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour.Properties#sound");
+        }
+        public BlockBehaviour.Properties noSound() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour.Properties#noSound");
+        }
+}
     public interface OffsetFunction {
         Vec3 evaluate(BlockState state, BlockPos pos);
     }
@@ -797,4 +820,13 @@ public abstract class BlockBehaviour implements FeatureElement {
         boolean test(BlockState state, BlockGetter level, BlockPos pos);
     }
     public BlockBehaviour() {}
+    protected Optional<ResourceKey<BlockSoundSet>> blockSoundSet = null;
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker) {
+    }
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.state.BlockBehaviour#getFellFromLocation");
+    }
+    protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) {
+        return java.util.Optional.empty();
+    }
 }

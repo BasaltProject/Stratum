@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.network.codec.EnumStreamCodec;
 public interface WeatheringCopper extends ChangeOverTimeBlock<WeatheringCopper.WeatherState> {
     Supplier<BiMap<Block, Block>> NEXT_BY_BLOCK = com.google.common.base.Suppliers.memoize(() -> {
         com.google.common.collect.ImmutableBiMap.Builder<Block, Block> builder = com.google.common.collect.ImmutableBiMap.builder();
@@ -97,5 +98,8 @@ public interface WeatheringCopper extends ChangeOverTimeBlock<WeatheringCopper.W
         public WeatherState previous() {
             return values()[Math.max(ordinal() - 1, 0)];
         }
-    }
+            public int getId() {
+            return (int) 0;
+        }
+}
 }

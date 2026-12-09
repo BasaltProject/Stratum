@@ -57,6 +57,7 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
     void handleSetDisplayObjective(ClientboundSetDisplayObjectivePacket packet);
     void handleSetEntityData(ClientboundSetEntityDataPacket packet);
     void handleSetEntityMotion(ClientboundSetEntityMotionPacket packet);
+    void handleAddEntityMotion(ClientboundAddEntityMotionPacket packet);
     void handleSetEquipment(ClientboundSetEquipmentPacket packet);
     void handleSetExperience(ClientboundSetExperiencePacket packet);
     void handleSetHealth(ClientboundSetHealthPacket packet);
@@ -92,7 +93,6 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
     void handleUpdateAdvancementsPacket(ClientboundUpdateAdvancementsPacket packet);
     void handleSelectAdvancementsTab(ClientboundSelectAdvancementsTabPacket packet);
     void handlePlaceRecipe(ClientboundPlaceGhostRecipePacket packet);
-    void handleCommands(ClientboundCommandsPacket packet);
     void handleStopSoundEvent(ClientboundStopSoundPacket packet);
     void handleCommandSuggestions(ClientboundCommandSuggestionsPacket packet);
     void handleUpdateRecipes(ClientboundUpdateRecipesPacket packet);
@@ -130,6 +130,17 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
     void handleDebugEvent(ClientboundDebugEventPacket packet);
     void handleGameTestHighlightPos(ClientboundGameTestHighlightPosPacket packet);
     void handleLowDiskSpaceWarning(ClientboundLowDiskSpaceWarningPacket packet);
+}
+//// ClientboundAddEntityMotionPacket.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+import net.minecraft.world.phys.Vec3;
+public record ClientboundAddEntityMotionPacket(int id, Vec3 impulse) implements Packet<ClientGamePacketListener> {
+    public static final StreamCodec<ByteBuf, ClientboundAddEntityMotionPacket> STREAM_CODEC;
+    public PacketType<ClientboundAddEntityMotionPacket> type();
+    public void handle(ClientGamePacketListener listener);
 }
 //// ClientboundAddEntityPacket.java
 import java.util.UUID;
@@ -239,7 +250,7 @@ public class ClientboundBlockDestructionPacket implements Packet<ClientGamePacke
 //// ClientboundBlockEntityDataPacket.java
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -249,7 +260,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 public class ClientboundBlockEntityDataPacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundBlockEntityDataPacket> STREAM_CODEC;
-    public static ClientboundBlockEntityDataPacket create(BlockEntity blockEntity, BiFunction<BlockEntity, RegistryAccess, CompoundTag> updateTagSaver);
+    public static ClientboundBlockEntityDataPacket create(BlockEntity blockEntity, BiFunction<BlockEntity, HolderGetter.Provider, CompoundTag> updateTagSaver);
     public static ClientboundBlockEntityDataPacket create(BlockEntity blockEntity);
     private ClientboundBlockEntityDataPacket(BlockPos pos, BlockEntityType<?> type, CompoundTag tag);
     public PacketType<ClientboundBlockEntityDataPacket> type();
@@ -303,7 +314,7 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.BossEvent;
 public class ClientboundBossEventPacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundBossEventPacket> STREAM_CODEC;
-    private ClientboundBossEventPacket(UUID id, Operation operation);
+    private ClientboundBossEventPacket(UUID id, ClientboundBossEventPacket.Operation operation);
     private ClientboundBossEventPacket(RegistryFriendlyByteBuf input);
     public static ClientboundBossEventPacket createAddPacket(BossEvent event);
     public static ClientboundBossEventPacket createRemovePacket(UUID id);
@@ -313,9 +324,13 @@ public class ClientboundBossEventPacket implements Packet<ClientGamePacketListen
     public static ClientboundBossEventPacket createUpdatePropertiesPacket(BossEvent event);
     public PacketType<ClientboundBossEventPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public void dispatch(Handler handler);
-    static enum OperationType {
-        ADD, REMOVE, UPDATE_PROGRESS, UPDATE_NAME, UPDATE_STYLE, UPDATE_PROPERTIES;
+    public void dispatch(ClientboundBossEventPacket.Handler handler);
+    static class AddOperation implements ClientboundBossEventPacket.Operation {
+        private AddOperation(BossEvent event);
+        private AddOperation(RegistryFriendlyByteBuf input);
+        public ClientboundBossEventPacket.OperationType getType();
+        public void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
+        public void write(RegistryFriendlyByteBuf output);
     }
     public interface Handler {
         default void add(UUID id, Component name, float progress, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay, boolean darkenScreen, boolean playMusic, boolean createWorldFog);
@@ -325,43 +340,39 @@ public class ClientboundBossEventPacket implements Packet<ClientGamePacketListen
         default void updateStyle(UUID id, BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay);
         default void updateProperties(UUID id, boolean darkenScreen, boolean playMusic, boolean createWorldFog);
     }
-    static class AddOperation implements Operation {
-        private AddOperation(BossEvent event);
-        private AddOperation(RegistryFriendlyByteBuf input);
-        public OperationType getType();
-        public void dispatch(UUID id, Handler handler);
-        public void write(RegistryFriendlyByteBuf output);
+    interface Operation {
+        ClientboundBossEventPacket.OperationType getType();
+        void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
+        void write(RegistryFriendlyByteBuf output);
     }
-    static record UpdateProgressOperation(float progress) implements Operation {
-        private UpdateProgressOperation(RegistryFriendlyByteBuf input);
-        public OperationType getType();
-        public void dispatch(UUID id, Handler handler);
-        public void write(RegistryFriendlyByteBuf output);
+    enum OperationType {
+        ADD, REMOVE, UPDATE_PROGRESS, UPDATE_NAME, UPDATE_STYLE, UPDATE_PROPERTIES;
     }
-    static record UpdateNameOperation(Component name) implements Operation {
+    record UpdateNameOperation(Component name) implements ClientboundBossEventPacket.Operation {
         private UpdateNameOperation(RegistryFriendlyByteBuf input);
-        public OperationType getType();
-        public void dispatch(UUID id, Handler handler);
+        public ClientboundBossEventPacket.OperationType getType();
+        public void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
         public void write(RegistryFriendlyByteBuf output);
     }
-    static class UpdateStyleOperation implements Operation {
-        private UpdateStyleOperation(BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay);
-        private UpdateStyleOperation(RegistryFriendlyByteBuf input);
-        public OperationType getType();
-        public void dispatch(UUID id, Handler handler);
+    record UpdateProgressOperation(float progress) implements ClientboundBossEventPacket.Operation {
+        private UpdateProgressOperation(RegistryFriendlyByteBuf input);
+        public ClientboundBossEventPacket.OperationType getType();
+        public void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
         public void write(RegistryFriendlyByteBuf output);
     }
-    static class UpdatePropertiesOperation implements Operation {
+    static class UpdatePropertiesOperation implements ClientboundBossEventPacket.Operation {
         private UpdatePropertiesOperation(boolean darkenScreen, boolean playMusic, boolean createWorldFog);
         private UpdatePropertiesOperation(RegistryFriendlyByteBuf input);
-        public OperationType getType();
-        public void dispatch(UUID id, Handler handler);
+        public ClientboundBossEventPacket.OperationType getType();
+        public void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
         public void write(RegistryFriendlyByteBuf output);
     }
-    interface Operation {
-        OperationType getType();
-        void dispatch(UUID id, Handler handler);
-        void write(RegistryFriendlyByteBuf output);
+    static class UpdateStyleOperation implements ClientboundBossEventPacket.Operation {
+        private UpdateStyleOperation(BossEvent.BossBarColor color, BossEvent.BossBarOverlay overlay);
+        private UpdateStyleOperation(RegistryFriendlyByteBuf input);
+        public ClientboundBossEventPacket.OperationType getType();
+        public void dispatch(UUID id, ClientboundBossEventPacket.Handler handler);
+        public void write(RegistryFriendlyByteBuf output);
     }
 }
 //// ClientboundBundleDelimiterPacket.java
@@ -422,13 +433,13 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-public record ClientboundChunksBiomesPacket(List<ChunkBiomeData> chunkBiomeData) implements Packet<ClientGamePacketListener> {
+public record ClientboundChunksBiomesPacket(List<ClientboundChunksBiomesPacket.ChunkBiomeData> chunkBiomeData) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<ByteBuf, ClientboundChunksBiomesPacket> STREAM_CODEC;
     public static ClientboundChunksBiomesPacket forChunks(List<LevelChunk> chunks);
     public PacketType<ClientboundChunksBiomesPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public static record ChunkBiomeData(ChunkPos pos, byte[] buffer) {
-        public static final StreamCodec<ByteBuf, ChunkBiomeData> STREAM_CODEC;
+    public record ChunkBiomeData(ChunkPos pos, byte[] buffer) {
+        public static final StreamCodec<ByteBuf, ClientboundChunksBiomesPacket.ChunkBiomeData> STREAM_CODEC;
         public ChunkBiomeData(LevelChunk chunk);
         public FriendlyByteBuf getReadBuffer();
         public static void extractChunkData(FriendlyByteBuf buffer, LevelChunk chunk);
@@ -456,68 +467,75 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ClientboundCommandSuggestionsPacket(int id, int start, int length, List<Entry> suggestions) implements Packet<ClientGamePacketListener> {
+public record ClientboundCommandSuggestionsPacket(int id, int start, int length, List<ClientboundCommandSuggestionsPacket.Entry> suggestions) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCommandSuggestionsPacket> STREAM_CODEC;
     public ClientboundCommandSuggestionsPacket(int id, Suggestions suggestions);
     public PacketType<ClientboundCommandSuggestionsPacket> type();
     public void handle(ClientGamePacketListener listener);
     public Suggestions toSuggestions();
-    public static record Entry(String text, Optional<Component> tooltip) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC;
+    public record Entry(String text, Optional<Component> tooltip) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCommandSuggestionsPacket.Entry> STREAM_CODEC;
     }
 }
 //// ClientboundCommandsPacket.java
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.List;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.CustomSuggestion;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-import net.minecraft.resources.Identifier;
-public class ClientboundCommandsPacket implements Packet<ClientGamePacketListener> {
-    public static final StreamCodec<FriendlyByteBuf, ClientboundCommandsPacket> STREAM_CODEC;
-    public <S> ClientboundCommandsPacket(RootCommandNode<S> root, NodeInspector<S> inspector);
-    private ClientboundCommandsPacket(List<Entry> entries, int rootIndex);
+import net.minecraft.network.protocol.common.ClientCommonPacketListener;
+public class ClientboundCommandsPacket implements Packet<ClientCommonPacketListener> {
+    public static final StreamCodec<ByteBuf, ClientboundCommandsPacket> STREAM_CODEC;
+    public <S, T extends S> ClientboundCommandsPacket(RootCommandNode<T> root, ClientboundCommandsPacket.NodeInspector<S> inspector);
+    private ClientboundCommandsPacket(List<ClientboundCommandsPacket.Entry> entries, int rootIndex);
     public PacketType<ClientboundCommandsPacket> type();
-    public void handle(ClientGamePacketListener listener);
-    public <S> RootCommandNode<S> getRoot(CommandBuildContext context, NodeBuilder<S> builder);
-    static record LiteralNodeStub(String id) implements NodeStub {
-        public <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, NodeBuilder<S> builder);
-        public void write(FriendlyByteBuf output);
+    public void handle(ClientCommonPacketListener listener);
+    public <S> RootCommandNode<S> getRoot(ClientboundCommandsPacket.NodeBuilder<S> builder);
+    record ArgumentNodeStubWithSuggestion(String id, SerializableArgument<?> argument, SerializableCustomSuggestion customSuggestion) implements ClientboundCommandsPacket.NodeStub {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCommandsPacket.ArgumentNodeStubWithSuggestion> STREAM_CODEC;
+        public <S> ArgumentBuilder<S, ?> build(ClientboundCommandsPacket.NodeBuilder<S> builder);
+        public void write(RegistryFriendlyByteBuf output);
     }
-    static record ArgumentNodeStub(String id, ArgumentTypeInfo.Template<?> argumentType, Identifier suggestionId) implements NodeStub {
-        public <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, NodeBuilder<S> builder);
-        public void write(FriendlyByteBuf output);
+    record ArgumentNodeStubWithoutSuggestion(String id, SerializableArgument<?> argument) implements ClientboundCommandsPacket.NodeStub {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCommandsPacket.ArgumentNodeStubWithoutSuggestion> STREAM_CODEC;
+        public <S> ArgumentBuilder<S, ?> build(ClientboundCommandsPacket.NodeBuilder<S> builder);
+        public void write(RegistryFriendlyByteBuf output);
     }
-    static record Entry(NodeStub stub, int flags, int redirect, int[] children) {
-        public void write(FriendlyByteBuf output);
+    record Entry(ClientboundCommandsPacket. NodeStub stub, int flags, int redirect, int[] children) {
+        public void write(RegistryFriendlyByteBuf output);
         public boolean canBuild(IntSet unbuiltNodes);
         public boolean canResolve(IntSet unresolvedNodes);
     }
-    static class NodeResolver<S> {
-        private NodeResolver(CommandBuildContext context, NodeBuilder<S> builder, List<Entry> entries);
-        public CommandNode<S> resolve(int index);
+    record LiteralNodeStub(String id) implements ClientboundCommandsPacket.NodeStub {
+        public static final StreamCodec<ByteBuf, ClientboundCommandsPacket.LiteralNodeStub> STREAM_CODEC;
+        public <S> ArgumentBuilder<S, ?> build(ClientboundCommandsPacket.NodeBuilder<S> builder);
+        public void write(RegistryFriendlyByteBuf output);
     }
     public interface NodeBuilder<S> {
         ArgumentBuilder<S, ?> createLiteral(String id);
-        ArgumentBuilder<S, ?> createArgument(String id, ArgumentType<?> argumentType, Identifier suggestionId);
+        ArgumentBuilder<S, ?> createArgument(String id, ArgumentType<?> argumentType, CustomSuggestion customSuggestion);
         ArgumentBuilder<S, ?> configure(ArgumentBuilder<S, ?> input, boolean executable, boolean restricted);
     }
     public interface NodeInspector<S> {
-        Identifier suggestionId(ArgumentCommandNode<S, ?> node);
-        boolean isExecutable(CommandNode<S> node);
-        boolean isRestricted(CommandNode<S> node);
+        boolean isExecutable(CommandNode<? extends S> node);
+        boolean isRestricted(CommandNode<? extends S> node);
+    }
+    static class NodeResolver<S> {
+        private NodeResolver(ClientboundCommandsPacket.NodeBuilder<S> builder, List<ClientboundCommandsPacket.Entry> entries);
+        public CommandNode<S> resolve(int index);
     }
     interface NodeStub {
-        <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, NodeBuilder<S> builder);
-        void write(FriendlyByteBuf output);
+        <S> ArgumentBuilder<S, ?> build(ClientboundCommandsPacket.NodeBuilder<S> builder);
+        void write(RegistryFriendlyByteBuf output);
     }
 }
 //// ClientboundContainerClosePacket.java
@@ -594,13 +612,13 @@ import java.util.List;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ClientboundCustomChatCompletionsPacket(Action action, List<String> entries) implements Packet<ClientGamePacketListener> {
+public record ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action action, List<String> entries) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<ByteBuf, ClientboundCustomChatCompletionsPacket> STREAM_CODEC;
     public PacketType<ClientboundCustomChatCompletionsPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public static enum Action {
+    public enum Action {
         ADD, REMOVE, SET;
-        public static final StreamCodec<ByteBuf, Action> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, ClientboundCustomChatCompletionsPacket.Action> STREAM_CODEC;
     }
 }
 //// ClientboundDamageEventPacket.java
@@ -727,7 +745,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PositionPath;
-public record ClientboundEntityPositionSyncPacket(int id, PositionPath position, float yRot, float xRot, boolean onGround) implements MovementPacket<ClientGamePacketListener> {
+public record ClientboundEntityPositionSyncPacket(int id, PositionPath position, float yRot, float xRot, float yHeadRot, boolean onGround) implements MovementPacket<ClientGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ClientboundEntityPositionSyncPacket> STREAM_CODEC;
     public static ClientboundEntityPositionSyncPacket of(Entity entity, PositionPath position);
     public static ClientboundEntityPositionSyncPacket of(Entity entity);
@@ -748,7 +766,7 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.phys.Vec3;
-public record ClientboundExplodePacket(Vec3 center, float radius, int blockCount, Optional<Vec3> playerKnockback, ParticleOptions explosionParticle, Holder<SoundEvent> explosionSound, WeightedList<ExplosionParticleInfo> blockParticles, boolean playSound) implements Packet<ClientGamePacketListener> {
+public record ClientboundExplodePacket(Vec3 center, float radius, int blockCount, Optional<ParticleOptions> explosionParticle, Optional<Holder<SoundEvent>> explosionSound, WeightedList<ExplosionParticleInfo> blockParticles) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundExplodePacket> STREAM_CODEC;
     public PacketType<ClientboundExplodePacket> type();
     public void handle(ClientGamePacketListener listener);
@@ -772,30 +790,30 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public class ClientboundGameEventPacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ClientboundGameEventPacket> STREAM_CODEC;
-    public static final Type NO_RESPAWN_BLOCK_AVAILABLE;
-    public static final Type START_RAINING;
-    public static final Type STOP_RAINING;
-    public static final Type CHANGE_GAME_MODE;
-    public static final Type WIN_GAME;
-    public static final Type DEMO_EVENT;
-    public static final Type PLAY_ARROW_HIT_SOUND;
-    public static final Type RAIN_LEVEL_CHANGE;
-    public static final Type THUNDER_LEVEL_CHANGE;
-    public static final Type PUFFER_FISH_STING;
-    public static final Type GUARDIAN_ELDER_EFFECT;
-    public static final Type IMMEDIATE_RESPAWN;
-    public static final Type LIMITED_CRAFTING;
-    public static final Type LEVEL_CHUNKS_LOAD_START;
+    public static final ClientboundGameEventPacket.Type NO_RESPAWN_BLOCK_AVAILABLE;
+    public static final ClientboundGameEventPacket.Type START_RAINING;
+    public static final ClientboundGameEventPacket.Type STOP_RAINING;
+    public static final ClientboundGameEventPacket.Type CHANGE_GAME_MODE;
+    public static final ClientboundGameEventPacket.Type WIN_GAME;
+    public static final ClientboundGameEventPacket.Type DEMO_EVENT;
+    public static final ClientboundGameEventPacket.Type PLAY_ARROW_HIT_SOUND;
+    public static final ClientboundGameEventPacket.Type RAIN_LEVEL_CHANGE;
+    public static final ClientboundGameEventPacket.Type THUNDER_LEVEL_CHANGE;
+    public static final ClientboundGameEventPacket.Type PUFFER_FISH_STING;
+    public static final ClientboundGameEventPacket.Type GUARDIAN_ELDER_EFFECT;
+    public static final ClientboundGameEventPacket.Type IMMEDIATE_RESPAWN;
+    public static final ClientboundGameEventPacket.Type LIMITED_CRAFTING;
+    public static final ClientboundGameEventPacket.Type LEVEL_CHUNKS_LOAD_START;
     public static final int DEMO_PARAM_INTRO = 0;
     public static final int DEMO_PARAM_HINT_1 = 101;
     public static final int DEMO_PARAM_HINT_2 = 102;
     public static final int DEMO_PARAM_HINT_3 = 103;
     public static final int DEMO_PARAM_HINT_4 = 104;
-    public ClientboundGameEventPacket(Type event, float param);
+    public ClientboundGameEventPacket(ClientboundGameEventPacket.Type event, float param);
     private ClientboundGameEventPacket(FriendlyByteBuf input);
     public PacketType<ClientboundGameEventPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public Type getEvent();
+    public ClientboundGameEventPacket.Type getEvent();
     public float getParam();
     public static class Type {
         public Type(int id);
@@ -874,13 +892,13 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public class ClientboundLevelChunkPacketData {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelChunkPacketData> STREAM_CODEC;
     public ClientboundLevelChunkPacketData(LevelChunk levelChunk);
-    private ClientboundLevelChunkPacketData(Map<Heightmap.Types, long[]> heightmaps, byte[] buffer, List<BlockEntityInfo> blockEntitiesData);
+    private ClientboundLevelChunkPacketData(Map<Heightmap.Types, long[]> heightmaps, byte[] buffer, List<ClientboundLevelChunkPacketData.BlockEntityInfo> blockEntitiesData);
     public static void extractChunkData(FriendlyByteBuf buffer, LevelChunk chunk);
-    public void forEachBlockEntityTag(int chunkX, int chunkZ, BlockEntityTagOutput output);
+    public void forEachBlockEntityTag(int chunkX, int chunkZ, ClientboundLevelChunkPacketData.BlockEntityTagOutput output);
     public FriendlyByteBuf getReadBuffer();
     public Map<Heightmap.Types, long[]> getHeightmaps();
-    static record BlockEntityInfo(byte packedXZ, short y, BlockEntityType<?> type, Optional<CompoundTag> tag) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, BlockEntityInfo> STREAM_CODEC;
+    record BlockEntityInfo(byte packedXZ, short y, BlockEntityType<?> type, Optional<CompoundTag> tag) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelChunkPacketData.BlockEntityInfo> STREAM_CODEC;
     }
     public interface BlockEntityTagOutput {
         void accept(BlockPos pos, BlockEntityType<?> type, CompoundTag tag);
@@ -924,14 +942,14 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ClientboundLevelParticlesPacket(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, float xDist, float yDist, float zDist, float xMaxSpeed, float yMaxSpeed, float zMaxSpeed, int count, RandomizationType randomizationType) implements Packet<ClientGamePacketListener> {
+public record ClientboundLevelParticlesPacket(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, float xDist, float yDist, float zDist, float xMaxSpeed, float yMaxSpeed, float zMaxSpeed, int count, ClientboundLevelParticlesPacket.RandomizationType randomizationType) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelParticlesPacket> STREAM_CODEC;
     public ClientboundLevelParticlesPacket(ParticleOptions particle, boolean overrideLimiter, boolean alwaysShow, double x, double y, double z, float xDist, float yDist, float zDist, float maxSpeed, int count);
     public PacketType<ClientboundLevelParticlesPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public static enum RandomizationType {
+    public enum RandomizationType {
         DEFAULT, ALTERNATIVE, ALTERNATIVE_WITH_SPEED;
-        public static final StreamCodec<ByteBuf, RandomizationType> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, ClientboundLevelParticlesPacket.RandomizationType> STREAM_CODEC;
         public boolean isAlternative();
     }
 }
@@ -1065,20 +1083,20 @@ public abstract class ClientboundMoveEntityPacket implements MovementPacket<Clie
     public boolean hasRotation();
     public boolean hasPosition();
     public boolean isOnGround();
-    public static class PosRot extends ClientboundMoveEntityPacket {
-        public static final StreamCodec<FriendlyByteBuf, PosRot> STREAM_CODEC;
-        public PosRot(int id, VecDelta delta, byte yRot, byte xRot, boolean onGround);
-        public PacketType<PosRot> type();
-    }
     public static class Pos extends ClientboundMoveEntityPacket {
-        public static final StreamCodec<FriendlyByteBuf, Pos> STREAM_CODEC;
+        public static final StreamCodec<FriendlyByteBuf, ClientboundMoveEntityPacket.Pos> STREAM_CODEC;
         public Pos(int id, VecDelta delta, boolean onGround);
-        public PacketType<Pos> type();
+        public PacketType<ClientboundMoveEntityPacket.Pos> type();
+    }
+    public static class PosRot extends ClientboundMoveEntityPacket {
+        public static final StreamCodec<FriendlyByteBuf, ClientboundMoveEntityPacket.PosRot> STREAM_CODEC;
+        public PosRot(int id, VecDelta delta, byte yRot, byte xRot, boolean onGround);
+        public PacketType<ClientboundMoveEntityPacket.PosRot> type();
     }
     public static class Rot extends ClientboundMoveEntityPacket {
-        public static final StreamCodec<FriendlyByteBuf, Rot> STREAM_CODEC;
+        public static final StreamCodec<FriendlyByteBuf, ClientboundMoveEntityPacket.Rot> STREAM_CODEC;
         public Rot(int id, byte yRot, byte xRot, boolean onGround);
-        public PacketType<Rot> type();
+        public PacketType<ClientboundMoveEntityPacket.Rot> type();
     }
 }
 //// ClientboundMoveMinecartPacket.java
@@ -1263,27 +1281,27 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundPlayerInfoUpdatePacket> STREAM_CODEC;
-    public ClientboundPlayerInfoUpdatePacket(EnumSet<Action> actions, Collection<ServerPlayer> players);
-    public ClientboundPlayerInfoUpdatePacket(Action action, ServerPlayer player);
+    public ClientboundPlayerInfoUpdatePacket(EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions, Collection<ServerPlayer> players);
+    public ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action action, ServerPlayer player);
     public static ClientboundPlayerInfoUpdatePacket createPlayerInitializing(Collection<ServerPlayer> players);
     private ClientboundPlayerInfoUpdatePacket(RegistryFriendlyByteBuf input);
     public PacketType<ClientboundPlayerInfoUpdatePacket> type();
     public void handle(ClientGamePacketListener listener);
-    public EnumSet<Action> actions();
-    public List<Entry> entries();
-    public List<Entry> newEntries();
+    public EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions();
+    public List<ClientboundPlayerInfoUpdatePacket.Entry> entries();
+    public List<ClientboundPlayerInfoUpdatePacket.Entry> newEntries();
     public String toString();
-    public static enum Action {
+    public enum Action {
         ADD_PLAYER, INITIALIZE_CHAT, UPDATE_GAME_MODE, UPDATE_LISTED, UPDATE_LATENCY, UPDATE_DISPLAY_NAME, UPDATE_LIST_ORDER, UPDATE_HAT;
-        public static final StreamCodec<ByteBuf, Action> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, ClientboundPlayerInfoUpdatePacket.Action> STREAM_CODEC;
         public interface Reader {
-            void read(EntryBuilder entry, RegistryFriendlyByteBuf input);
+            void read(ClientboundPlayerInfoUpdatePacket.EntryBuilder entry, RegistryFriendlyByteBuf input);
         }
         public interface Writer {
-            void write(RegistryFriendlyByteBuf output, Entry entry);
+            void write(RegistryFriendlyByteBuf output, ClientboundPlayerInfoUpdatePacket.Entry entry);
         }
     }
-    public static record Entry(UUID profileId, GameProfile profile, boolean listed, int latency, GameType gameMode, Component displayName, boolean showHat, int listOrder, RemoteChatSession. Data chatSession) {
+    public record Entry(UUID profileId, GameProfile profile, boolean listed, int latency, GameType gameMode, Component displayName, boolean showHat, int listOrder, RemoteChatSession. Data chatSession) {
         private Entry(ServerPlayer player);
     }
     static class EntryBuilder {
@@ -1354,14 +1372,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-public record ClientboundRecipeBookAddPacket(List<Entry> entries, boolean replace) implements Packet<ClientGamePacketListener> {
+public record ClientboundRecipeBookAddPacket(List<ClientboundRecipeBookAddPacket.Entry> entries, boolean replace) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundRecipeBookAddPacket> STREAM_CODEC;
     public PacketType<ClientboundRecipeBookAddPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public static record Entry(RecipeDisplayEntry contents, byte flags) {
-        public static final byte FLAG_NOTIFICATION = (byte) 1;
-        public static final byte FLAG_HIGHLIGHT = (byte) 2;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC;
+    public record Entry(RecipeDisplayEntry contents, byte flags) {
+        public static final byte FLAG_NOTIFICATION = 1;
+        public static final byte FLAG_HIGHLIGHT = 2;
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundRecipeBookAddPacket.Entry> STREAM_CODEC;
         public Entry(RecipeDisplayEntry contents, boolean notification, boolean highlight);
         public boolean notification();
         public boolean highlight();
@@ -1435,9 +1453,9 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public record ClientboundRespawnPacket(CommonPlayerSpawnInfo commonPlayerSpawnInfo, byte dataToKeep) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundRespawnPacket> STREAM_CODEC;
-    public static final byte KEEP_ATTRIBUTE_MODIFIERS = (byte) 1;
-    public static final byte KEEP_ENTITY_DATA = (byte) 2;
-    public static final byte KEEP_ALL_DATA = (byte) 3;
+    public static final byte KEEP_ATTRIBUTE_MODIFIERS = 1;
+    public static final byte KEEP_ENTITY_DATA = 2;
+    public static final byte KEEP_ALL_DATA = 3;
     public PacketType<ClientboundRespawnPacket> type();
     public void handle(ClientGamePacketListener listener);
     public boolean shouldKeep(byte mask);
@@ -1831,23 +1849,23 @@ import net.minecraft.world.scores.Team;
 import net.minecraft.world.scores.TeamColor;
 public class ClientboundSetPlayerTeamPacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundSetPlayerTeamPacket> STREAM_CODEC;
-    private ClientboundSetPlayerTeamPacket(String name, int method, Optional<Parameters> parameters, Collection<String> players);
+    private ClientboundSetPlayerTeamPacket(String name, int method, Optional<ClientboundSetPlayerTeamPacket.Parameters> parameters, Collection<String> players);
     public static ClientboundSetPlayerTeamPacket createAddOrModifyPacket(PlayerTeam team, boolean createNew);
     public static ClientboundSetPlayerTeamPacket createRemovePacket(PlayerTeam team);
-    public static ClientboundSetPlayerTeamPacket createPlayerPacket(PlayerTeam team, String player, Action action);
+    public static ClientboundSetPlayerTeamPacket createPlayerPacket(PlayerTeam team, String player, ClientboundSetPlayerTeamPacket.Action action);
     private ClientboundSetPlayerTeamPacket(RegistryFriendlyByteBuf input);
-    public Action getPlayerAction();
-    public Action getTeamAction();
+    public ClientboundSetPlayerTeamPacket. Action getPlayerAction();
+    public ClientboundSetPlayerTeamPacket. Action getTeamAction();
     public PacketType<ClientboundSetPlayerTeamPacket> type();
     public void handle(ClientGamePacketListener listener);
     public String getName();
     public Collection<String> getPlayers();
-    public Optional<Parameters> getParameters();
-    public static enum Action {
+    public Optional<ClientboundSetPlayerTeamPacket.Parameters> getParameters();
+    public enum Action {
         ADD, REMOVE;
     }
-    public static record Parameters(Component displayName, Component playerPrefix, Component playerSuffix, Team.Visibility nameTagVisibility, Team.CollisionRule collisionRule, Optional<TeamColor> color, byte options) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Parameters> STREAM_CODEC;
+    public record Parameters(Component displayName, Component playerPrefix, Component playerSuffix, Team.Visibility nameTagVisibility, Team.CollisionRule collisionRule, Optional<TeamColor> color, byte options) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundSetPlayerTeamPacket.Parameters> STREAM_CODEC;
         public Parameters(PlayerTeam team);
     }
 }
@@ -2059,15 +2077,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public class ClientboundTakeItemEntityPacket implements Packet<ClientGamePacketListener> {
+public record ClientboundTakeItemEntityPacket(int itemId, int playerId, int amount) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ClientboundTakeItemEntityPacket> STREAM_CODEC;
-    public ClientboundTakeItemEntityPacket(int itemId, int playerId, int amount);
-    private ClientboundTakeItemEntityPacket(FriendlyByteBuf input);
     public PacketType<ClientboundTakeItemEntityPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public int getItemId();
-    public int getPlayerId();
-    public int getAmount();
 }
 //// ClientboundTeleportEntityPacket.java
 import java.util.Set;
@@ -2125,7 +2138,6 @@ public record ClientboundTickingStepPacket(int tickSteps) implements Packet<Clie
 //// ClientboundTrackedWaypointPacket.java
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
-import java.util.function.IntFunction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -2135,7 +2147,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 import net.minecraft.world.waypoints.TrackedWaypointManager;
 import net.minecraft.world.waypoints.Waypoint;
-public record ClientboundTrackedWaypointPacket(Operation operation, TrackedWaypoint waypoint) implements Packet<ClientGamePacketListener> {
+public record ClientboundTrackedWaypointPacket(ClientboundTrackedWaypointPacket.Operation operation, TrackedWaypoint waypoint) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundTrackedWaypointPacket> STREAM_CODEC;
     public static ClientboundTrackedWaypointPacket removeWaypoint(UUID identifier);
     public static ClientboundTrackedWaypointPacket addWaypointPosition(UUID identifier, Waypoint.Icon icon, Vec3i position);
@@ -2147,10 +2159,9 @@ public record ClientboundTrackedWaypointPacket(Operation operation, TrackedWaypo
     public PacketType<ClientboundTrackedWaypointPacket> type();
     public void handle(ClientGamePacketListener listener);
     public void apply(TrackedWaypointManager manager);
-    static enum Operation {
+    enum Operation {
         TRACK, UNTRACK, UPDATE;
-        public static final IntFunction<Operation> BY_ID;
-        public static final StreamCodec<ByteBuf, Operation> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, ClientboundTrackedWaypointPacket.Operation> STREAM_CODEC;
     }
 }
 //// ClientboundUpdateAdvancementsPacket.java
@@ -2165,13 +2176,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.Identifier;
-public record ClientboundUpdateAdvancementsPacket(boolean shouldReset, List<PositionedAdvancement> added, Set<Identifier> removed, Map<Identifier, AdvancementProgress> progress, boolean showAdvancements) implements Packet<ClientGamePacketListener> {
+public record ClientboundUpdateAdvancementsPacket(boolean shouldReset, List<ClientboundUpdateAdvancementsPacket.PositionedAdvancement> added, Set<Identifier> removed, Map<Identifier, AdvancementProgress> progress, boolean showAdvancements) implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateAdvancementsPacket> STREAM_CODEC;
     public PacketType<ClientboundUpdateAdvancementsPacket> type();
     public void handle(ClientGamePacketListener listener);
-    public static record PositionedAdvancement(AdvancementHolder advancement, float x, float y) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, PositionedAdvancement> STREAM_CODEC;
-        public static PositionedAdvancement fromNode(AdvancementNode node);
+    public record PositionedAdvancement(AdvancementHolder advancement, float x, float y) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateAdvancementsPacket.PositionedAdvancement> STREAM_CODEC;
+        public static ClientboundUpdateAdvancementsPacket.PositionedAdvancement fromNode(AdvancementNode node);
     }
 }
 //// ClientboundUpdateAttributesPacket.java
@@ -2189,14 +2200,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 public class ClientboundUpdateAttributesPacket implements Packet<ClientGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateAttributesPacket> STREAM_CODEC;
     public ClientboundUpdateAttributesPacket(int entityId, Collection<AttributeInstance> values);
-    private ClientboundUpdateAttributesPacket(int entityId, List<AttributeSnapshot> attributes);
+    private ClientboundUpdateAttributesPacket(int entityId, List<ClientboundUpdateAttributesPacket.AttributeSnapshot> attributes);
     public PacketType<ClientboundUpdateAttributesPacket> type();
     public void handle(ClientGamePacketListener listener);
     public int getEntityId();
-    public List<AttributeSnapshot> getValues();
-    public static record AttributeSnapshot(Holder<Attribute> attribute, double base, Collection<AttributeModifier> modifiers) {
+    public List<ClientboundUpdateAttributesPacket.AttributeSnapshot> getValues();
+    public record AttributeSnapshot(Holder<Attribute> attribute, double base, Collection<AttributeModifier> modifiers) {
         public static final StreamCodec<ByteBuf, AttributeModifier> MODIFIER_STREAM_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, AttributeSnapshot> STREAM_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateAttributesPacket.AttributeSnapshot> STREAM_CODEC;
     }
 }
 //// ClientboundUpdateMobEffectPacket.java
@@ -2247,7 +2258,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-public record CommonPlayerSpawnInfo(Holder<DimensionType> dimensionType, ResourceKey<Level> dimension, long seed, GameType gameType, Optional<GameType> previousGameType, boolean isDebug, boolean isFlat, Optional<GlobalPos> lastDeathLocation, int portalCooldown, int seaLevel) {
+public record CommonPlayerSpawnInfo(Holder<DimensionType> dimensionType, ResourceKey<Level> dimension, GameType gameType, Optional<GameType> previousGameType, boolean isFlat, Optional<GlobalPos> lastDeathLocation, int portalCooldown, int seaLevel) {
     public static final StreamCodec<RegistryFriendlyByteBuf, CommonPlayerSpawnInfo> STREAM_CODEC;
 }
 //// DebugEntityNameGenerator.java
@@ -2263,6 +2274,7 @@ public class GamePacketTypes {
     public static final PacketType<ClientboundBundlePacket> CLIENTBOUND_BUNDLE;
     public static final PacketType<ClientboundBundleDelimiterPacket> CLIENTBOUND_BUNDLE_DELIMITER;
     public static final PacketType<ClientboundAddEntityPacket> CLIENTBOUND_ADD_ENTITY;
+    public static final PacketType<ClientboundAddEntityMotionPacket> CLIENTBOUND_ADD_ENTITY_MOTION;
     public static final PacketType<ClientboundAnimatePacket> CLIENTBOUND_ANIMATE;
     public static final PacketType<ClientboundAwardStatsPacket> CLIENTBOUND_AWARD_STATS;
     public static final PacketType<ClientboundBlockChangedAckPacket> CLIENTBOUND_BLOCK_CHANGED_ACK;
@@ -2277,7 +2289,6 @@ public class GamePacketTypes {
     public static final PacketType<ClientboundChunksBiomesPacket> CLIENTBOUND_CHUNKS_BIOMES;
     public static final PacketType<ClientboundClearTitlesPacket> CLIENTBOUND_CLEAR_TITLES;
     public static final PacketType<ClientboundCommandSuggestionsPacket> CLIENTBOUND_COMMAND_SUGGESTIONS;
-    public static final PacketType<ClientboundCommandsPacket> CLIENTBOUND_COMMANDS;
     public static final PacketType<ClientboundContainerClosePacket> CLIENTBOUND_CONTAINER_CLOSE;
     public static final PacketType<ClientboundContainerSetContentPacket> CLIENTBOUND_CONTAINER_SET_CONTENT;
     public static final PacketType<ClientboundContainerSetDataPacket> CLIENTBOUND_CONTAINER_SET_DATA;
@@ -2457,8 +2468,8 @@ import net.minecraft.network.protocol.CodecModifier;
 import net.minecraft.network.protocol.SimpleUnboundProtocol;
 import net.minecraft.network.protocol.UnboundProtocol;
 public class GameProtocols {
-    public static final CodecModifier<RegistryFriendlyByteBuf, ServerboundSetCreativeModeSlotPacket, Context> HAS_INFINITE_MATERIALS;
-    public static final UnboundProtocol<ServerGamePacketListener, RegistryFriendlyByteBuf, Context> SERVERBOUND_TEMPLATE;
+    public static final CodecModifier<RegistryFriendlyByteBuf, ServerboundSetCreativeModeSlotPacket, GameProtocols.Context> HAS_INFINITE_MATERIALS;
+    public static final UnboundProtocol<ServerGamePacketListener, RegistryFriendlyByteBuf, GameProtocols.Context> SERVERBOUND_TEMPLATE;
     public static final SimpleUnboundProtocol<ClientGamePacketListener, RegistryFriendlyByteBuf> CLIENTBOUND_TEMPLATE;
     public interface Context {
         boolean hasInfiniteMaterials();
@@ -2538,15 +2549,6 @@ public interface ServerGamePacketListener extends ServerCommonPacketListener, Se
     void handleChunkBatchReceived(ServerboundChunkBatchReceivedPacket packet);
     void handleDebugSubscriptionRequest(ServerboundDebugSubscriptionRequestPacket packet);
     void handleClientTickEnd(ServerboundClientTickEndPacket packet);
-}
-//// ServerPacketListener.java
-import net.minecraft.ReportedException;
-import net.minecraft.network.ServerboundPacketListener;
-import net.minecraft.network.protocol.Packet;
-import org.slf4j.Logger;
-public interface ServerPacketListener extends ServerboundPacketListener {
-    Logger LOGGER;
-    default void onPacketError(Packet packet, Exception e) throws ReportedException;
 }
 //// ServerboundAcceptTeleportationPacket.java
 import net.minecraft.network.FriendlyByteBuf;
@@ -2683,12 +2685,12 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public class ServerboundClientCommandPacket implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundClientCommandPacket> STREAM_CODEC;
-    public ServerboundClientCommandPacket(Action action);
+    public ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action action);
     private ServerboundClientCommandPacket(FriendlyByteBuf input);
     public PacketType<ServerboundClientCommandPacket> type();
     public void handle(ServerGamePacketListener listener);
-    public Action getAction();
-    public static enum Action {
+    public ServerboundClientCommandPacket.Action getAction();
+    public enum Action {
         PERFORM_RESPAWN, REQUEST_STATS, REQUEST_GAMERULE_VALUES;
     }
 }
@@ -2747,7 +2749,6 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.inventory.ContainerInput;
 public record ServerboundContainerClickPacket(int containerId, int stateId, short slotNum, byte buttonNum, ContainerInput containerInput, Int2ObjectMap<HashedStack> changedSlots, HashedStack carriedItem) implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerboundContainerClickPacket> STREAM_CODEC;
-    public ServerboundContainerClickPacket(int containerId, int stateId, short slotNum, byte buttonNum, ContainerInput containerInput, Int2ObjectMap<HashedStack> changedSlots, HashedStack carriedItem);
     public PacketType<ServerboundContainerClickPacket> type();
     public void handle(ServerGamePacketListener listener);
 }
@@ -2796,7 +2797,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public record ServerboundEditBookPacket(int slot, List<String> pages, Optional<String> title) implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundEditBookPacket> STREAM_CODEC;
-    public ServerboundEditBookPacket(int slot, List<String> pages, Optional<String> title);
     public PacketType<ServerboundEditBookPacket> type();
     public void handle(ServerGamePacketListener listener);
 }
@@ -2883,27 +2883,27 @@ public abstract class ServerboundMovePlayerPacket implements Packet<ServerGamePa
     public boolean horizontalCollision();
     public boolean hasPosition();
     public boolean hasRotation();
-    public static class PosRot extends ServerboundMovePlayerPacket {
-        public static final StreamCodec<FriendlyByteBuf, PosRot> STREAM_CODEC;
-        public PosRot(Vec3 pos, float yRot, float xRot, boolean onGround, boolean horizontalCollision);
-        public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision);
-        public PacketType<PosRot> type();
-    }
     public static class Pos extends ServerboundMovePlayerPacket {
-        public static final StreamCodec<FriendlyByteBuf, Pos> STREAM_CODEC;
+        public static final StreamCodec<FriendlyByteBuf, ServerboundMovePlayerPacket.Pos> STREAM_CODEC;
         public Pos(Vec3 pos, boolean onGround, boolean horizontalCollision);
         public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision);
-        public PacketType<Pos> type();
+        public PacketType<ServerboundMovePlayerPacket.Pos> type();
+    }
+    public static class PosRot extends ServerboundMovePlayerPacket {
+        public static final StreamCodec<FriendlyByteBuf, ServerboundMovePlayerPacket.PosRot> STREAM_CODEC;
+        public PosRot(Vec3 pos, float yRot, float xRot, boolean onGround, boolean horizontalCollision);
+        public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision);
+        public PacketType<ServerboundMovePlayerPacket.PosRot> type();
     }
     public static class Rot extends ServerboundMovePlayerPacket {
-        public static final StreamCodec<FriendlyByteBuf, Rot> STREAM_CODEC;
+        public static final StreamCodec<FriendlyByteBuf, ServerboundMovePlayerPacket.Rot> STREAM_CODEC;
         public Rot(float yRot, float xRot, boolean onGround, boolean horizontalCollision);
-        public PacketType<Rot> type();
+        public PacketType<ServerboundMovePlayerPacket.Rot> type();
     }
     public static class StatusOnly extends ServerboundMovePlayerPacket {
-        public static final StreamCodec<FriendlyByteBuf, StatusOnly> STREAM_CODEC;
+        public static final StreamCodec<FriendlyByteBuf, ServerboundMovePlayerPacket.StatusOnly> STREAM_CODEC;
         public StatusOnly(boolean onGround, boolean horizontalCollision);
-        public PacketType<StatusOnly> type();
+        public PacketType<ServerboundMovePlayerPacket.StatusOnly> type();
     }
 }
 //// ServerboundMoveVehiclePacket.java
@@ -2988,17 +2988,17 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 public class ServerboundPlayerActionPacket implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundPlayerActionPacket> STREAM_CODEC;
-    public ServerboundPlayerActionPacket(Action action, BlockPos pos, Direction direction, int sequence);
-    public ServerboundPlayerActionPacket(Action action, BlockPos pos, Direction direction);
+    public ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action action, BlockPos pos, Direction direction, int sequence);
+    public ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action action, BlockPos pos, Direction direction);
     private ServerboundPlayerActionPacket(FriendlyByteBuf input);
     public PacketType<ServerboundPlayerActionPacket> type();
     public void handle(ServerGamePacketListener listener);
     public BlockPos getPos();
     public Direction getDirection();
-    public Action getAction();
+    public ServerboundPlayerActionPacket.Action getAction();
     public int getSequence();
-    public static enum Action {
-        START_DESTROY_BLOCK, CHANGE_DESTROY_DIRECTION, ABORT_DESTROY_BLOCK, STOP_DESTROY_BLOCK, DROP_ALL_ITEMS, DROP_ITEM, RELEASE_USE_ITEM, SWAP_ITEM_WITH_OFFHAND, STAB;
+    public enum Action {
+        START_DESTROY_BLOCK, CHANGE_DESTROY_DIRECTION, ABORT_DESTROY_BLOCK, STOP_DESTROY_BLOCK, DROP_ALL_ITEMS, DROP_ITEM, RELEASE_USE_ITEM, CANCEL_USE_ITEM, SWAP_ITEM_WITH_OFFHAND, STAB;
     }
 }
 //// ServerboundPlayerCommandPacket.java
@@ -3009,15 +3009,15 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.entity.Entity;
 public class ServerboundPlayerCommandPacket implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundPlayerCommandPacket> STREAM_CODEC;
-    public ServerboundPlayerCommandPacket(Entity entity, Action action);
-    public ServerboundPlayerCommandPacket(Entity entity, Action action, int data);
+    public ServerboundPlayerCommandPacket(Entity entity, ServerboundPlayerCommandPacket.Action action);
+    public ServerboundPlayerCommandPacket(Entity entity, ServerboundPlayerCommandPacket.Action action, int data);
     private ServerboundPlayerCommandPacket(FriendlyByteBuf input);
     public PacketType<ServerboundPlayerCommandPacket> type();
     public void handle(ServerGamePacketListener listener);
     public int getId();
-    public Action getAction();
+    public ServerboundPlayerCommandPacket.Action getAction();
     public int getData();
-    public static enum Action {
+    public enum Action {
         STOP_SLEEPING, START_SPRINTING, STOP_SPRINTING, START_RIDING_JUMP, STOP_RIDING_JUMP, OPEN_INVENTORY, START_FALL_FLYING;
     }
 }
@@ -3102,15 +3102,15 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.Identifier;
 public class ServerboundSeenAdvancementsPacket implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundSeenAdvancementsPacket> STREAM_CODEC;
-    public ServerboundSeenAdvancementsPacket(Action action, Identifier tab);
+    public ServerboundSeenAdvancementsPacket(ServerboundSeenAdvancementsPacket.Action action, Identifier tab);
     public static ServerboundSeenAdvancementsPacket openedTab(AdvancementHolder tab);
     public static ServerboundSeenAdvancementsPacket closedScreen();
     private ServerboundSeenAdvancementsPacket(FriendlyByteBuf input);
     public PacketType<ServerboundSeenAdvancementsPacket> type();
     public void handle(ServerGamePacketListener listener);
-    public Action getAction();
+    public ServerboundSeenAdvancementsPacket.Action getAction();
     public Identifier getTab();
-    public static enum Action {
+    public enum Action {
         OPENED_TAB, CLOSED_SCREEN;
     }
 }
@@ -3221,12 +3221,12 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.gamerules.GameRule;
-public record ServerboundSetGameRulePacket(List<Entry> entries) implements Packet<ServerGamePacketListener> {
+public record ServerboundSetGameRulePacket(List<ServerboundSetGameRulePacket.Entry> entries) implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<ByteBuf, ServerboundSetGameRulePacket> STREAM_CODEC;
     public PacketType<ServerboundSetGameRulePacket> type();
     public void handle(ServerGamePacketListener listener);
-    public static record Entry(ResourceKey<GameRule<?>> gameRuleKey, String value) {
-        public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC;
+    public record Entry(ResourceKey<GameRule<?>> gameRuleKey, String value) {
+        public static final StreamCodec<ByteBuf, ServerboundSetGameRulePacket.Entry> STREAM_CODEC;
     }
 }
 //// ServerboundSetJigsawBlockPacket.java
@@ -3306,6 +3306,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 public record ServerboundSignUpdatePacket(BlockPos pos, List<String> lines, SignTextSlot slot) implements Packet<ServerGamePacketListener> {
+    public static final int MAX_STRING_LENGTH = 384;
     public static final StreamCodec<ByteBuf, ServerboundSignUpdatePacket> STREAM_CODEC;
     public PacketType<ServerboundSignUpdatePacket> type();
     public void handle(ServerGamePacketListener listener);
@@ -3350,14 +3351,14 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
-public record ServerboundTestInstanceBlockActionPacket(BlockPos pos, Action action, TestInstanceBlockEntity.Data data) implements Packet<ServerGamePacketListener> {
+public record ServerboundTestInstanceBlockActionPacket(BlockPos pos, ServerboundTestInstanceBlockActionPacket.Action action, TestInstanceBlockEntity.Data data) implements Packet<ServerGamePacketListener> {
     public static final StreamCodec<RegistryFriendlyByteBuf, ServerboundTestInstanceBlockActionPacket> STREAM_CODEC;
-    public ServerboundTestInstanceBlockActionPacket(BlockPos pos, Action action, Optional<ResourceKey<GameTestInstance>> test, Vec3i size, Rotation rotation, boolean ignoreEntities);
+    public ServerboundTestInstanceBlockActionPacket(BlockPos pos, ServerboundTestInstanceBlockActionPacket.Action action, Optional<ResourceKey<GameTestInstance>> test, Vec3i size, Rotation rotation, boolean ignoreEntities);
     public PacketType<ServerboundTestInstanceBlockActionPacket> type();
     public void handle(ServerGamePacketListener listener);
-    public static enum Action {
+    public enum Action {
         INIT, QUERY, SET, RESET, SAVE, EXPORT, RUN;
-        public static final StreamCodec<ByteBuf, Action> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, ServerboundTestInstanceBlockActionPacket.Action> STREAM_CODEC;
     }
 }
 //// ServerboundUseItemOnPacket.java
@@ -3396,19 +3397,19 @@ public interface VecDelta {
     PositionPath decode(VecDeltaCodec positionCodec);
     static VecDelta read(FriendlyByteBuf input, int stepCount);
     static void write(FriendlyByteBuf output, VecDelta delta);
-    public static record Linear(short xa, short ya, short za) implements VecDelta {
+    record Linear(short xa, short ya, short za) implements VecDelta {
         public int stepCount();
         public boolean hasDeltaX();
         public boolean hasDeltaZ();
         public PositionPath decode(VecDeltaCodec positionCodec);
     }
-    public static record Stepped(List<DeltaStep> steps) implements VecDelta {
+    record Stepped(List<VecDelta.Stepped.DeltaStep> steps, boolean startImmediately) implements VecDelta {
         public int stepCount();
         public boolean hasDeltaX();
         public boolean hasDeltaZ();
         public PositionPath decode(VecDeltaCodec positionCodec);
-        public static Stepped tryEncode(VecDeltaCodec positionCodec, List<PositionStep> steps);
-        public static record DeltaStep(short xa, short ya, short za, int ticks) {
+        public static VecDelta. Stepped tryEncode(VecDeltaCodec positionCodec, List<PositionStep> steps, boolean startImmediately);
+        public record DeltaStep(short xa, short ya, short za, int ticks) {
         }
     }
 }
@@ -3416,7 +3417,6 @@ public interface VecDelta {
 import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.phys.Vec3;
 public class VecDeltaCodec {
-    public VecDeltaCodec();
     static long encode(double input);
     static double decode(long v);
     public static double encodingPrecisionLoss(double d);

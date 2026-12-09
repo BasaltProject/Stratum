@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.codec.EnumStreamCodec;
 public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     public Llama(EntityType<? extends Llama> type, Level level) {
         super(type, level);
@@ -224,5 +225,8 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
     }
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
         return super.getPassengerAttachmentPoint(passenger, dimensions, scale);
+    }
+    public SoundEvent getChestEquipSound() {
+        return null;
     }
 }

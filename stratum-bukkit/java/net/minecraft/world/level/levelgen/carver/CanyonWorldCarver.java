@@ -7,14 +7,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.CarverOutput;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 public record CanyonWorldCarver(float probability, HeightProvider y, FloatProvider verticalRotation, Shape shape) implements WorldCarver {
     public static final MapCodec<CanyonWorldCarver> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.carver.CanyonWorldCarver.class, "MAP_CODEC");
     public boolean isStartChunk(RandomSource random) {
         return random.nextFloat() <= this.probability;
     }
-    public boolean carve(WorldGenerationContext context, RandomSource random, ChunkPos chunkPos, ChunkPos sourceChunkPos, CarverOutput output) {
+    public boolean carve(VerticalAnchor.Context context, RandomSource random, ChunkPos chunkPos, ChunkPos sourceChunkPos, CarverOutput output) {
         int maxDistance = (getRange() * 2 - 1) * 16;
         double x = sourceChunkPos.getBlockX(random.nextInt(16));
         int y = this.y.sample(random, context);
@@ -27,7 +27,7 @@ public record CanyonWorldCarver(float probability, HeightProvider y, FloatProvid
         walk(context, chunkPos, random.nextLong(), x, y, z, size, yaw, pitch, 0, length, yScale, output);
         return true;
     }
-    private void walk(WorldGenerationContext context, ChunkPos chunkPos, long seed, double x, double y, double z,
+    private void walk(VerticalAnchor.Context context, ChunkPos chunkPos, long seed, double x, double y, double z,
         float size, float yaw, float pitch, int step, int length, double yScale, CarverOutput output) {
         RandomSource random = RandomSource.createThreadLocalInstance(seed);
         float[] widths = widthFactors(context, random);
@@ -60,8 +60,8 @@ public record CanyonWorldCarver(float probability, HeightProvider y, FloatProvid
         }
     }
 
-    private float[] widthFactors(WorldGenerationContext context, RandomSource random) {
-        float[] widths = new float[context.getGenDepth()];
+    private float[] widthFactors(VerticalAnchor.Context context, RandomSource random) {
+        float[] widths = new float[context.height()];
         float factor = 1.0F;
         for (int i = 0; i < widths.length; i++) {
             if (i == 0 || random.nextInt(this.shape.widthSmoothness()) == 0) {
@@ -78,8 +78,8 @@ public record CanyonWorldCarver(float probability, HeightProvider y, FloatProvid
         return factor * radius * Mth.randomBetween(random, 0.75F, 1.0F);
     }
 
-    private boolean outside(WorldGenerationContext context, float[] widths, double xd, double yd, double zd, int y) {
-        int index = y - context.getMinGenY();
+    private boolean outside(VerticalAnchor.Context context, float[] widths, double xd, double yd, double zd, int y) {
+        int index = y - context.minY();
         return (xd * xd + zd * zd) * widths[index - 1] + yd * yd / 6.0 >= 1.0;
     }
 

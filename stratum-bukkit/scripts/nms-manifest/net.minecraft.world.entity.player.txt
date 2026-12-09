@@ -10,21 +10,20 @@ public class Abilities {
     public void setFlyingSpeed(float value);
     public float getWalkingSpeed();
     public void setWalkingSpeed(float value);
-    public Packed pack();
-    public void apply(Packed packed);
-    public static record Packed(boolean invulnerable, boolean flying, boolean mayFly, boolean instabuild, boolean mayBuild, float flyingSpeed, float walkingSpeed) {
-        public static final Codec<Packed> CODEC;
+    public Abilities.Packed pack();
+    public void apply(Abilities.Packed packed);
+    public record Packed(boolean invulnerable, boolean flying, boolean mayFly, boolean instabuild, boolean mayBuild, float flyingSpeed, float walkingSpeed) {
+        public static final Codec<Abilities.Packed> CODEC;
     }
 }
 //// ChatVisiblity.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 public enum ChatVisiblity {
     FULL, SYSTEM, HIDDEN;
+    public static final EnumStreamCodec<ChatVisiblity> STREAM_CODEC;
     public static final Codec<ChatVisiblity> LEGACY_CODEC;
-    public static final StreamCodec<ByteBuf, ChatVisiblity> STREAM_CODEC;
     public Component caption();
 }
 //// Input.java
@@ -108,6 +107,7 @@ public class Inventory implements Container, Nameable {
     public ItemStack removeFromSelected(boolean all);
 }
 //// Player.java
+import com.google.common.base.MoreObjects.ToStringHelper;
 import com.google.common.collect.ImmutableList;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Either;
@@ -142,6 +142,7 @@ import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEquipment;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoveSimulationType;
 import net.minecraft.world.entity.MoverType;
@@ -175,6 +176,7 @@ import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.entity.TestBlockEntity;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -183,6 +185,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public static final int MAX_HEALTH = 20;
     public static final int SLEEP_DURATION = 100;
     public static final int WAKE_UP_DURATION = 10;
+    public static final int INTERPOLATION_TICKS = 3;
     public static final int ENDER_SLOT_OFFSET = 200;
     public static final int HELD_ITEM_SLOT = 499;
     public static final int CRAFTING_SLOT_OFFSET = 500;
@@ -209,6 +212,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public boolean blockActionRestricted(Level level, BlockPos pos, GameType gameType);
     public static AttributeSupplier.Builder createAttributes();
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
+    protected InterpolationHandler createInterpolationHandler();
     public void tick();
     protected float getMaxHeadRotationRelativeToBody();
     public boolean isSecondaryUseActive();
@@ -300,7 +304,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public void updateTutorialInventoryAction(ItemStack itemCarried, ItemStack itemInSlot, ClickAction clickAction);
     public boolean hasContainerOpen();
     public boolean canDropItems();
-    public Either<BedSleepingProblem, Unit> startSleepInBed(AbstractBedBlock bedBlock, BlockState bedBlockState, BedRule rule, BlockPos pos);
+    public Either<Player.BedSleepingProblem, Unit> startSleepInBed(AbstractBedBlock bedBlock, BlockState bedBlockState, BedRule rule, BlockPos pos);
     public void stopSleepInBed(boolean forcefulWakeUp, boolean updateLevelList);
     public void stopSleeping();
     public boolean isSleepingLongEnough();
@@ -322,7 +326,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource);
     public boolean tryToStartFallFlying();
     public void startFallFlying();
-    protected void doWaterSplashEffect();
+    protected void onEnterFluid(Holder<Fluid> fluid);
     protected void playStepSound(BlockPos onPos, BlockState onState);
     public LivingEntity.Fallsounds getFallSounds();
     public boolean killedEntity(ServerLevel level, LivingEntity entity, DamageSource source);
@@ -336,7 +340,6 @@ public abstract class Player extends Avatar implements ContainerUser {
     protected boolean hasEnoughFoodToDoExhaustiveManoeuvres();
     public FoodData getFoodData();
     public boolean canEat(boolean canAlwaysEat);
-    public boolean isHurt();
     public boolean mayBuild();
     public boolean mayUseItemAt(BlockPos pos, Direction direction, ItemStack itemStack);
     protected int getBaseExperienceReward(ServerLevel level);
@@ -355,6 +358,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public boolean isSwimming();
     public boolean isCreative();
     public boolean isPushedByFluid();
+    public boolean isPushedByExplosions();
     public Component getDisplayName();
     public String getScoreboardName();
     protected void internalSetAbsorptionAmount(float absorptionAmount);
@@ -376,6 +380,7 @@ public abstract class Player extends Avatar implements ContainerUser {
     public void resetAttackStrengthTicker();
     public void onAttack();
     public void resetOnlyAttackStrengthTicker();
+    public void cancelUsingItem();
     public ItemCooldowns getCooldowns();
     protected float getBlockSpeedFactor();
     public float getLuck();
@@ -404,14 +409,15 @@ public abstract class Player extends Avatar implements ContainerUser {
     public boolean isWithinBlockInteractionRange(BlockPos pos, double buffer);
     public boolean shouldRotateWithMinecart();
     public boolean onClimbable();
-    public String debugInfo();
+    protected ToStringHelper debugInfoBuilder(boolean includeLevelName);
+    public String debugInfo(boolean includeLevelName);
     public ResolvableProfile getProfile();
     public DamageSource createDamageSource();
-    public static record BedSleepingProblem(Component message) {
-        public static final BedSleepingProblem TOO_FAR_AWAY;
-        public static final BedSleepingProblem OBSTRUCTED;
-        public static final BedSleepingProblem OTHER_PROBLEM;
-        public static final BedSleepingProblem NOT_SAFE;
+    public record BedSleepingProblem(Component message) {
+        public static final Player.BedSleepingProblem TOO_FAR_AWAY;
+        public static final Player.BedSleepingProblem OBSTRUCTED;
+        public static final Player.BedSleepingProblem OTHER_PROBLEM;
+        public static final Player.BedSleepingProblem NOT_SAFE;
     }
 }
 //// PlayerEquipment.java
@@ -457,12 +463,12 @@ import net.minecraft.core.ClientAsset;
 import net.minecraft.network.codec.StreamCodec;
 public record PlayerSkin(ClientAsset.Texture body, ClientAsset. Texture cape, ClientAsset. Texture elytra, PlayerModelType model, boolean secure) {
     public static PlayerSkin insecure(ClientAsset.Texture body, ClientAsset. Texture cape, ClientAsset. Texture elytra, PlayerModelType model);
-    public PlayerSkin with(Patch patch);
-    public static record Patch(Optional<ClientAsset.ResourceTexture> body, Optional<ClientAsset.ResourceTexture> cape, Optional<ClientAsset.ResourceTexture> elytra, Optional<PlayerModelType> model) {
-        public static final Patch EMPTY;
-        public static final MapCodec<Patch> MAP_CODEC;
-        public static final StreamCodec<ByteBuf, Patch> STREAM_CODEC;
-        public static Patch create(Optional<ClientAsset.ResourceTexture> texture, Optional<ClientAsset.ResourceTexture> capeTexture, Optional<ClientAsset.ResourceTexture> elytraTexture, Optional<PlayerModelType> model);
+    public PlayerSkin with(PlayerSkin.Patch patch);
+    public record Patch(Optional<ClientAsset.ResourceTexture> body, Optional<ClientAsset.ResourceTexture> cape, Optional<ClientAsset.ResourceTexture> elytra, Optional<PlayerModelType> model) {
+        public static final PlayerSkin.Patch EMPTY;
+        public static final MapCodec<PlayerSkin.Patch> MAP_CODEC;
+        public static final StreamCodec<ByteBuf, PlayerSkin.Patch> STREAM_CODEC;
+        public static PlayerSkin.Patch create(Optional<ClientAsset.ResourceTexture> texture, Optional<ClientAsset.ResourceTexture> capeTexture, Optional<ClientAsset.ResourceTexture> elytraTexture, Optional<PlayerModelType> model);
     }
 }
 //// ProfileKeyPair.java
@@ -484,15 +490,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ThrowingComponent;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.SignatureValidator;
-public record ProfilePublicKey(Data data) {
+public record ProfilePublicKey(ProfilePublicKey.Data data) {
     public static final Component EXPIRED_PROFILE_PUBLIC_KEY;
     public static final Duration EXPIRY_GRACE_PERIOD;
     public static final Codec<ProfilePublicKey> TRUSTED_CODEC;
-    public static ProfilePublicKey createValidated(SignatureValidator validator, UUID profileId, Data data) throws ValidationException;
+    public static ProfilePublicKey createValidated(SignatureValidator validator, UUID profileId, ProfilePublicKey.Data data) throws ProfilePublicKey.ValidationException;
     public SignatureValidator createSignatureValidator();
-    public static record Data(Instant expiresAt, PublicKey key, byte[] keySignature) {
-        public static final Codec<Data> CODEC;
-        public static final StreamCodec<ByteBuf, Data> STREAM_CODEC;
+    public record Data(Instant expiresAt, PublicKey key, byte[] keySignature) {
+        public static final Codec<ProfilePublicKey.Data> CODEC;
+        public static final StreamCodec<ByteBuf, ProfilePublicKey.Data> STREAM_CODEC;
         public boolean hasExpired();
         public boolean hasExpired(Duration gracePeriod);
         public boolean equals(Object o);
@@ -506,21 +512,21 @@ import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.util.List;
 public class StackedContents<T> {
     public final Reference2IntOpenHashMap<T> amounts;
-    public boolean tryPick(List<? extends IngredientInfo<T>> ingredients, int amount, Output<T> output);
-    public int tryPickAll(List<? extends IngredientInfo<T>> ingredients, int maxSize, Output<T> output);
+    public boolean tryPick(List<? extends StackedContents.IngredientInfo<T>> ingredients, int amount, StackedContents. Output<T> output);
+    public int tryPickAll(List<? extends StackedContents.IngredientInfo<T>> ingredients, int maxSize, StackedContents. Output<T> output);
     public void clear();
     public void account(T item, int count);
-    public int getResultUpperBound(List<? extends IngredientInfo<T>> ingredients);
-    class RecipePicker {
-        public RecipePicker(List<? extends IngredientInfo<T>> ingredients);
-        public boolean tryPick(int capacity, Output<T> output);
-        public int tryPickAll(int maxSize, Output<T> output);
-    }
+    public int getResultUpperBound(List<? extends StackedContents.IngredientInfo<T>> ingredients);
     public interface IngredientInfo<T> {
         boolean acceptsItem(T item);
     }
     public interface Output<T> {
         void accept(T item);
+    }
+    class RecipePicker {
+        public RecipePicker(List<? extends StackedContents.IngredientInfo<T>> ingredients);
+        public boolean tryPick(int capacity, StackedContents. Output<T> output);
+        public int tryPickAll(int maxSize, StackedContents. Output<T> output);
     }
 }
 //// StackedItemContents.java

@@ -62,4 +62,9 @@ public class StructureTemplateManager {
     public void remove(Identifier id) {
         org.basaltmc.stratum.bukkit.LeftoverNatives.structureRemove(id.toString(), false);
     }
+    public StructureTemplate getOrEmpty(Identifier id) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager#getOrEmpty");
+    }
+    public void store(Identifier id, StructureTemplate template) {
+    }
 }

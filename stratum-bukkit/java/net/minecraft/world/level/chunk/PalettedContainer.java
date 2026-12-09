@@ -417,4 +417,25 @@ public class PalettedContainer<T> implements PaletteResize<T>, PalettedContainer
             consumer.accept(held.palette().valueFor(i));
         }
     }
+    public PalettedContainer(T initialValue, Strategy<T> strategy, int dataBits) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainer#<init>");
+    }
+    private PalettedContainer(Strategy<T> strategy, int dataBits) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainer#<init>");
+    }
+    public static <T> PalettedContainer<T> fromInitializer(Strategy<T> strategy, PalettedContainer.Initializer<T> initializer) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainer#fromInitializer");
+    }
+    public void setUnchecked(int x, int y, int z, T value) {
+    }
+    public void fillUnchecked(int fromX, int fromY, int fromZ, int toX, int toY, int toZ, T value) {
+    }
+    public PalettedContainer<T> recreate(T initialValue, int dataBits) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainer#recreate");
+    }
+    public interface Initializer<T> {
+        T get(int x, int y, int z);
+    }
 }

@@ -92,4 +92,7 @@ public class ZombieNautilus extends AbstractNautilus {
     public <T> T get(DataComponentType<? extends T> type) {
         return super.get(type);
     }
+    public SoundEvent getRidingSound() {
+        return null;
+    }
 }

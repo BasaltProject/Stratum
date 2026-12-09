@@ -124,5 +124,8 @@ public interface VecDelta {
         }
 
         public static record DeltaStep(short xa, short ya, short za, int ticks) {}
-    }
+            public static VecDelta. Stepped tryEncode(VecDeltaCodec positionCodec, List<PositionStep> steps, boolean startImmediately) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.protocol.game.VecDelta.Stepped#tryEncode");
+        }
+}
 }

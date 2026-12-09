@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetItemFunction extends LootItemConditionalFunction {
     private final Holder<Item> item;
     public static final MapCodec<SetItemFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetItemFunction.class, "MAP_CODEC");
@@ -19,5 +20,8 @@ public class SetItemFunction extends LootItemConditionalFunction {
     }
     public ItemStack run(ItemStack itemStack, LootContext context) {
         return itemStack.transmuteCopy(item.value());
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

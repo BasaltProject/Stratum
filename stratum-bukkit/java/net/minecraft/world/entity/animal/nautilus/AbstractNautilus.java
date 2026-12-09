@@ -37,7 +37,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-public abstract class AbstractNautilus extends TamableAnimal implements PlayerRideableJumping, HasCustomInventoryScreen {
+import net.minecraft.world.entity.Saddleable;
+public abstract class AbstractNautilus extends TamableAnimal implements PlayerRideableJumping, HasCustomInventoryScreen, Saddleable {
     private boolean dashing;
     protected int dashCooldown;
     public static final int INVENTORY_SLOT_OFFSET = 500;
@@ -202,5 +203,11 @@ public abstract class AbstractNautilus extends TamableAnimal implements PlayerRi
     }
     public boolean requiresCustomPersistence() {
         return super.requiresCustomPersistence() || isTame();
+    }
+    public SoundEvent getRidingSound() {
+        return null;
+    }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.animal.nautilus.AbstractNautilus#getSaddleEquipSound");
     }
 }

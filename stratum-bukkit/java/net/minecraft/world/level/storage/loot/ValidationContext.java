@@ -58,7 +58,7 @@ public class ValidationContext {
         reporter.report(description);
     }
     public void validateContextUsage(LootContextUser lootContextUser) {
-        Set<ContextKey<?>> missing = new java.util.HashSet<>(lootContextUser.getReferencedContextParams());
+        Set<ContextKey<?>> missing = new java.util.HashSet<>(lootContextUser.getRequiredParams());
         missing.removeAll(contextKeySet.allowed());
         if (!missing.isEmpty()) {
             reporter.report(new ParametersNotProvidedProblem(missing));
@@ -70,12 +70,12 @@ public class ValidationContext {
     public ProblemReporter reporter() {
         return reporter;
     }
-    public static record ParametersNotProvidedProblem(Set<ContextKey<?>> notProvided) implements ProblemReporter.Problem {
+    public static record ParametersNotProvidedProblem(Set<ContextKey<?>> notProvided) implements ProblemReporter.Problem, ProblemReporter.Error {
         public String description() {
             return "Parameters " + notProvided + " are not provided in this context";
         }
     }
-    public static record RecursiveElementReferenceProblem(ResourceKey<?> referenced) implements ProblemReporter.Problem {
+    public static record RecursiveElementReferenceProblem(ResourceKey<?> referenced) implements ProblemReporter.Problem, ProblemReporter.Error {
         public String description() {
             return referenced.identifier() + " of type " + referenced.registry() + " is recursively called";
         }
@@ -83,7 +83,7 @@ public class ValidationContext {
             return true;
         }
     }
-    public static record RecursiveTagReferenceProblem(TagKey<?> referenced) implements ProblemReporter.Problem {
+    public static record RecursiveTagReferenceProblem(TagKey<?> referenced) implements ProblemReporter.Problem, ProblemReporter.Error {
         public String description() {
             return "#" + referenced.location() + " of type " + referenced.registry() + " is recursively called";
         }
@@ -91,9 +91,16 @@ public class ValidationContext {
             return true;
         }
     }
-    public static record MinBoundsProblem(int minBounds) implements ProblemReporter.Problem {
+    public static record MinBoundsProblem(int minBounds) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "List must contain at least " + minBounds + " element(s)";
         }
+    }
+    private ValidationContext(ProblemReporter reporter, ContextKeySet contextKeySet, Set<Object> visitedObjects) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.ValidationContext#<init>");
+    }
+    public ContextKeySet contextKeySet() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.ValidationContext#contextKeySet");
     }
 }

@@ -63,7 +63,7 @@ public class FlatLevelGeneratorSettings {
     public Optional<HolderSet<StructureSet>> structureOverrides();
     public Holder<Biome> getBiome();
     public List<FlatLayerInfo> getLayersInfo();
-    public List<BlockState> getLayers();
+    public List< BlockState> getLayers();
     public void updateLayers();
     public static FlatLevelGeneratorSettings getDefault(HolderGetter<Biome> biomes, HolderGetter<StructureSet> structureSets, HolderGetter<PlacedFeature> placedFeatures);
     public static Holder<Biome> getDefaultBiome(HolderGetter<Biome> biomes);

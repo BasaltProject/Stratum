@@ -42,7 +42,7 @@ final class BasaltPending implements PendingConnection {
 
     @Override
     public int getVersion() {
-        return 777;
+        return 778;
     }
 
     @Override

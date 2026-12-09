@@ -45,4 +45,7 @@ public class EnderDragonPart extends Entity {
     public boolean shouldBeSaved() {
         return false;
     }
+    public Entity getGraphRoot() {
+        return super.getGraphRoot();
+    }
 }

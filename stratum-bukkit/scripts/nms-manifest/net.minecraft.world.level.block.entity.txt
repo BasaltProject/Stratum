@@ -56,7 +56,7 @@ public abstract class AbstractFurnaceBlockEntity extends BaseContainerBlockEntit
 }
 //// BannerBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -77,7 +77,7 @@ public class BannerBlockEntity extends BlockEntity implements Nameable {
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public BannerPatternLayers getPatterns();
     public ItemStack getItem();
     public DyeColor getBaseColor();
@@ -113,23 +113,23 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
-public record BannerPatternLayers(List<Layer> layers) implements TooltipProvider {
+public record BannerPatternLayers(List<BannerPatternLayers.Layer> layers) implements TooltipProvider {
     public static final BannerPatternLayers EMPTY;
     public static final Codec<BannerPatternLayers> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, BannerPatternLayers> STREAM_CODEC;
     public BannerPatternLayers removeLast();
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
-    public static record Layer(Holder<BannerPattern> pattern, DyeColor color) {
-        public static final Codec<Layer> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Layer> STREAM_CODEC;
-        public MutableComponent description();
-    }
     public static class Builder {
-        public Builder addIfRegistered(HolderGetter<BannerPattern> patternGetter, ResourceKey<BannerPattern> patternKey, DyeColor color);
-        public Builder add(Holder<BannerPattern> pattern, DyeColor color);
-        public Builder add(Layer layer);
-        public Builder addAll(BannerPatternLayers layers);
+        public BannerPatternLayers.Builder addIfRegistered(HolderGetter<BannerPattern> patternGetter, ResourceKey<BannerPattern> patternKey, DyeColor color);
+        public BannerPatternLayers.Builder add(Holder<BannerPattern> pattern, DyeColor color);
+        public BannerPatternLayers.Builder add(BannerPatternLayers.Layer layer);
+        public BannerPatternLayers.Builder addAll(BannerPatternLayers layers);
         public BannerPatternLayers build();
+    }
+    public record Layer(Holder<BannerPattern> pattern, DyeColor color) {
+        public static final Codec<BannerPatternLayers.Layer> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, BannerPatternLayers.Layer> STREAM_CODEC;
+        public MutableComponent description();
     }
 }
 //// BannerPatterns.java
@@ -257,8 +257,8 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
 //// BeaconBeamOwner.java
 import java.util.List;
 public interface BeaconBeamOwner {
-    List<Section> getBeamSections();
-    public static class Section {
+    List<BeaconBeamOwner.Section> getBeamSections();
+    class Section {
         public Section(int color);
         public void increaseHeight();
         public int getColor();
@@ -269,7 +269,7 @@ public interface BeaconBeamOwner {
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -299,7 +299,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
     public static void playSound(Level level, BlockPos worldPosition, SoundEvent event);
     public List<BeaconBeamOwner.Section> getBeamSections();
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public void setCustomName(Component name);
@@ -339,12 +339,12 @@ public class BeehiveBlockEntity extends BlockEntity {
     public boolean isFireNearby();
     public boolean isEmpty();
     public boolean isFull();
-    public void emptyAllLivingFromHive(Player player, BlockState state, BeeReleaseStatus releaseReason);
+    public void emptyAllLivingFromHive(Player player, BlockState state, BeehiveBlockEntity.BeeReleaseStatus releaseReason);
     public int getOccupantCount();
     public static int getHoneyLevel(BlockState blockState);
     public boolean isSedated();
     public void addOccupant(Bee bee);
-    public void storeBee(Occupant occupant);
+    public void storeBee(BeehiveBlockEntity.Occupant occupant);
     public static void serverTick(Level level, BlockPos blockPos, BlockState state, BeehiveBlockEntity entity);
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
@@ -352,21 +352,21 @@ public class BeehiveBlockEntity extends BlockEntity {
     protected void collectImplicitComponents(DataComponentMap.Builder components);
     public void removeComponentsFromTag(ValueOutput output);
     public void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration);
-    public static enum BeeReleaseStatus {
-        HONEY_DELIVERED, BEE_RELEASED, EMERGENCY;
-    }
     static class BeeData {
-        private BeeData(Occupant occupant);
+        private BeeData(BeehiveBlockEntity.Occupant occupant);
         public boolean tick();
-        public Occupant toOccupant();
+        public BeehiveBlockEntity.Occupant toOccupant();
         public boolean hasNectar();
     }
-    public static record Occupant(TypedEntityData<EntityType<?>> entityData, int ticksInHive, int minTicksInHive) {
-        public static final Codec<Occupant> CODEC;
-        public static final Codec<List<Occupant>> LIST_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Occupant> STREAM_CODEC;
-        public static Occupant of(Entity entity);
-        public static Occupant create(int ticksInHive);
+    public enum BeeReleaseStatus {
+        HONEY_DELIVERED, BEE_RELEASED, EMERGENCY;
+    }
+    public record Occupant(TypedEntityData<EntityType<?>> entityData, int ticksInHive, int minTicksInHive) {
+        public static final Codec<BeehiveBlockEntity.Occupant> CODEC;
+        public static final Codec<List<BeehiveBlockEntity.Occupant>> LIST_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, BeehiveBlockEntity.Occupant> STREAM_CODEC;
+        public static BeehiveBlockEntity.Occupant of(Entity entity);
+        public static BeehiveBlockEntity.Occupant create(int ticksInHive);
         public Entity createEntity(Level level, BlockPos hivePos);
     }
 }
@@ -405,7 +405,7 @@ public class BlastFurnaceBlockEntity extends AbstractFurnaceBlockEntity {
 import net.minecraft.CrashReportCategory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.TypedInstance;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -437,21 +437,21 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
     public final void loadWithComponents(ValueInput input);
     public final void loadCustomOnly(ValueInput input);
     protected void saveAdditional(ValueOutput output);
-    public final CompoundTag saveWithFullMetadata(HolderLookup.Provider registries);
+    public final CompoundTag saveWithFullMetadata(HolderGetter.Provider registries);
     public void saveWithFullMetadata(ValueOutput output);
     public void saveWithId(ValueOutput output);
-    public final CompoundTag saveWithoutMetadata(HolderLookup.Provider registries);
+    public final CompoundTag saveWithoutMetadata(HolderGetter.Provider registries);
     public void saveWithoutMetadata(ValueOutput output);
-    public final CompoundTag saveCustomOnly(HolderLookup.Provider registries);
+    public final CompoundTag saveCustomOnly(HolderGetter.Provider registries);
     public void saveCustomOnly(ValueOutput output);
     public static void addEntityType(ValueOutput output, BlockEntityType<?> type);
-    public static BlockEntity loadStatic(BlockPos pos, BlockState state, CompoundTag tag, HolderLookup.Provider registries);
+    public static BlockEntity loadStatic(BlockPos pos, BlockState state, CompoundTag tag, HolderGetter.Provider registries);
     public void setChanged();
     protected static void setChanged(Level level, BlockPos worldPosition, BlockState blockState);
     public BlockPos getBlockPos();
     public BlockState getBlockState();
     public Packet<ClientGamePacketListener> getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public boolean isRemoved();
     public void setRemoved();
     public void clearRemoved();
@@ -473,7 +473,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
     public static Component parseCustomNameSafe(ValueInput input, String name);
     public ProblemReporter.PathElement problemPath();
     public void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration);
-    static record BlockEntityPathElement(BlockEntity blockEntity) implements ProblemReporter.PathElement {
+    record BlockEntityPathElement(BlockEntity blockEntity) implements ProblemReporter.PathElement {
         public String get();
     }
 }
@@ -493,7 +493,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 public class BlockEntityType<T extends BlockEntity> {
-    public BlockEntityType(BlockEntitySupplier<? extends T> factory, Set<Block> validBlocks);
+    public BlockEntityType(BlockEntityType.BlockEntitySupplier<? extends T> factory, Set<Block> validBlocks);
     public T create(BlockPos worldPosition, BlockState blockState);
     public boolean isValid(BlockState state);
     public Holder.Reference<BlockEntityType<?>> builtInRegistryHolder();
@@ -616,13 +616,13 @@ public class BlockEntityTypes {
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 public interface BoundingBoxRenderable {
-    Mode renderMode();
-    RenderableBox getRenderableBox();
-    public static record RenderableBox(BlockPos localPos, Vec3i size) {
-        public static RenderableBox fromCorners(int x1, int y1, int z1, int x2, int y2, int z2);
-    }
-    public static enum Mode {
+    BoundingBoxRenderable.Mode renderMode();
+    BoundingBoxRenderable.RenderableBox getRenderableBox();
+    enum Mode {
         NONE, BOX, BOX_AND_INVISIBLE_BLOCKS;
+    }
+    record RenderableBox(BlockPos localPos, Vec3i size) {
+        public static BoundingBoxRenderable.RenderableBox fromCorners(int x1, int y1, int z1, int x2, int y2, int z2);
     }
 }
 //// BrewingStandBlockEntity.java
@@ -667,7 +667,7 @@ public class BrewingStandBlockEntity extends BaseContainerBlockEntity implements
 //// BrushableBlockEntity.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
@@ -682,7 +682,7 @@ public class BrushableBlockEntity extends BlockEntity {
     public BrushableBlockEntity(BlockPos worldPosition, BlockState blockState);
     public boolean brush(long gameTime, ServerLevel level, LivingEntity user, Direction direction, ItemStack brush);
     public void checkReset(ServerLevel level);
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
@@ -708,7 +708,7 @@ public class CalibratedSculkSensorBlockEntity extends SculkSensorBlockEntity {
 }
 //// CampfireBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -734,7 +734,7 @@ public class CampfireBlockEntity extends BlockEntity implements Clearable {
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public boolean placeFood(ServerLevel serverLevel, LivingEntity sourceEntity, ItemStack placeItem);
     public void clearContent();
     public void preRemoveSideEffects(BlockPos pos, BlockState state);
@@ -831,12 +831,12 @@ public class CommandBlockEntity extends BlockEntity {
     public void onModeSwitch();
     public boolean wasConditionMet();
     public boolean markConditionMet();
-    public Mode getMode();
+    public CommandBlockEntity.Mode getMode();
     public boolean isConditional();
     protected void applyImplicitComponents(DataComponentGetter components);
     protected void collectImplicitComponents(DataComponentMap.Builder components);
     public void removeComponentsFromTag(ValueOutput output);
-    public static enum Mode {
+    public enum Mode {
         SEQUENCE, AUTO, REDSTONE;
     }
 }
@@ -854,7 +854,7 @@ public class ComparatorBlockEntity extends BlockEntity {
 }
 //// ConduitBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.Level;
@@ -867,7 +867,7 @@ public class ConduitBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public static void clientTick(Level level, BlockPos pos, BlockState state, ConduitBlockEntity entity);
     public static void serverTick(Level level, BlockPos pos, BlockState state, ConduitBlockEntity entity);
     public boolean isActive();
@@ -958,7 +958,7 @@ public class CrafterBlockEntity extends RandomizableContainerBlockEntity impleme
 //// CreakingHeartBlockEntity.java
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.damagesource.DamageSource;
@@ -974,7 +974,7 @@ public class CreakingHeartBlockEntity extends BlockEntity {
     public void setCreakingInfo(Creaking creaking);
     public void setCreakingInfo(UUID uuid);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public void creakingHurt();
     public void preRemoveSideEffects(BlockPos pos, BlockState state);
     public void removeProtector(DamageSource damageSource);
@@ -993,7 +993,7 @@ public class DaylightDetectorBlockEntity extends BlockEntity {
 //// DecoratedPotBlockEntity.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -1012,14 +1012,14 @@ public class DecoratedPotBlockEntity extends BlockEntity implements ContainerSin
     public static final String TAG_ITEM = "item";
     public static final int EVENT_POT_WOBBLES = 1;
     public long wobbleStartedAtTick;
-    public WobbleStyle lastWobbleStyle;
+    public DecoratedPotBlockEntity. WobbleStyle lastWobbleStyle;
     protected ResourceKey<LootTable> lootTable;
     protected long lootTableSeed;
     public DecoratedPotBlockEntity(BlockPos worldPosition, BlockState blockState);
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public Direction getDirection();
     public PotDecorations getDecorations();
     public static ItemStackTemplate createDecoratedPotTemplate(PotDecorations decorations);
@@ -1035,9 +1035,9 @@ public class DecoratedPotBlockEntity extends BlockEntity implements ContainerSin
     public ItemStack splitTheItem(int count);
     public void setTheItem(ItemStack itemStack);
     public BlockEntity getContainerBlockEntity();
-    public void wobble(WobbleStyle wobbleStyle);
+    public void wobble(DecoratedPotBlockEntity.WobbleStyle wobbleStyle);
     public boolean triggerEvent(int event, int data);
-    public static enum WobbleStyle {
+    public enum WobbleStyle {
         POSITIVE, NEGATIVE;
         public final int duration;
     }
@@ -1241,7 +1241,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
 //// JigsawBlockEntity.java
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -1269,34 +1269,39 @@ public class JigsawBlockEntity extends BlockEntity {
     public Identifier getTarget();
     public ResourceKey<StructureTemplatePool> getPool();
     public String getFinalState();
-    public JointType getJoint();
+    public JigsawBlockEntity.JointType getJoint();
     public int getPlacementPriority();
     public int getSelectionPriority();
     public void setName(Identifier name);
     public void setTarget(Identifier target);
     public void setPool(ResourceKey<StructureTemplatePool> pool);
     public void setFinalState(String finalState);
-    public void setJoint(JointType joint);
+    public void setJoint(JigsawBlockEntity.JointType joint);
     public void setPlacementPriority(int placementPriority);
     public void setSelectionPriority(int selectionPriority);
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public void generate(ServerLevel level, int levels, boolean keepJigsaws);
-    public static enum JointType implements StringRepresentable {
+    public enum JointType implements StringRepresentable {
         ROLLABLE, ALIGNED;
-        public static final StringRepresentable.EnumCodec<JointType> CODEC;
+        public static final StringRepresentable.EnumCodec<JigsawBlockEntity.JointType> CODEC;
         public String getSerializedName();
         public Component getTranslatedName();
     }
 }
 //// JukeboxBlockEntity.java
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.JukeboxSongPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -1304,11 +1309,17 @@ import net.minecraft.world.ticks.ContainerSingleItem;
 public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleItem.BlockContainerSingleItem {
     public static final String SONG_ITEM_TAG_ID = "RecordItem";
     public static final String TICKS_SINCE_SONG_STARTED_TAG_ID = "ticks_since_song_started";
+    public static final String PLAYLIST_POSITION = "playlist_position";
+    public static final int DATA_PLAYLIST_POS = 0;
+    public static final int NUM_DATA = 1;
+    public static final int NO_PLAYLIST_POS = -1;
+    public final ContainerData dataAccess;
     public JukeboxBlockEntity(BlockPos worldPosition, BlockState blockState);
     public JukeboxSongPlayer getSongPlayer();
     public void onSongChanged();
     public void popOutTheItem();
-    public static void tick(Level level, BlockPos blockPos, BlockState blockState, JukeboxBlockEntity jukebox);
+    public static void tickWithRecord(Level level, BlockPos blockPos, BlockState blockState, JukeboxBlockEntity jukebox);
+    public static void tickWithoutRecord(Level level, BlockPos blockPos, BlockState blockState, JukeboxBlockEntity jukebox);
     public int getComparatorOutput();
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
@@ -1323,6 +1334,9 @@ public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleIt
     public void preRemoveSideEffects(BlockPos pos, BlockState state);
     public void setSongItemWithoutPlaying(ItemStack itemStack);
     public void tryForcePlaySong();
+    public static boolean isInPlaylistMode(LevelReader level, BlockPos pos);
+    public static OptionalInt findNextPlaylistPosition(Container container, int startPosition);
+    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Container container);
 }
 //// LecternBlockEntity.java
 import net.minecraft.core.BlockPos;
@@ -1473,12 +1487,12 @@ import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<CatalystListener> {
+public class SculkCatalystBlockEntity extends BlockEntity implements GameEventListener.Provider<SculkCatalystBlockEntity.CatalystListener> {
     public SculkCatalystBlockEntity(BlockPos worldPosition, BlockState blockState);
     public static void serverTick(Level level, BlockPos pos, BlockState state, SculkCatalystBlockEntity entity);
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
-    public CatalystListener getListener();
+    public SculkCatalystBlockEntity.CatalystListener getListener();
     public static class CatalystListener implements GameEventListener {
         public static final int PULSE_TICKS = 8;
         public CatalystListener(BlockState blockState, PositionSource positionSource);
@@ -1546,6 +1560,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public static ServerPlayer tryGetPlayer(Entity sourceEntity);
+    public static Entity getLastDamagingEntity(Entity sourceEntity);
     public void tryShriek(ServerLevel level, ServerPlayer player);
     public void preRemoveSideEffects(BlockPos pos, BlockState state);
     public void tryRespond(ServerLevel level);
@@ -1564,7 +1579,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
 //// ShelfBlockEntity.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
@@ -1585,7 +1600,7 @@ public class ShelfBlockEntity extends BlockEntity implements ListBackedContainer
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public NonNullList<ItemStack> getItems();
     public boolean stillValid(Player player);
     public ItemStack swapItemNoUpdate(int slot, ItemStack heldItemStack);
@@ -1626,7 +1641,7 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
     public ShulkerBoxBlockEntity(DyeColor color, BlockPos worldPosition, BlockState blockState);
     public ShulkerBoxBlockEntity(BlockPos worldPosition, BlockState blockState);
     public static void tick(Level level, BlockPos pos, BlockState state, ShulkerBoxBlockEntity entity);
-    public AnimationStatus getAnimationStatus();
+    public ShulkerBoxBlockEntity.AnimationStatus getAnimationStatus();
     public AABB getBoundingBox(BlockState state);
     public int getContainerSize();
     public boolean triggerEvent(int b0, int b1);
@@ -1646,7 +1661,7 @@ public class ShulkerBoxBlockEntity extends RandomizableContainerBlockEntity impl
     public DyeColor getColor();
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory);
     public boolean isClosed();
-    public static enum AnimationStatus {
+    public enum AnimationStatus {
         CLOSED, OPENING, OPENED, CLOSING;
     }
 }
@@ -1655,7 +1670,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -1683,7 +1698,7 @@ public class SignBlockEntity extends BlockEntity {
     public boolean canExecuteClickCommands(SignTextSlot slot, Player player);
     public boolean executeClickCommandsIfPresent(ServerLevel level, Player player, BlockPos pos, SignTextSlot slot);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public void setAllowedPlayerEditor(UUID playerUUID);
     public UUID getPlayerWhoMayEdit();
     public boolean isWaxed();
@@ -1725,17 +1740,17 @@ public class SignText {
     public boolean hasEditableText(boolean shouldFilter);
     public boolean equals(Object object);
     public int hashCode();
-    public Mutable asMutable();
+    public SignText.Mutable asMutable();
     public static TooltipProvider.Getter<SignText> createTooltip(Component title);
     public static class Mutable {
         private Mutable(SignText original);
         public SignText asImmutable();
-        public Mutable setLine(int index, Component raw, Component filtered);
-        public Mutable setLine(int index, Component text);
-        public Mutable modifyLine(int index, UnaryOperator<Component> modifier);
-        public Mutable modifyLines(UnaryOperator<Component> modifier);
-        public Mutable setColor(DyeColor color);
-        public Mutable setTextGlowing(boolean flag);
+        public SignText.Mutable setLine(int index, Component raw, Component filtered);
+        public SignText.Mutable setLine(int index, Component text);
+        public SignText.Mutable modifyLine(int index, UnaryOperator<Component> modifier);
+        public SignText.Mutable modifyLines(UnaryOperator<Component> modifier);
+        public SignText.Mutable setColor(DyeColor color);
+        public SignText.Mutable setTextGlowing(boolean flag);
     }
 }
 //// SignTextSlot.java
@@ -1747,7 +1762,7 @@ public enum SignTextSlot {
 }
 //// SkullBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
@@ -1767,7 +1782,7 @@ public class SkullBlockEntity extends BlockEntity {
     public ResolvableProfile getOwnerProfile();
     public Identifier getNoteBlockSound();
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected void collectImplicitComponents(DataComponentMap.Builder components);
     public void removeComponentsFromTag(ValueOutput output);
@@ -1785,7 +1800,7 @@ public class SmokerBlockEntity extends AbstractFurnaceBlockEntity {
 }
 //// SpawnerBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.RandomSource;
@@ -1804,7 +1819,7 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
     public static void clientTick(Level level, BlockPos pos, BlockState state, SpawnerBlockEntity entity);
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpawnerBlockEntity entity);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public boolean triggerEvent(int b0, int b1);
     public void setEntityId(EntityType<?> type, RandomSource random);
     public void setEntityData(TypedEntityData<EntityType<?>> data, RandomSource random);
@@ -1813,7 +1828,7 @@ public class SpawnerBlockEntity extends BlockEntity implements Spawner {
 //// StructureBlockEntity.java
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -1837,7 +1852,7 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public boolean usedBy(Player player);
     public String getStructureName();
     public boolean hasStructureName();
@@ -1882,13 +1897,13 @@ public class StructureBlockEntity extends BlockEntity implements BoundingBoxRend
     public void setShowBoundingBox(boolean showBoundingBox);
     public BoundingBoxRenderable.Mode renderMode();
     public BoundingBoxRenderable.RenderableBox getRenderableBox();
-    public static enum UpdateType {
+    public enum UpdateType {
         UPDATE_DATA, SAVE_AREA, LOAD_AREA, SCAN_AREA;
     }
 }
 //// TestBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.state.BlockState;
@@ -1900,7 +1915,7 @@ public class TestBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public boolean isPowered();
     public void setPowered(boolean powered);
     public TestBlockMode getMode();
@@ -1919,7 +1934,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestInstance;
 import net.minecraft.nbt.CompoundTag;
@@ -1939,7 +1954,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxRenderable, BeaconBeamOwner {
     public TestInstanceBlockEntity(BlockPos worldPosition, BlockState blockState);
-    public void set(Data data);
+    public void set(TestInstanceBlockEntity.Data data);
     public static Optional<Vec3i> getStructureSize(ServerLevel level, ResourceKey<GameTestInstance> testKey);
     public BoundingBox getStructureBoundingBox();
     public BoundingBox getTestBoundingBox();
@@ -1956,7 +1971,7 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
     public void setRunning();
     public void setChanged();
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public BoundingBoxRenderable.Mode renderMode();
@@ -1976,30 +1991,29 @@ public class TestInstanceBlockEntity extends BlockEntity implements BoundingBoxR
     public void processStructureBoundary(Consumer<BlockPos> action);
     public void markError(BlockPos pos, Component text);
     public void clearErrorMarkers();
-    public List<ErrorMarker> getErrorMarkers();
-    public static enum Status implements StringRepresentable {
+    public List<TestInstanceBlockEntity.ErrorMarker> getErrorMarkers();
+    public record Data(Optional<ResourceKey<GameTestInstance>> test, Vec3i size, Rotation rotation, boolean ignoreEntities, TestInstanceBlockEntity.Status status, Optional<Component> errorMessage) {
+        public static final Codec<TestInstanceBlockEntity.Data> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, TestInstanceBlockEntity.Data> STREAM_CODEC;
+        public TestInstanceBlockEntity.Data withSize(Vec3i size);
+        public TestInstanceBlockEntity.Data withStatus(TestInstanceBlockEntity.Status status);
+        public TestInstanceBlockEntity.Data withError(Component error);
+    }
+    public record ErrorMarker(BlockPos pos, Component text) {
+        public static final Codec<TestInstanceBlockEntity.ErrorMarker> CODEC;
+        public static final Codec<List<TestInstanceBlockEntity.ErrorMarker>> LIST_CODEC;
+    }
+    public enum Status implements StringRepresentable {
         CLEARED, RUNNING, FINISHED;
-        public static final Codec<Status> CODEC;
-        public static final StreamCodec<ByteBuf, Status> STREAM_CODEC;
+        public static final Codec<TestInstanceBlockEntity.Status> CODEC;
+        public static final StreamCodec<ByteBuf, TestInstanceBlockEntity.Status> STREAM_CODEC;
         public String getSerializedName();
-        public static Status byIndex(int index);
-    }
-    public static record Data(Optional<ResourceKey<GameTestInstance>> test, Vec3i size, Rotation rotation, boolean ignoreEntities, Status status, Optional<Component> errorMessage) {
-        public static final Codec<Data> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC;
-        public Data withSize(Vec3i size);
-        public Data withStatus(Status status);
-        public Data withError(Component error);
-    }
-    public static record ErrorMarker(BlockPos pos, Component text) {
-        public static final Codec<ErrorMarker> CODEC;
-        public static final Codec<List<ErrorMarker>> LIST_CODEC;
     }
 }
 //// TheEndGatewayBlockEntity.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -2019,7 +2033,7 @@ public class TheEndGatewayBlockEntity extends TheEndPortalBlockEntity {
     public float getSpawnPercent(float a);
     public float getCooldownPercent(float a);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public static void triggerCooldown(Level level, BlockPos pos, BlockState blockState, TheEndGatewayBlockEntity entity);
     public boolean triggerEvent(int b0, int b1);
     public Vec3 getPortalPosition(ServerLevel currentLevel, BlockPos portalEntryPos);
@@ -2054,7 +2068,7 @@ public class TrappedChestBlockEntity extends ChestBlockEntity {
 }
 //// TrialSpawnerBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.RandomSource;
@@ -2072,7 +2086,7 @@ public class TrialSpawnerBlockEntity extends BlockEntity implements TrialSpawner
     protected void loadAdditional(ValueInput input);
     protected void saveAdditional(ValueOutput output);
     public ClientboundBlockEntityDataPacket getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     public void setEntityId(EntityType<?> type, RandomSource random);
     public void setEntityData(TypedEntityData<EntityType<?>> entityData, RandomSource random);
     public TrialSpawner getTrialSpawner();

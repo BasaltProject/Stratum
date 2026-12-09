@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.basaltmc.stratum.bukkit.facade.NativeDensityFunction;
 import org.basaltmc.stratum.bukkit.facade.NativeNoise;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 public class RandomState {
     private static final String kDefaultSettings = "minecraft:overworld";
     private long seed;
@@ -111,5 +113,20 @@ public class RandomState {
     }
     public long seed() {
         return seed;
+    }
+    public static RandomState createForTesting(HolderGetter<NormalNoise> noises, long seed, NoiseGeneratorSettings generatorSettings) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.RandomState#createForTesting");
+    }
+    public static RandomState createForGenerator(HolderGetter<NormalNoise> noises, long seed, ChunkGenerator generator, LevelHeightAccessor heightAccessor) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.RandomState#createForGenerator");
+    }
+    public RandomState(HolderGetter<NormalNoise> noises, long seed, boolean useLegacyRandom, NoiseRouter router, VerticalAnchor.Context verticalAnchors) {
+        
+    }
+    public MaterialSystem materialSystem() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.RandomState#materialSystem");
+    }
+    public VerticalAnchor.Context verticalAnchors() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.RandomState#verticalAnchors");
     }
 }

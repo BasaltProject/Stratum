@@ -9,7 +9,7 @@ import com.mojang.serialization.Codec;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -28,15 +28,15 @@ public record ChatType(ChatTypeDecoration chat, ChatTypeDecoration narration) {
     public static final ResourceKey<ChatType> TEAM_MSG_COMMAND_OUTGOING;
     public static final ResourceKey<ChatType> EMOTE_COMMAND;
     public static void bootstrap(BootstrapContext<ChatType> context);
-    public static Bound bind(ResourceKey<ChatType> chatType, Entity entity);
-    public static Bound bind(ResourceKey<ChatType> chatType, CommandSourceStack source);
-    public static Bound bind(ResourceKey<ChatType> chatType, RegistryAccess registryAccess, Component name);
-    public static record Bound(Holder<ChatType> chatType, Component name, Optional<Component> targetName) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Bound> STREAM_CODEC;
+    public static ChatType.Bound bind(ResourceKey<ChatType> chatType, Entity entity);
+    public static ChatType.Bound bind(ResourceKey<ChatType> chatType, CommandSourceStack source);
+    public static ChatType.Bound bind(ResourceKey<ChatType> chatType, HolderGetter.Provider registryAccess, Component name);
+    public record Bound(Holder<ChatType> chatType, Component name, Optional<Component> targetName) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChatType.Bound> STREAM_CODEC;
         private Bound(Holder<ChatType> chatType, Component name);
         public Component decorate(Component content);
         public Component decorateNarration(Component content);
-        public Bound withTargetName(Component targetName);
+        public ChatType.Bound withTargetName(Component targetName);
     }
 }
 //// ChatTypeDecoration.java
@@ -46,7 +46,7 @@ import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
-public record ChatTypeDecoration(String translationKey, List<Parameter> parameters, Style style) {
+public record ChatTypeDecoration(String translationKey, List<ChatTypeDecoration.Parameter> parameters, Style style) {
     public static final Codec<ChatTypeDecoration> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, ChatTypeDecoration> STREAM_CODEC;
     public static ChatTypeDecoration withSender(String translationKey);
@@ -54,10 +54,10 @@ public record ChatTypeDecoration(String translationKey, List<Parameter> paramete
     public static ChatTypeDecoration outgoingDirectMessage(String translationKey);
     public static ChatTypeDecoration teamMessage(String translationKey);
     public Component decorate(Component content, ChatType.Bound chatType);
-    public static enum Parameter implements StringRepresentable {
+    public enum Parameter implements StringRepresentable {
         SENDER, TARGET, CONTENT;
-        public static final Codec<Parameter> CODEC;
-        public static final StreamCodec<ByteBuf, Parameter> STREAM_CODEC;
+        public static final Codec<ChatTypeDecoration.Parameter> CODEC;
+        public static final StreamCodec<ByteBuf, ChatTypeDecoration.Parameter> STREAM_CODEC;
         public Component select(Component content, ChatType.Bound chatType);
         public String getSerializedName();
         public interface Selector {
@@ -80,50 +80,50 @@ import net.minecraft.server.dialog.Dialog;
 import net.minecraft.util.StringRepresentable;
 public interface ClickEvent {
     Codec<ClickEvent> CODEC;
-    Action action();
-    public static record OpenUrl(URI uri) implements ClickEvent {
-        public static final MapCodec<OpenUrl> CODEC;
-        public Action action();
-    }
-    public static record OpenFile(String path) implements ClickEvent {
-        public static final MapCodec<OpenFile> CODEC;
-        public OpenFile(File file);
-        public OpenFile(Path path);
-        public File file();
-        public Action action();
-    }
-    public static record RunCommand(String command) implements ClickEvent {
-        public static final MapCodec<RunCommand> CODEC;
-        public Action action();
-    }
-    public static record SuggestCommand(String command) implements ClickEvent {
-        public static final MapCodec<SuggestCommand> CODEC;
-        public Action action();
-    }
-    public static record ShowDialog(Holder<Dialog> dialog) implements ClickEvent {
-        public static final MapCodec<ShowDialog> CODEC;
-        public Action action();
-    }
-    public static record ChangePage(int page) implements ClickEvent {
-        public static final MapCodec<ChangePage> CODEC;
-        public Action action();
-    }
-    public static record CopyToClipboard(String value) implements ClickEvent {
-        public static final MapCodec<CopyToClipboard> CODEC;
-        public Action action();
-    }
-    public static record Custom(Identifier id, Optional<Tag> payload) implements ClickEvent {
-        public static final MapCodec<Custom> CODEC;
-        public Action action();
-    }
-    public static enum Action implements StringRepresentable {
+    ClickEvent.Action action();
+    enum Action implements StringRepresentable {
         OPEN_URL, OPEN_FILE, RUN_COMMAND, SUGGEST_COMMAND, SHOW_DIALOG, CHANGE_PAGE, COPY_TO_CLIPBOARD, CUSTOM;
-        public static final Codec<Action> UNSAFE_CODEC;
-        public static final Codec<Action> CODEC;
+        public static final Codec<ClickEvent.Action> UNSAFE_CODEC;
+        public static final Codec<ClickEvent.Action> CODEC;
         public boolean isAllowedFromServer();
         public String getSerializedName();
         public MapCodec<? extends ClickEvent> valueCodec();
-        public static DataResult<Action> filterForSerialization(Action action);
+        public static DataResult<ClickEvent.Action> filterForSerialization(ClickEvent.Action action);
+    }
+    record ChangePage(int page) implements ClickEvent {
+        public static final MapCodec<ClickEvent.ChangePage> CODEC;
+        public ClickEvent.Action action();
+    }
+    record CopyToClipboard(String value) implements ClickEvent {
+        public static final MapCodec<ClickEvent.CopyToClipboard> CODEC;
+        public ClickEvent.Action action();
+    }
+    record Custom(Identifier id, Optional<Tag> payload) implements ClickEvent {
+        public static final MapCodec<ClickEvent.Custom> CODEC;
+        public ClickEvent.Action action();
+    }
+    record OpenFile(String path) implements ClickEvent {
+        public static final MapCodec<ClickEvent.OpenFile> CODEC;
+        public OpenFile(File file);
+        public OpenFile(Path path);
+        public File file();
+        public ClickEvent.Action action();
+    }
+    record OpenUrl(URI uri) implements ClickEvent {
+        public static final MapCodec<ClickEvent.OpenUrl> CODEC;
+        public ClickEvent.Action action();
+    }
+    record RunCommand(String command) implements ClickEvent {
+        public static final MapCodec<ClickEvent.RunCommand> CODEC;
+        public ClickEvent.Action action();
+    }
+    record ShowDialog(Holder<Dialog> dialog) implements ClickEvent {
+        public static final MapCodec<ClickEvent.ShowDialog> CODEC;
+        public ClickEvent.Action action();
+    }
+    record SuggestCommand(String command) implements ClickEvent {
+        public static final MapCodec<ClickEvent.SuggestCommand> CODEC;
+        public ClickEvent.Action action();
     }
 }
 //// CommonComponents.java
@@ -150,6 +150,7 @@ public class CommonComponents {
     public static final Component GUI_RETURN_TO_MENU;
     public static final Component TRANSFER_CONNECT_FAILED;
     public static final Component CONNECT_FAILED;
+    public static final Component XBOX_SETTINGS;
     public static final Component NEW_LINE;
     public static final Component NARRATION_SEPARATOR;
     public static final Component ELLIPSIS;
@@ -182,20 +183,17 @@ import net.minecraft.util.CompilableString;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.ChunkPos;
 public interface Component extends Message, FormattedText {
+    int STRING_SIZE_LIMIT;
     Style getStyle();
     ComponentContents getContents();
     default String getString();
-    default String getString(int limit);
     List<Component> getSiblings();
     default String tryCollapseToString();
     default MutableComponent plainCopy();
     default MutableComponent copy();
     FormattedCharSequence getVisualOrderText();
-    default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style parentStyle);
-    default <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
-    default List<Component> toFlatList();
-    default List<Component> toFlatList(Style rootStyle);
-    default boolean contains(Component other);
+    default <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style parentStyle);
+    default <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
     static Component nullToEmpty(String text);
     static MutableComponent literal(String text);
     static MutableComponent translatable(String key);
@@ -223,8 +221,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 public interface ComponentContents {
-    default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
-    default <T> Optional<T> visit(FormattedText.ContentConsumer<T> output);
+    default <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle);
+    default <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
     default MutableComponent resolve(ResolutionContext context, int recursionDepth) throws CommandSyntaxException;
     MapCodec<? extends ComponentContents> codec();
 }
@@ -253,18 +251,18 @@ public class ComponentSerialization {
     public static final StreamCodec<ByteBuf, Component> TRUSTED_CONTEXT_FREE_STREAM_CODEC;
     public static Codec<Component> flatRestrictedCodec(int maxFlatSize);
     public static <T> MapCodec<T> createLegacyComponentMatcher(ExtraCodecs.LateBoundIdMapper<String, MapCodec<? extends T>> types, Function<T, MapCodec<? extends T>> codecGetter, String typeFieldName);
-    static class StrictEither<T> extends MapCodec<T> {
-        public StrictEither(String typeFieldName, MapCodec<T> typed, MapCodec<T> fuzzy);
-        public <O> DataResult<T> decode(DynamicOps<O> ops, MapLike<O> input);
-        public <O> RecordBuilder<O> encode(T input, DynamicOps<O> ops, RecordBuilder<O> prefix);
-        public <T1> Stream<T1> keys(DynamicOps<T1> ops);
-    }
     static class FuzzyCodec<T> extends MapCodec<T> {
         public FuzzyCodec(Collection<MapCodec<? extends T>> codecs, Function<T, ? extends MapEncoder<? extends T>> encoderGetter);
         public <S> DataResult<T> decode(DynamicOps<S> ops, MapLike<S> input);
         public <S> RecordBuilder<S> encode(T input, DynamicOps<S> ops, RecordBuilder<S> prefix);
         public <S> Stream<S> keys(DynamicOps<S> ops);
         public String toString();
+    }
+    static class StrictEither<T> extends MapCodec<T> {
+        public StrictEither(String typeFieldName, MapCodec<T> typed, MapCodec<T> fuzzy);
+        public <O> DataResult<T> decode(DynamicOps<O> ops, MapLike<O> input);
+        public <O> RecordBuilder<O> encode(T input, DynamicOps<O> ops, RecordBuilder<O> prefix);
+        public <T1> Stream<T1> keys(DynamicOps<T1> ops);
     }
 }
 //// ComponentUtils.java
@@ -305,7 +303,7 @@ public class FilterMask {
     public static final FilterMask FULLY_FILTERED;
     public static final FilterMask PASS_THROUGH;
     public static final Style FILTERED_STYLE;
-    private FilterMask(BitSet mask, Type type);
+    private FilterMask(BitSet mask, FilterMask.Type type);
     private FilterMask(BitSet mask);
     public FilterMask(int length);
     public void setFiltered(int index);
@@ -315,9 +313,9 @@ public class FilterMask {
     public boolean isFullyFiltered();
     public boolean equals(Object o);
     public int hashCode();
-    static enum Type implements StringRepresentable {
+    enum Type implements StringRepresentable {
         PASS_THROUGH, FULLY_FILTERED, PARTIALLY_FILTERED;
-        public static final StreamCodec<ByteBuf, Type> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, FilterMask.Type> STREAM_CODEC;
         public String getSerializedName();
     }
 }
@@ -327,12 +325,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.component.ResolvableProfile;
 public interface FontDescription {
     Codec<FontDescription> CODEC;
-    Resource DEFAULT;
-    public static record Resource(Identifier id) implements FontDescription {
+    FontDescription.Resource DEFAULT;
+    record AtlasSprite(Identifier atlasId, Identifier spriteId) implements FontDescription {
     }
-    public static record AtlasSprite(Identifier atlasId, Identifier spriteId) implements FontDescription {
+    record PlayerSprite(ResolvableProfile profile, boolean hat) implements FontDescription {
     }
-    public static record PlayerSprite(ResolvableProfile profile, boolean hat) implements FontDescription {
+    record Resource(Identifier id) implements FontDescription {
     }
 }
 //// FormattedText.java
@@ -341,19 +339,26 @@ import java.util.Optional;
 import net.minecraft.util.Unit;
 public interface FormattedText {
     Optional<Unit> STOP_ITERATION;
+    int DEFAULT_MAX_ITERATION;
     FormattedText EMPTY;
-    <T> Optional<T> visit(ContentConsumer<T> output);
-    <T> Optional<T> visit(StyledContentConsumer<T> output, Style parentStyle);
+    <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output);
+    <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style parentStyle);
+    default <T> Optional<T> visit(FormattedText.ContentConsumer<T> output, T terminator);
+    default void visitWithoutResult(FormattedText.ContentConsumer<Unit> ouput);
+    default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, T terminator, Style parentStyle);
+    default void visitWithoutResult(FormattedText.StyledContentConsumer<Unit> ouput, Style parentStyle);
     static FormattedText of(String text);
     static FormattedText of(String text, Style style);
     static FormattedText composite(FormattedText... parts);
     static FormattedText composite(List<? extends FormattedText> parts);
-    default String getString();
-    public interface ContentConsumer<T> {
+    default String getString(int limit);
+    interface ContentConsumer<T> {
         Optional<T> accept(String contents);
+        default FormattedText.ContentConsumer<T> bounded(int limit, T terminator);
     }
-    public interface StyledContentConsumer<T> {
+    interface StyledContentConsumer<T> {
         Optional<T> accept(Style style, String contents);
+        default FormattedText.StyledContentConsumer<T> bounded(int limit, T terminator);
     }
 }
 //// HoverEvent.java
@@ -367,21 +372,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStackTemplate;
 public interface HoverEvent {
     Codec<HoverEvent> CODEC;
-    Action action();
-    public static record ShowText(Component value) implements HoverEvent {
-        public static final MapCodec<ShowText> CODEC;
-        public Action action();
+    HoverEvent.Action action();
+    enum Action implements StringRepresentable {
+        SHOW_TEXT, SHOW_ITEM, SHOW_ENTITY;
+        public static final Codec<HoverEvent.Action> UNSAFE_CODEC;
+        public static final Codec<HoverEvent.Action> CODEC;
+        public boolean isAllowedFromServer();
+        public String getSerializedName();
+        public String toString();
     }
-    public static record ShowItem(ItemStackTemplate item) implements HoverEvent {
-        public static final MapCodec<ShowItem> CODEC;
-        public Action action();
-    }
-    public static record ShowEntity(EntityTooltipInfo entity) implements HoverEvent {
-        public static final MapCodec<ShowEntity> CODEC;
-        public Action action();
-    }
-    public static class EntityTooltipInfo {
-        public static final MapCodec<EntityTooltipInfo> CODEC;
+    class EntityTooltipInfo {
+        public static final MapCodec<HoverEvent.EntityTooltipInfo> CODEC;
         public final EntityType<?> type;
         public final UUID uuid;
         public final Optional<Component> name;
@@ -391,13 +392,17 @@ public interface HoverEvent {
         public boolean equals(Object o);
         public int hashCode();
     }
-    public static enum Action implements StringRepresentable {
-        SHOW_TEXT, SHOW_ITEM, SHOW_ENTITY;
-        public static final Codec<Action> UNSAFE_CODEC;
-        public static final Codec<Action> CODEC;
-        public boolean isAllowedFromServer();
-        public String getSerializedName();
-        public String toString();
+    record ShowEntity(HoverEvent.EntityTooltipInfo entity) implements HoverEvent {
+        public static final MapCodec<HoverEvent.ShowEntity> CODEC;
+        public HoverEvent.Action action();
+    }
+    record ShowItem(ItemStackTemplate item) implements HoverEvent {
+        public static final MapCodec<HoverEvent.ShowItem> CODEC;
+        public HoverEvent.Action action();
+    }
+    record ShowText(Component value) implements HoverEvent {
+        public static final MapCodec<HoverEvent.ShowText> CODEC;
+        public HoverEvent.Action action();
     }
 }
 //// LastSeenMessages.java
@@ -414,16 +419,16 @@ public record LastSeenMessages(List<MessageSignature> entries) {
     public static final LastSeenMessages EMPTY;
     public static final int LAST_SEEN_MESSAGES_MAX_LENGTH = 20;
     public void updateSignature(SignatureUpdater.Output output) throws SignatureException;
-    public Packed pack(MessageSignatureCache cache);
+    public LastSeenMessages.Packed pack(MessageSignatureCache cache);
     public byte computeChecksum();
-    public static record Packed(List<MessageSignature.Packed> entries) {
-        public static final Packed EMPTY;
-        public static final StreamCodec<ByteBuf, Packed> STREAM_CODEC;
+    public record Packed(List<MessageSignature.Packed> entries) {
+        public static final LastSeenMessages.Packed EMPTY;
+        public static final StreamCodec<ByteBuf, LastSeenMessages.Packed> STREAM_CODEC;
         public Optional<LastSeenMessages> unpack(MessageSignatureCache cache);
     }
-    public static record Update(int offset, BitSet acknowledged, byte checksum) {
-        public static final byte IGNORE_CHECKSUM = (byte) 0;
-        public static final StreamCodec<ByteBuf, Update> STREAM_CODEC;
+    public record Update(int offset, BitSet acknowledged, byte checksum) {
+        public static final byte IGNORE_CHECKSUM = 0;
+        public static final StreamCodec<ByteBuf, LastSeenMessages.Update> STREAM_CODEC;
         public boolean verifyChecksum(LastSeenMessages lastSeen);
     }
 }
@@ -433,9 +438,9 @@ public class LastSeenMessagesTracker {
     public boolean addPending(MessageSignature message, boolean wasShown);
     public void ignorePending(MessageSignature pendingMessage);
     public int getAndClearOffset();
-    public Update generateAndApplyUpdate();
+    public LastSeenMessagesTracker.Update generateAndApplyUpdate();
     public int offset();
-    public static record Update(LastSeenMessages lastSeen, LastSeenMessages.Update update) {
+    public record Update(LastSeenMessages lastSeen, LastSeenMessages.Update update) {
     }
 }
 //// LastSeenMessagesValidator.java
@@ -443,8 +448,8 @@ public class LastSeenMessagesValidator {
     public LastSeenMessagesValidator(int lastSeenCount);
     public void addPending(MessageSignature message);
     public int trackedMessagesCount();
-    public void applyOffset(int offset) throws ValidationException;
-    public LastSeenMessages applyUpdate(LastSeenMessages.Update update) throws ValidationException;
+    public void applyOffset(int offset) throws LastSeenMessagesValidator.ValidationException;
+    public LastSeenMessages applyUpdate(LastSeenMessages.Update update) throws LastSeenMessagesValidator.ValidationException;
     public static class ValidationException extends Exception {
         public ValidationException(String message);
     }
@@ -479,11 +484,11 @@ public record MessageSignature(byte[] bytes) {
     public int hashCode();
     public String toString();
     public static String describe(MessageSignature signature);
-    public Packed pack(MessageSignatureCache cache);
+    public MessageSignature.Packed pack(MessageSignatureCache cache);
     public int checksum();
-    public static record Packed(int id, MessageSignature fullSignature) {
+    public record Packed(int id, MessageSignature fullSignature) {
         public static final int FULL_SIGNATURE = -1;
-        public static final StreamCodec<ByteBuf, Packed> STREAM_CODEC;
+        public static final StreamCodec<ByteBuf, MessageSignature.Packed> STREAM_CODEC;
         public Packed(MessageSignature signature);
         public Packed(int id);
         public Optional<MessageSignature> unpack(MessageSignatureCache cache);
@@ -532,11 +537,11 @@ public interface OutgoingChatMessage {
     Component content();
     void sendToPlayer(ServerPlayer player, boolean filtered, ChatType.Bound chatType);
     static OutgoingChatMessage create(PlayerChatMessage message);
-    public static record Player(PlayerChatMessage message) implements OutgoingChatMessage {
-        public Component content();
+    record Disguised(Component content) implements OutgoingChatMessage {
         public void sendToPlayer(ServerPlayer player, boolean filtered, ChatType.Bound chatType);
     }
-    public static record Disguised(Component content) implements OutgoingChatMessage {
+    record Player(PlayerChatMessage message) implements OutgoingChatMessage {
+        public Component content();
         public void sendToPlayer(ServerPlayer player, boolean filtered, ChatType.Bound chatType);
     }
 }
@@ -585,10 +590,10 @@ import net.minecraft.world.entity.player.ProfilePublicKey;
 public record RemoteChatSession(UUID sessionId, ProfilePublicKey profilePublicKey) {
     public SignedMessageValidator createMessageValidator(Duration gracePeriod);
     public SignedMessageChain.Decoder createMessageDecoder(UUID profileId);
-    public Data asData();
+    public RemoteChatSession.Data asData();
     public boolean hasExpired();
-    public static record Data(UUID sessionId, ProfilePublicKey.Data profilePublicKey) {
-        public static final StreamCodec<ByteBuf, Data> STREAM_CODEC;
+    public record Data(UUID sessionId, ProfilePublicKey.Data profilePublicKey) {
+        public static final StreamCodec<ByteBuf, RemoteChatSession.Data> STREAM_CODEC;
         public RemoteChatSession validate(GameProfile profile, SignatureValidator serviceSignatureValidator) throws ProfilePublicKey.ValidationException;
     }
 }
@@ -598,32 +603,32 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.contents.objects.ObjectInfo;
 import net.minecraft.world.entity.Entity;
 import org.apache.commons.lang3.mutable.MutableInt;
-public record ResolutionContext(CommandSourceStack source, Entity defaultScoreboardEntity, Predicate<ObjectInfo> objectInfoValidator, int depthLimit, LimitBehavior depthLimitBehavior, int resolvedComponentLimit, MutableInt resolvedComponentCount) {
+public record ResolutionContext(CommandSourceStack source, Entity defaultScoreboardEntity, Predicate<ObjectInfo> objectInfoValidator, int depthLimit, ResolutionContext.LimitBehavior depthLimitBehavior, int resolvedComponentLimit, MutableInt resolvedComponentCount) {
     public ObjectInfo validate(ObjectInfo description);
     public static ResolutionContext create(CommandSourceStack source);
-    public static Builder builder();
-    public static enum LimitBehavior {
-        DISCARD_REMAINING, STOP_PROCESSING_AND_COPY_REMAINING;
-    }
+    public static ResolutionContext.Builder builder();
     public static class Builder {
-        public Builder();
-        public Builder withSource(CommandSourceStack source);
-        public Builder withEntityOverride(Entity defaultScoreboardEntity);
-        public Builder withObjectInfoValidator(Predicate<ObjectInfo> objectInfoValidator);
-        public Builder setDepthLimit(int depthLimit);
-        public Builder setDepthLimitBehavior(LimitBehavior behavior);
+        public ResolutionContext.Builder withSource(CommandSourceStack source);
+        public ResolutionContext.Builder withEntityOverride(Entity defaultScoreboardEntity);
+        public ResolutionContext.Builder withObjectInfoValidator(Predicate<ObjectInfo> objectInfoValidator);
+        public ResolutionContext.Builder setDepthLimit(int depthLimit);
+        public ResolutionContext.Builder setDepthLimitBehavior(ResolutionContext.LimitBehavior behavior);
         public ResolutionContext build();
+    }
+    public enum LimitBehavior {
+        DISCARD_REMAINING, STOP_PROCESSING_AND_COPY_REMAINING;
     }
 }
 //// SignableCommand.java
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import java.util.List;
-public record SignableCommand<S>(List<Argument<S>> arguments) {
-    public static <S> boolean hasSignableArguments(ParseResults<S> command);
+public record SignableCommand<S>(List<SignableCommand.Argument<S>> arguments) {
+    public static <S> boolean requiresSignature(ParseResults<S> command);
+    public boolean requiresSignature();
     public static <S> SignableCommand<S> of(ParseResults<S> command);
-    public Argument<S> getArgument(String name);
-    public static record Argument<S>(ArgumentCommandNode<S, ?> node, String value) {
+    public SignableCommand. Argument<S> getArgument(String name);
+    public record Argument<S>(ArgumentCommandNode<S, ?> node, String value) {
         public String name();
     }
 }
@@ -639,9 +644,9 @@ public record SignedMessageBody(String content, Instant timeStamp, long salt, La
     public static final MapCodec<SignedMessageBody> MAP_CODEC;
     public static SignedMessageBody unsigned(String content);
     public void updateSignature(SignatureUpdater.Output output) throws SignatureException;
-    public Packed pack(MessageSignatureCache cache);
-    public static record Packed(String content, Instant timeStamp, long salt, LastSeenMessages.Packed lastSeen) {
-        public static final StreamCodec<ByteBuf, Packed> STREAM_CODEC;
+    public SignedMessageBody.Packed pack(MessageSignatureCache cache);
+    public record Packed(String content, Instant timeStamp, long salt, LastSeenMessages.Packed lastSeen) {
+        public static final StreamCodec<ByteBuf, SignedMessageBody.Packed> STREAM_CODEC;
         public Optional<SignedMessageBody> unpack(MessageSignatureCache cache);
     }
 }
@@ -652,19 +657,19 @@ import net.minecraft.util.Signer;
 import net.minecraft.world.entity.player.ProfilePublicKey;
 public class SignedMessageChain {
     public SignedMessageChain(UUID profileId, UUID sessionId);
-    public Encoder encoder(Signer signer);
-    public Decoder decoder(ProfilePublicKey profilePublicKey);
-    public interface Encoder {
-        Encoder UNSIGNED;
-        MessageSignature pack(SignedMessageBody body);
-    }
-    public interface Decoder {
-        static Decoder unsigned(UUID profileId, BooleanSupplier enforcesSecureChat);
-        PlayerChatMessage unpack(MessageSignature signature, SignedMessageBody body) throws DecodeException;
-        default void setChainBroken();
-    }
+    public SignedMessageChain.Encoder encoder(Signer signer);
+    public SignedMessageChain.Decoder decoder(ProfilePublicKey profilePublicKey);
     public static class DecodeException extends ThrowingComponent {
         public DecodeException(Component component);
+    }
+    public interface Decoder {
+        static SignedMessageChain.Decoder unsigned(UUID profileId, BooleanSupplier enforcesSecureChat);
+        PlayerChatMessage unpack(MessageSignature signature, SignedMessageBody body) throws SignedMessageChain.DecodeException;
+        default void setChainBroken();
+    }
+    public interface Encoder {
+        SignedMessageChain.Encoder UNSIGNED;
+        MessageSignature pack(SignedMessageBody body);
     }
 }
 //// SignedMessageLink.java
@@ -689,7 +694,7 @@ public interface SignedMessageValidator {
     SignedMessageValidator ACCEPT_UNSIGNED;
     SignedMessageValidator REJECT_ALL;
     PlayerChatMessage updateAndValidate(PlayerChatMessage message);
-    public static class KeyBased implements SignedMessageValidator {
+    class KeyBased implements SignedMessageValidator {
         public KeyBased(SignatureValidator validator, BooleanSupplier expired);
         public PlayerChatMessage updateAndValidate(PlayerChatMessage message);
     }

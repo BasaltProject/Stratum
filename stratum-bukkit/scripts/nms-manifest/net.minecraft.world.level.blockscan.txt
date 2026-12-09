@@ -59,7 +59,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 public class FilteredSectionCache {
     public FilteredSectionCache(LevelReader level, Predicate<BlockState> statePredicate);
     public BlockState getBlockState(BlockPos pos);
-    static record CacheEntry(LevelChunkSection chunkSection, int sectionX, int sectionY, int sectionZ) {
+    record CacheEntry(LevelChunkSection chunkSection, int sectionX, int sectionY, int sectionZ) {
     }
 }
 //// OrderedBlockMatcher.java

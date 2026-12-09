@@ -37,4 +37,10 @@ public record SignableCommand<S>(List<Argument<S>> arguments) {
             return node.getName();
         }
     }
+    public static <S> boolean requiresSignature(ParseResults<S> command) {
+        return false;
+    }
+    public boolean requiresSignature() {
+        return false;
+    }
 }

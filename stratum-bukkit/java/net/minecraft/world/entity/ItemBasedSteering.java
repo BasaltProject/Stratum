@@ -4,6 +4,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 public class ItemBasedSteering {
     private final SynchedEntityData entityData;
     private final EntityDataAccessor<Integer> boostTimeAccessor;
@@ -36,5 +38,9 @@ public class ItemBasedSteering {
     }
     public float boostFactor() {
         return boosting ? 1.0F + 1.15F * Mth.sin(boostTime / (float) boostTimeTotal() * (float) Math.PI) : 1.0F;
+    }
+    public void save(ValueOutput output) {
+    }
+    public void load(ValueInput input) {
     }
 }

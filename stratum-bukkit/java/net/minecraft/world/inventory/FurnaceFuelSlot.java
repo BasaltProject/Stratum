@@ -5,6 +5,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.basaltmc.stratum.bukkit.item.ItemData;
+import net.minecraft.network.chat.Component;
 
 public class FurnaceFuelSlot extends Slot {
     private final AbstractFurnaceMenu menu;
@@ -26,5 +27,8 @@ public class FurnaceFuelSlot extends Slot {
 
     public static boolean isBucket(ItemStack itemStack) {
         return itemStack.is(Items.BUCKET);
+    }
+    public Component getNarrationName() {
+        return super.getNarrationName();
     }
 }

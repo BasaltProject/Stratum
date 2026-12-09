@@ -14,7 +14,7 @@ public abstract class AbstractConsecutiveExecutor<T extends Runnable> implements
     public String toString();
     public String name();
     public List<MetricSampler> profiledMetrics();
-    static enum Status {
+    enum Status {
         SLEEPING, RUNNING, CLOSED;
     }
 }
@@ -68,31 +68,31 @@ import java.util.function.BiFunction;
 public class ParallelMapTransform {
     public static <K, U, V> CompletableFuture<Map<K, V>> schedule(Map<K, U> input, BiFunction<K, U, V> operation, int maxTaskCount, Executor executor);
     public static <K, U, V> CompletableFuture<Map<K, V>> schedule(Map<K, U> input, BiFunction<K, U, V> operation, Executor executor);
-    static record Container<K, U, V>(BiFunction<K, U, V> operation, Object[] keys, Object[] values) {
+    static class BatchedTaskSplitter<K, U, V> extends ParallelMapTransform.SplitterBase<K, U, V> {
+        private BatchedTaskSplitter(BiFunction<K, U, V> operation, int size, int maxTasks);
+        protected CompletableFuture<?> scheduleBatch(ParallelMapTransform.Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
+        protected int batchSize(int index);
+        protected CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, ParallelMapTransform.Container<K, U, V> container);
+    }
+    record Container<K, U, V>(BiFunction<K, U, V> operation, Object[] keys, Object[] values) {
         public Container(BiFunction<K, U, V> operation, int size);
         public void put(int index, K key, U input);
         public void applyOperation(int index);
         public void copyOut(int index, Map<K, V> output);
         public int size();
     }
+    static class SingleTaskSplitter<K, U, V> extends ParallelMapTransform.SplitterBase<K, U, V> {
+        private SingleTaskSplitter(BiFunction<K, U, V> operation, int size);
+        protected int batchSize(int index);
+        protected CompletableFuture<?> scheduleBatch(ParallelMapTransform.Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
+        protected CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, ParallelMapTransform.Container<K, U, V> container);
+    }
     static abstract class SplitterBase<K, U, V> {
         private SplitterBase(BiFunction<K, U, V> operation, int size, int taskCount);
         public CompletableFuture<Map<K, V>> scheduleTasks(Map<K, U> input, Executor executor);
         protected abstract int batchSize(int index);
-        protected abstract CompletableFuture<?> scheduleBatch(Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
-        protected abstract CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, Container<K, U, V> container);
-    }
-    static class SingleTaskSplitter<K, U, V> extends SplitterBase<K, U, V> {
-        private SingleTaskSplitter(BiFunction<K, U, V> operation, int size);
-        protected int batchSize(int index);
-        protected CompletableFuture<?> scheduleBatch(Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
-        protected CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, Container<K, U, V> container);
-    }
-    static class BatchedTaskSplitter<K, U, V> extends SplitterBase<K, U, V> {
-        private BatchedTaskSplitter(BiFunction<K, U, V> operation, int size, int maxTasks);
-        protected CompletableFuture<?> scheduleBatch(Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
-        protected int batchSize(int index);
-        protected CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, Container<K, U, V> container);
+        protected abstract CompletableFuture<?> scheduleBatch(ParallelMapTransform.Container<K, U, V> container, int startIndex, int endIndex, Executor executor);
+        protected abstract CompletableFuture<Map<K, V>> scheduleFinalOperation(CompletableFuture<?> allTasksDone, ParallelMapTransform.Container<K, U, V> container);
     }
 }
 //// PriorityConsecutiveExecutor.java
@@ -118,22 +118,22 @@ public interface StrictQueue<T extends Runnable> {
     boolean push(T t);
     boolean isEmpty();
     int size();
-    public static final class QueueStrictQueue implements StrictQueue<Runnable> {
+    final class FixedPriorityQueue implements StrictQueue<StrictQueue.RunnableWithPriority> {
+        public FixedPriorityQueue(int size);
+        public Runnable pop();
+        public boolean push(StrictQueue.RunnableWithPriority task);
+        public boolean isEmpty();
+        public int size();
+    }
+    final class QueueStrictQueue implements StrictQueue<Runnable> {
         public QueueStrictQueue(Queue<Runnable> queue);
         public Runnable pop();
         public boolean push(Runnable t);
         public boolean isEmpty();
         public int size();
     }
-    public static record RunnableWithPriority(int priority, Runnable task) implements Runnable {
+    record RunnableWithPriority(int priority, Runnable task) implements Runnable {
         public void run();
-    }
-    public static final class FixedPriorityQueue implements StrictQueue<RunnableWithPriority> {
-        public FixedPriorityQueue(int size);
-        public Runnable pop();
-        public boolean push(RunnableWithPriority task);
-        public boolean isEmpty();
-        public int size();
     }
 }
 //// TaskScheduler.java

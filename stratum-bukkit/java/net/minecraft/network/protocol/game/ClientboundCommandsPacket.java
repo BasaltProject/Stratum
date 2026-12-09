@@ -162,7 +162,7 @@ public class ClientboundCommandsPacket implements Packet<ClientGamePacketListene
 
     static record ArgumentNodeStub(String id, ArgumentTypeInfo.Template<?> argumentType, Identifier suggestionId) implements NodeStub {
         public <S> ArgumentBuilder<S, ?> build(CommandBuildContext context, NodeBuilder<S> builder) {
-            return builder.createArgument(id, argumentType.instantiate(context), suggestionId);
+            return builder.createArgument(id, ArgumentTypeInfos.toBrigadier(argumentType.instantiate(context)), suggestionId);
         }
 
         public void write(FriendlyByteBuf output) {

@@ -40,4 +40,7 @@ public class AnyOfCondition extends CompositeLootItemCondition {
             return new AnyOfCondition(terms);
         }
     }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.AnyOfCondition#constantValue");
+    }
 }

@@ -13,7 +13,7 @@ public interface EnvironmentAttributeProvider extends LootContextUser {
             attributeCodec.fieldOf("attribute").forGetter(EnvironmentAttributeProvider::attribute)).apply(instance, factory::create));
     }
     EnvironmentAttribute<?> attribute();
-    default Set<ContextKey<?>> getReferencedContextParams() {
+    default Set<ContextKey<?>> getRequiredParams() {
         return attribute().isPositional() ? Set.of(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN) : Set.of();
     }
     public interface Factory<Self extends EnvironmentAttributeProvider> {

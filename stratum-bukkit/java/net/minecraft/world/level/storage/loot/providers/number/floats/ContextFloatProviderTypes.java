@@ -2,6 +2,7 @@
 package net.minecraft.world.level.storage.loot.providers.number.floats;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class ContextFloatProviderTypes {
     public static MapCodec<? extends ContextFloatProvider> bootstrap(Registry<MapCodec<? extends ContextFloatProvider>> registry) {
         Registry.register(registry, "abs", Absolute.MAP_CODEC);
@@ -32,5 +33,7 @@ public class ContextFloatProviderTypes {
         Registry.register(registry, "truncate", Truncate.MAP_CODEC);
         Registry.register(registry, "uniform", UniformGenerator.MAP_CODEC);
         return Registry.register(registry, "weighted_list", WeightedListValue.MAP_CODEC);
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends ContextFloatProvider>> registry) {
     }
 }

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.monster.cubemob;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -294,7 +295,7 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
         public void tick() {
         }
     }
-    class SulfurCubeLookControl extends LookControl {
+    class SulfurCubeLookControl extends StandardLookControl {
         private SulfurCubeLookControl() {
             super((net.minecraft.world.entity.Mob) null);
         }
@@ -308,4 +309,6 @@ public class SulfurCube extends AbstractCubeMob implements Bucketable, Shearable
         public void tick() {
         }
     }
+    protected void onChangedBlock(ServerLevel level, BlockPos pos) {
+        }
 }

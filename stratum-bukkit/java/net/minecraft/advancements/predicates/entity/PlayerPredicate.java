@@ -182,13 +182,13 @@ public record PlayerPredicate(MinMaxBounds.Ints level, FoodPredicate food, GameT
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.entity.PlayerPredicate.Builder#addStat");
         }
 }
-    static record AdvancementDonePredicate(boolean state) implements AdvancementPredicate {
+    static record AdvancementDonePredicate(boolean state) implements PlayerPredicate.AdvancementPredicate {
         public static final Codec<AdvancementDonePredicate> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.advancements.predicates.entity.PlayerPredicate.AdvancementDonePredicate.class, "CODEC");
         public boolean test(AdvancementProgress progress) {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.entity.PlayerPredicate.AdvancementDonePredicate#test");
         }
     }
-    static record AdvancementCriterionsPredicate(Object2BooleanMap<String> criterions) implements AdvancementPredicate {
+    static record AdvancementCriterionsPredicate(Object2BooleanMap<String> criterions) implements PlayerPredicate.AdvancementPredicate {
         public static final Codec<AdvancementCriterionsPredicate> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.advancements.predicates.entity.PlayerPredicate.AdvancementCriterionsPredicate.class, "CODEC");
         public boolean test(AdvancementProgress progress) {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.entity.PlayerPredicate.AdvancementCriterionsPredicate#test");

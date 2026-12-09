@@ -52,4 +52,6 @@ public class Potions {
     public static Holder<Potion> bootstrap(Registry<Potion> registry) {
         return WATER;
     }
+    public static final Holder<Potion> FREEZING = null;
+    public static final Holder<Potion> LONG_FREEZING = null;
 }

@@ -1,6 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.item.crafting;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class RecipeSerializers {
     public static Object bootstrap(Registry<RecipeSerializer<?>> registry) {
         Registry.register(registry, "crafting_shaped", ShapedRecipe.SERIALIZER);
@@ -25,5 +26,7 @@ public class RecipeSerializers {
         Registry.register(registry, "smithing_transform", SmithingTransformRecipe.SERIALIZER);
         Registry.register(registry, "brewing", BrewingRecipe.SERIALIZER);
         return Registry.register(registry, "smithing_trim", SmithingTrimRecipe.SERIALIZER);
+    }
+    public static void bootstrap(WritableRegistry<RecipeSerializer<?>> registry) {
     }
 }

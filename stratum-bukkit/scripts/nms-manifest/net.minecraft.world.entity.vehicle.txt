@@ -30,7 +30,8 @@ public interface ContainerEntity extends Container, MenuProvider {
     default boolean isEmpty();
     default void addChestVehicleSaveData(ValueOutput output);
     default void readChestVehicleSaveData(ValueInput input);
-    default void chestVehicleDestroyed(DamageSource source, ServerLevel level, Entity entity);
+    default void chestVehicleDestroyed(DamageSource source, ServerLevel level);
+    default void chestVehicleRemoved(Entity entity, Entity.RemovalReason reason);
     default InteractionResult interactWithContainerVehicle(Player player);
     default void unpackChestVehicleLootTable(Player player);
     default void clearChestVehicleContent();

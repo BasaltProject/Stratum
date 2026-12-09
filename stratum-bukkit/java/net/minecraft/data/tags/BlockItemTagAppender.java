@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.ColorCollection;
 import net.minecraft.world.level.block.WeatheringCopperCollection;
+import net.minecraft.world.level.block.Group;
 
 public abstract class BlockItemTagAppender<Element> implements TagAppender<Element> {
     private final TagAppender<Element> original;
@@ -64,5 +65,11 @@ public abstract class BlockItemTagAppender<Element> implements TagAppender<Eleme
     public BlockItemTagAppender<Element> addOptionalTag(TagKey<Element> tag) {
         original.addOptionalTag(tag);
         return this;
+    }
+    public BlockItemTagAppender<Element> addAll(Group<ResourceKey<Element>> collection) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.tags.BlockItemTagAppender#addAll");
+    }
+    public BlockItemTagAppender<Element> addAllBlockItems(Group<BlockItemId> collection) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.tags.BlockItemTagAppender#addAllBlockItems");
     }
 }

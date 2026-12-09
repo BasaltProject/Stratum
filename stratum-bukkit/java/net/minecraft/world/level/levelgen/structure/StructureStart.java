@@ -100,4 +100,9 @@ public class StructureStart {
     public List<StructurePiece> getPieces() {
         return pieces;
     }
+    public static StructureStart load(StructurePieceSerializationContext context, CompoundTag tag, long seed, Structure structure) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.StructureStart#load");
+    }
+    public void setReferences(int references) {
+    }
 }

@@ -2,6 +2,7 @@
 package net.minecraft.world.level.levelgen.feature;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface FeatureTypes {
     static MapCodec<? extends Feature> bootstrap(Registry<MapCodec<? extends Feature>> registry) {
         Registry.register(registry, "bamboo", BambooFeature.CODEC);
@@ -64,5 +65,7 @@ public interface FeatureTypes {
         return Registry.register(registry, "weighted_random_selector", WeightedRandomSelectorFeature.CODEC);
 
 
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends Feature>> registry) {
     }
 }

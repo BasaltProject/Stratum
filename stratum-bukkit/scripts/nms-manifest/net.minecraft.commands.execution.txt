@@ -18,10 +18,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.ExecutionCommandSource;
 public interface CustomCommandExecutor<T> {
     void run(T sender, ContextChain<T> currentStep, ChainModifiers modifiers, ExecutionControl<T> output);
-    public interface CommandAdapter<T> extends CustomCommandExecutor<T>, Command<T> {
+    interface CommandAdapter<T> extends CustomCommandExecutor<T>, Command<T> {
         default int run(CommandContext<T> context) throws CommandSyntaxException;
     }
-    public static abstract class WithErrorHandling<T extends ExecutionCommandSource<T>> implements CustomCommandExecutor<T> {
+    abstract class WithErrorHandling<T extends ExecutionCommandSource<T>> implements CustomCommandExecutor<T> {
         public final void run(T sender, ContextChain<T> currentStep, ChainModifiers modifiers, ExecutionControl<T> output);
         protected void onError(CommandSyntaxException e, T sender, ChainModifiers modifiers, TraceCallbacks tracer);
         protected abstract void runGuarded(T sender, ContextChain<T> currentStep, ChainModifiers modifiers, ExecutionControl<T> output) throws CommandSyntaxException;
@@ -36,7 +36,7 @@ import java.util.Collection;
 import java.util.List;
 public interface CustomModifierExecutor<T> {
     void apply(T originalSource, List<T> currentSources, ContextChain<T> currentStep, ChainModifiers modifiers, ExecutionControl<T> output);
-    public interface ModifierAdapter<T> extends CustomModifierExecutor<T>, RedirectModifier<T> {
+    interface ModifierAdapter<T> extends CustomModifierExecutor<T>, RedirectModifier<T> {
         default Collection<T> apply(CommandContext<T> context) throws CommandSyntaxException;
     }
 }
@@ -76,7 +76,7 @@ public interface ExecutionControl<T> {
 }
 //// Frame.java
 import net.minecraft.commands.CommandResultCallback;
-public record Frame(int depth, CommandResultCallback returnValueConsumer, FrameControl frameControl) {
+public record Frame(int depth, CommandResultCallback returnValueConsumer, Frame.FrameControl frameControl) {
     public void returnSuccess(int value);
     public void returnFailure();
     public void discard();

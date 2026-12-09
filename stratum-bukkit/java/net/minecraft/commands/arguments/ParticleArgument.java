@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -21,7 +22,15 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-public class ParticleArgument implements ArgumentType<ParticleOptions> {
+public class ParticleArgument implements SerializableArgument.ContextFree<ParticleOptions> {
+    public static final SerializableArgument.Type<ParticleArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "particle{foo:bar}");
     public static final DynamicCommandExceptionType ERROR_UNKNOWN_PARTICLE = new DynamicCommandExceptionType(value -> Component.translatableEscape("particle.notFound", value));
     public static final DynamicCommandExceptionType ERROR_INVALID_OPTIONS = new DynamicCommandExceptionType(message -> Component.translatableEscape("particle.invalidOptions", message));
@@ -30,8 +39,8 @@ public class ParticleArgument implements ArgumentType<ParticleOptions> {
     public ParticleArgument(CommandBuildContext context) {
         this.registries = context;
     }
-    public static ParticleArgument particle(CommandBuildContext context) {
-        return new ParticleArgument(context);
+    public static ArgumentType<ParticleOptions> particle(CommandBuildContext context) {
+        return new ParticleArgument(context).toBrigadier();
     }
     public static ParticleOptions getParticle(CommandContext<CommandSourceStack> context, String name) {
         return context.getArgument(name, ParticleOptions.class);
@@ -53,7 +62,7 @@ public class ParticleArgument implements ArgumentType<ParticleOptions> {
         DataResult<T> parsed = type.codec().codec().parse(ops, extraData);
         return parsed.getOrThrow(ERROR_INVALID_OPTIONS::create);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         for (Identifier id : BuiltInRegistries.PARTICLE_TYPE.keySet()) {
             if (id.toString().startsWith(remaining) || id.getPath().startsWith(remaining)) {

@@ -68,9 +68,9 @@ public interface ContextIntProvider extends Validatable {
 }
 //// ContextIntProviderTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class ContextIntProviderTypes {
-    public static MapCodec<? extends ContextIntProvider> bootstrap(Registry<MapCodec<? extends ContextIntProvider>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends ContextIntProvider>> registry);
 }
 //// ContextIntProviders.java
 import com.mojang.serialization.Codec;
@@ -277,10 +277,10 @@ public interface ResolvableInt {
     int get(LootContext context, int defaultValue);
     static ResolvableInt fromKey(ResourceKey<ContextIntProvider> key);
     static <T> int getFromItem(ItemStack itemStack, DataComponentType<T> componentType, Function<T, ResolvableInt> getter, LootContext context, int defaultValue);
-    public static record Constant(int value) implements ResolvableInt {
+    record Constant(int value) implements ResolvableInt {
         public int get(LootContext context, int defaultValue);
     }
-    public static record Reference(ResourceKey<ContextIntProvider> key) implements ResolvableInt {
+    record Reference(ResourceKey<ContextIntProvider> key) implements ResolvableInt {
         public int get(LootContext context, int defaultValue);
     }
 }

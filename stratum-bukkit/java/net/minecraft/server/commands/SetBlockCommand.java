@@ -10,4 +10,6 @@ public class SetBlockCommand {
     public static enum Mode {
         REPLACE, DESTROY;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

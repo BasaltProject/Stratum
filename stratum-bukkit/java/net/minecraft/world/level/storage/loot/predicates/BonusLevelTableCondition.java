@@ -9,12 +9,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record BonusLevelTableCondition(Holder<Enchantment> enchantment, List<Float> values) implements LootItemCondition {
     public static final MapCodec<BonusLevelTableCondition> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition.class, "MAP_CODEC");
     public MapCodec<BonusLevelTableCondition> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.TOOL);
     }
     public boolean test(LootContext context) {
@@ -28,5 +29,10 @@ public record BonusLevelTableCondition(Holder<Enchantment> enchantment, List<Flo
             table.add(each);
         }
         return () -> new BonusLevelTableCondition(enchantment, table);
+    }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition#constantValue");
+    }
+    public void validate(ValidationContext context) {
     }
 }

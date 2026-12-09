@@ -11,6 +11,10 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.predicates.ConditionUserBuilder;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import com.mojang.datafixers.Products.P1;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
+import net.minecraft.world.level.storage.loot.LootContextUser;
 public abstract class LootItemConditionalFunction implements LootItemFunction, org.basaltmc.stratum.bukkit.loot.LootJson.Node {
     protected final Optional<Holder<LootItemCondition>> condition;
     protected LootItemConditionalFunction(Optional<Holder<LootItemCondition>> condition) {
@@ -47,7 +51,7 @@ public abstract class LootItemConditionalFunction implements LootItemFunction, o
     protected static Builder<?> simpleBuilder(Function<Optional<Holder<LootItemCondition>>, LootItemFunction> constructor) {
         return new DummyBuilder(constructor);
     }
-    public static abstract class Builder<T extends Builder<T>> implements LootItemFunction.Builder, ConditionUserBuilder<T> {
+    public static abstract class Builder<T extends LootItemConditionalFunction.Builder<T>> implements LootItemFunction.Builder, ConditionUserBuilder<T> {
         public T when(Holder<LootItemCondition> condition) {
             conditions.add(condition);
             return getThis();
@@ -71,6 +75,17 @@ public abstract class LootItemConditionalFunction implements LootItemFunction, o
         }
         public LootItemFunction build() {
             return constructor.apply(getCondition());
+        }
+    }
+    protected void validateCustom(ValidationContext context) {
+    }
+    public static abstract class ContextUser extends LootItemConditionalFunction implements LootContextUser {
+        protected ContextUser(Optional<Holder<LootItemCondition>> condition) {
+            super((java.util.Optional) null);
+        }
+        public abstract MapCodec<? extends LootItemConditionalFunction.ContextUser> codec();
+        protected void validateCustom(ValidationContext context) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction.ContextUser#validateCustom");
         }
     }
 }

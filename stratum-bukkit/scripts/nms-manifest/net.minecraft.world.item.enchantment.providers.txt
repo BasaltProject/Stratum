@@ -12,9 +12,9 @@ public interface EnchantmentProvider {
 }
 //// EnchantmentProviderTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface EnchantmentProviderTypes {
-    static MapCodec<? extends EnchantmentProvider> bootstrap(Registry<MapCodec<? extends EnchantmentProvider>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentProvider>> registry);
 }
 //// EnchantmentsByCost.java
 import com.mojang.serialization.MapCodec;

@@ -103,4 +103,10 @@ public interface ChunkTrackingView {
             }
         }
     }
+    default boolean containsChunkAround(int chunkX, int chunkZ, int radius) {
+        return false;
+    }
+    default boolean containsChunkAround(int chunkX, int chunkZ, int negativeXOffset, int xOffset, int negativeZOffset, int zOffset) {
+        return false;
+    }
 }

@@ -71,6 +71,7 @@ public interface EquipmentAssets {
 import com.mojang.serialization.Codec;
 import java.util.Optional;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -84,29 +85,31 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-public record Equippable(EquipmentSlot slot, Holder<SoundEvent> equipSound, Optional<ResourceKey<EquipmentAsset>> assetId, Optional<Identifier> cameraOverlay, Optional<HolderSet<EntityType<?>>> allowedEntities, boolean dispensable, boolean swappable, boolean damageOnHurt, boolean equipOnInteract, boolean canBeSheared, Holder<SoundEvent> shearingSound) {
+public record Equippable(EquipmentSlot slot, Optional<Holder<SoundEvent>> equipSound, Optional<ResourceKey<EquipmentAsset>> assetId, Optional<Identifier> cameraOverlay, Optional<HolderSet<EntityType<?>>> allowedEntities, boolean dispensable, boolean swappable, boolean damageOnHurt, boolean equipOnInteract, boolean canBeSheared, Optional<Holder<SoundEvent>> shearingSound) {
     public static final Codec<Equippable> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Equippable> STREAM_CODEC;
     public static Equippable llamaSwag(DyeColor color);
-    public static Equippable saddle();
-    public static Equippable harness(DyeColor color);
-    public static Builder builder(EquipmentSlot slot);
+    public static Equippable saddle(HolderGetter.Provider context);
+    public static Equippable harness(HolderGetter.Provider context, DyeColor color);
+    public static Equippable.Builder builder(EquipmentSlot slot);
     public InteractionResult swapWithEquipmentSlot(ItemStack inHand, Player player);
     public InteractionResult equipOnTarget(Player player, LivingEntity target, ItemStack itemStack);
     public boolean canBeEquippedBy(Holder<EntityType<?>> type);
     public static class Builder {
         private Builder(EquipmentSlot slot);
-        public Builder setEquipSound(Holder<SoundEvent> equipSound);
-        public Builder setAsset(ResourceKey<EquipmentAsset> assetId);
-        public Builder setCameraOverlay(Identifier cameraOverlay);
-        public Builder setAllowedEntities(EntityType<?>... allowedEntities);
-        public Builder setAllowedEntities(HolderSet<EntityType<?>> allowedEntities);
-        public Builder setDispensable(boolean dispensable);
-        public Builder setSwappable(boolean swappable);
-        public Builder setDamageOnHurt(boolean damageOnHurt);
-        public Builder setEquipOnInteract(boolean equipOnInteract);
-        public Builder setCanBeSheared(boolean canBeSheared);
-        public Builder setShearingSound(Holder<SoundEvent> shearingSound);
+        public Equippable.Builder setEquipSound(Holder<SoundEvent> equipSound);
+        public Equippable.Builder noEquidSound();
+        public Equippable.Builder setAsset(ResourceKey<EquipmentAsset> assetId);
+        public Equippable.Builder setCameraOverlay(Identifier cameraOverlay);
+        public Equippable.Builder setAllowedEntities(EntityType<?>... allowedEntities);
+        public Equippable.Builder setAllowedEntities(HolderSet<EntityType<?>> allowedEntities);
+        public Equippable.Builder setDispensable(boolean dispensable);
+        public Equippable.Builder setSwappable(boolean swappable);
+        public Equippable.Builder setDamageOnHurt(boolean damageOnHurt);
+        public Equippable.Builder setEquipOnInteract(boolean equipOnInteract);
+        public Equippable.Builder setCanBeSheared(boolean canBeSheared);
+        public Equippable.Builder setShearingSound(Holder<SoundEvent> shearingSound);
+        public Equippable.Builder noShearingSound();
         public Equippable build();
     }
 }

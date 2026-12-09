@@ -31,7 +31,7 @@ public class UpgradeData {
             return;
         }
     }
-    static enum BlockFixers implements BlockFixer {
+    static enum BlockFixers implements UpgradeData.BlockFixer {
         BLACKLIST, DEFAULT, CHEST, LEAVES, STEM_BLOCK;
         public static final Direction[] DIRECTIONS = Direction.values();
         public BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {

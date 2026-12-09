@@ -34,7 +34,7 @@ public class ArgumentUtils {
     }
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T extends ArgumentType<?>> void writeArgument(JsonObject out, T argument) {
-        ArgumentTypeInfo.Template<T> template = ArgumentTypeInfos.unpack(argument);
+        ArgumentTypeInfo.Template<T> template = (ArgumentTypeInfo.Template<T>) ArgumentTypeInfos.unpack(argument);
         out.addProperty("type", "argument");
         out.addProperty("parser", String.valueOf(BuiltInRegistries.COMMAND_ARGUMENT_TYPE.getKey(template.type())));
         JsonObject properties = new JsonObject();

@@ -2,6 +2,7 @@
 package net.minecraft.world.level.storage.loot.predicates;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class LootItemConditionTypes {
     public static MapCodec<? extends LootItemCondition> bootstrap(Registry<MapCodec<? extends LootItemCondition>> registry) {
         Registry.register(registry, "inverted", InvertedLootItemCondition.MAP_CODEC);
@@ -24,5 +25,7 @@ public class LootItemConditionTypes {
         Registry.register(registry, "float_value_check", FloatValueCheck.MAP_CODEC);
         Registry.register(registry, "enchantment_active_check", EnchantmentActiveCheck.MAP_CODEC);
         return Registry.register(registry, "environment_attribute_check", EnvironmentAttributeCheck.MAP_CODEC);
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends LootItemCondition>> registry) {
     }
 }

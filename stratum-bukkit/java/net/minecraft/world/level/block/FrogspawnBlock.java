@@ -46,4 +46,7 @@ public class FrogspawnBlock extends Block {
         minHatchTickDelay = 3600;
         maxHatchTickDelay = 12000;
     }
+    public static boolean supportsFrogSpawn(BlockGetter level, BlockPos pos) {
+        return false;
+    }
 }

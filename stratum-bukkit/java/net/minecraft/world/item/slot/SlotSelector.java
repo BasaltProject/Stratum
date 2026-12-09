@@ -36,6 +36,7 @@ import net.minecraft.tags.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.mutable.MutableInt;
+import java.util.function.Predicate;
 public interface SlotSelector {
     SlotSelector ANY_SLOT = new FilteringSelector(null);
     SlotSelector EMPTY_SLOTS = selecting(ItemStack::isEmpty);

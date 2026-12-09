@@ -38,4 +38,9 @@ public class CaveFeatures {
     public static void bootstrap(BootstrapContext<Feature> context) {
         // registries come from the native datapack loader, so there is nothing to bootstrap
     }
+    public static final ResourceKey<Feature> ICICLE_CLUSTER = FeatureUtils.createKey("icicle_cluster");
+    public static final ResourceKey<Feature> LARGE_ICICLE = FeatureUtils.createKey("large_icicle");
+    public static final ResourceKey<Feature> SNOW_LAYER = FeatureUtils.createKey("snow_layer");
+    public static final ResourceKey<Feature> ICE_CRYSTAL = FeatureUtils.createKey("ice_crystal");
+    public static final ResourceKey<Feature> ICE_CREVASSE = FeatureUtils.createKey("ice_crevasse");
 }

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.inventory.SlotRanges;
 import com.mojang.brigadier.StringReader;
@@ -12,10 +13,21 @@ import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.inventory.SlotRange;
-public class SlotsArgument implements ArgumentType<SlotRange> {
+public class SlotsArgument implements SerializableArgument.ContextFree<SlotRange> {
+    public static final SerializableArgument.Type<SlotsArgument> TYPE = SerializableArgument.singletonType(new SlotsArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private SlotsArgument() {
+    }
+
     static final Collection<String> EXAMPLES = java.util.List.of("container.*", "container.5", "weapon");
-    public static SlotsArgument slots() {
-        return new SlotsArgument();
+    public static ArgumentType<SlotRange> slots() {
+        return new SlotsArgument().toBrigadier();
     }
     public static SlotRange getSlots(CommandContext<CommandSourceStack> context, String name) {
         return context.getArgument(name, SlotRange.class);
@@ -23,7 +35,7 @@ public class SlotsArgument implements ArgumentType<SlotRange> {
     public SlotRange parse(StringReader reader) throws CommandSyntaxException {
         return SlotRanges.read(reader);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggest(SlotRanges.allNames(), builder);
     }
     public Collection<String> getExamples() {

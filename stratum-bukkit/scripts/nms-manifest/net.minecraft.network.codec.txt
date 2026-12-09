@@ -18,15 +18,18 @@ import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.regex.Pattern;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.IdMap;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.IdMapProvider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ByIdMap;
 import org.joml.Quaternionfc;
 import org.joml.Vector3fc;
 public interface ByteBufCodecs {
@@ -60,10 +63,10 @@ public interface ByteBufCodecs {
     StreamCodec<ByteBuf, GameProfile> GAME_PROFILE;
     StreamCodec<ByteBuf, Integer> RGB_COLOR;
     StreamCodec<ByteBuf, Instant> INSTANT;
-    int PUBLIC_KEY_SIZE;
     int MAX_PUBLIC_KEY_HEADER_SIZE;
-    int MAX_PUBLIC_KEY_LENGTH;
-    StreamCodec<ByteBuf, PublicKey> PUBLIC_KEY;
+    StreamCodec<ByteBuf, PublicKey> X509_RSA_PUBLIC_KEY;
+    StreamCodec<ByteBuf, PublicKey> X509_XDH_PUBLIC_KEY;
+    StreamCodec<ByteBuf, Pattern> PATTERN;
     static StreamCodec<ByteBuf, byte[]> byteArray(int maxSize);
     static StreamCodec<ByteBuf, String> stringUtf8(int maxStringLength);
     static StreamCodec<ByteBuf, BitSet> fixedBitSet(int size);
@@ -71,7 +74,6 @@ public interface ByteBufCodecs {
     static StreamCodec<ByteBuf, Tag> tagCodec(Supplier<NbtAccounter> accounter);
     static StreamCodec<ByteBuf, CompoundTag> compoundTagCodec(Supplier<NbtAccounter> accounter);
     static <T> StreamCodec<ByteBuf, T> fromCodecTrusted(Codec<T> codec);
-    static <T> StreamCodec<ByteBuf, T> fromCodec(Codec<T> codec);
     static <T, B extends ByteBuf, V> StreamCodec.CodecOperation<B, T, V> fromCodec(DynamicOps<T> ops, Codec<V> codec);
     static <T> StreamCodec<ByteBuf, T> fromCodec(Codec<T> codec, Supplier<NbtAccounter> accounter);
     static <T> StreamCodec<RegistryFriendlyByteBuf, T> fromCodecWithRegistriesTrusted(Codec<T> codec);
@@ -90,18 +92,40 @@ public interface ByteBufCodecs {
     static <B extends ByteBuf, V, C extends Collection<V>> StreamCodec.CodecOperation<B, V, C> fixedSizeCollection(IntFunction<C> constructor, int size);
     static <B extends ByteBuf, V> StreamCodec.CodecOperation<B, V, List<V>> fixedSizeList(int size);
     static <B extends ByteBuf, K, V, M extends Map<K, V>> StreamCodec<B, M> map(IntFunction<? extends M> constructor, StreamCodec<? super B, K> keyCodec, StreamCodec<? super B, V> valueCodec);
+    static StreamCodec<ByteBuf, byte[]> fixedSizeByteArray(int size);
     static <B extends ByteBuf, K, V, M extends Map<K, V>> StreamCodec<B, M> map(IntFunction<? extends M> constructor, StreamCodec<? super B, K> keyCodec, StreamCodec<? super B, V> valueCodec, int maxSize);
     static <B extends ByteBuf, L, R> StreamCodec<B, Either<L, R>> either(StreamCodec<? super B, L> leftCodec, StreamCodec<? super B, R> rightCodec);
     static <B extends ByteBuf, V> StreamCodec.CodecOperation<B, V, V> lengthPrefixed(int maxSize, BiFunction<B, ByteBuf, B> decorator);
     static <V> StreamCodec.CodecOperation<ByteBuf, V, V> lengthPrefixed(int maxSize);
     static <V> StreamCodec.CodecOperation<RegistryFriendlyByteBuf, V, V> registryFriendlyLengthPrefixed(int maxSize);
     static <T> StreamCodec<ByteBuf, T> idMapper(IntFunction<T> byId, ToIntFunction<T> toId);
-    static <T> StreamCodec<ByteBuf, T> idMapper(IdMap<T> mapper);
+    static <T extends Enum<T>> EnumStreamCodec<T> enumCodec(Class<T> enumClass, ToIntFunction<T> toId);
+    static <T extends Enum<T>> EnumStreamCodec<T> enumCodec(Class<T> enumClass, ToIntFunction<T> toId, ByIdMap.OutOfBoundsStrategy strategy);
+    static <T extends Enum<T>> EnumStreamCodec<T> sparseEnumCodec(Class<T> enumClass, ToIntFunction<T> toId, T defaultEntry);
     static <T> StreamCodec<RegistryFriendlyByteBuf, T> registry(ResourceKey<? extends Registry<T>> registryKey);
     static <T> StreamCodec<RegistryFriendlyByteBuf, Holder<T>> holderRegistry(ResourceKey<? extends Registry<T>> registryKey);
     static <T> StreamCodec<RegistryFriendlyByteBuf, Holder<T>> holder(ResourceKey<? extends Registry<T>> registryKey, StreamCodec<? super RegistryFriendlyByteBuf, T> directCodec);
     static <T> StreamCodec<RegistryFriendlyByteBuf, HolderSet<T>> holderSet(ResourceKey<? extends Registry<T>> registryKey);
     static StreamCodec<ByteBuf, JsonElement> lenientJson(int maxStringLength);
+    abstract class RegistryEntryStreamCodec<T> implements StreamCodec<RegistryFriendlyByteBuf, T> {
+        protected abstract IdMap<T> getRegistryOrThrow(IdMapProvider input);
+        public T decode(RegistryFriendlyByteBuf input);
+        public void encode(RegistryFriendlyByteBuf output, T value);
+    }
+}
+//// EnumStreamCodec.java
+import io.netty.buffer.ByteBuf;
+import java.util.function.IntFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.util.ByIdMap;
+public class EnumStreamCodec<T extends Enum<T>> implements StreamCodec<ByteBuf, T> {
+    private EnumStreamCodec(IntFunction<T> byId, StreamCodec<ByteBuf, T> delegate);
+    public static <T extends Enum<T>> EnumStreamCodec<T> custom(ToIntFunction<T> toId, IntFunction<T> byId);
+    public static <T extends Enum<T>> EnumStreamCodec<T> continuous(Class<T> enumClass, ToIntFunction<T> toId, ByIdMap.OutOfBoundsStrategy strategy);
+    public static <T extends Enum<T>> EnumStreamCodec<T> sparse(Class<T> enumClass, ToIntFunction<T> toId, T defaultEntry);
+    public T decode(ByteBuf input);
+    public void encode(ByteBuf output, T value);
+    public T byId(int id);
 }
 //// IdDispatchCodec.java
 import io.netty.buffer.ByteBuf;
@@ -109,18 +133,18 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
 import java.util.function.Function;
 public class IdDispatchCodec<B extends ByteBuf, V, T> implements StreamCodec<B, V> {
-    private IdDispatchCodec(Function<V, ? extends T> typeGetter, List<Entry<B, V, T>> byId, Object2IntMap<T> toId);
+    private IdDispatchCodec(Function<V, ? extends T> typeGetter, List<IdDispatchCodec.Entry<B, V, T>> byId, Object2IntMap<T> toId);
     public V decode(B input);
     public void encode(B output, V value);
-    public static <B extends ByteBuf, V, T> Builder<B, V, T> builder(Function<V, ? extends T> typeGetter);
+    public static <B extends ByteBuf, V, T> IdDispatchCodec.Builder<B, V, T> builder(Function<V, ? extends T> typeGetter);
     public static class Builder<B extends ByteBuf, V, T> {
         private Builder(Function<V, ? extends T> typeGetter);
-        public Builder<B, V, T> add(T type, StreamCodec<? super B, ? extends V> serializer);
+        public IdDispatchCodec.Builder<B, V, T> add(T type, StreamCodec<? super B, ? extends V> serializer);
         public IdDispatchCodec<B, V, T> build();
     }
-    static record Entry<B, V, T>(StreamCodec<? super B, ? extends V> serializer, T type) {
-    }
     public interface DontDecorateException {
+    }
+    record Entry<B, V, T>(StreamCodec<? super B, ? extends V> serializer, T type) {
     }
 }
 //// StreamCodec.java
@@ -144,7 +168,7 @@ public interface StreamCodec<B, V> extends StreamEncoder<B, V>, StreamDecoder<B,
     static <B, V> StreamCodec<B, V> of(StreamEncoder<B, V> encoder, StreamDecoder<B, V> decoder);
     static <B, V> StreamCodec<B, V> ofMember(StreamMemberEncoder<B, V> encoder, StreamDecoder<B, V> decoder);
     static <B, V> StreamCodec<B, V> unit(V instance);
-    default <O> StreamCodec<B, O> apply(CodecOperation<B, V, O> operation);
+    default <O> StreamCodec<B, O> apply(StreamCodec.CodecOperation<B, V, O> operation);
     default <O> StreamCodec<B, O> map(Function<? super V, ? extends O> to, Function<? super O, ? extends V> from);
     default <O extends ByteBuf> StreamCodec<O, V> mapStream(Function<O, ? extends B> operation);
     default <U> StreamCodec<B, U> dispatch(Function<? super U, ? extends V> type, Function<? super V, ? extends StreamCodec<? super B, ? extends U>> codec);
@@ -164,7 +188,7 @@ public interface StreamCodec<B, V> extends StreamEncoder<B, V>, StreamDecoder<B,
     static <B, C, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14> StreamCodec<B, C> composite(StreamCodec<? super B, T1> codec1, Function<C, T1> getter1, StreamCodec<? super B, T2> codec2, Function<C, T2> getter2, StreamCodec<? super B, T3> codec3, Function<C, T3> getter3, StreamCodec<? super B, T4> codec4, Function<C, T4> getter4, StreamCodec<? super B, T5> codec5, Function<C, T5> getter5, StreamCodec<? super B, T6> codec6, Function<C, T6> getter6, StreamCodec<? super B, T7> codec7, Function<C, T7> getter7, StreamCodec<? super B, T8> codec8, Function<C, T8> getter8, StreamCodec<? super B, T9> codec9, Function<C, T9> getter9, StreamCodec<? super B, T10> codec10, Function<C, T10> getter10, StreamCodec<? super B, T11> codec11, Function<C, T11> getter11, StreamCodec<? super B, T12> codec12, Function<C, T12> getter12, StreamCodec<? super B, T13> codec13, Function<C, T13> getter13, StreamCodec<? super B, T14> codec14, Function<C, T14> getter14, Function14<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, C> constructor);
     static <B, T> StreamCodec<B, T> recursive(UnaryOperator<StreamCodec<B, T>> factory);
     default <S extends B> StreamCodec<S, V> cast();
-    public interface CodecOperation<B, S, T> {
+    interface CodecOperation<B, S, T> {
         StreamCodec<B, T> apply(StreamCodec<B, S> original);
     }
 }

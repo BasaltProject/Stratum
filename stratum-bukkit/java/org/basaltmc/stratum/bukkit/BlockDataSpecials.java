@@ -25,7 +25,7 @@ final class BlockDataSpecials {
 
     private BlockDataSpecials() {}
 
-    static final class Sounds implements SoundGroup, com.destroystokyo.paper.block.BlockSoundGroup {
+    static final class Sounds implements SoundGroup {
         private final String[] facts;
 
         Sounds(String[] facts) {

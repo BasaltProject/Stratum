@@ -24,6 +24,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.tags.TagNetworkSerialization;
 import org.basaltmc.stratum.bukkit.facade.NamedCodec;
+import java.util.stream.Stream;
 
 public class RegistryDataLoader {
     private RegistryDataLoader() {}
@@ -228,4 +229,10 @@ public class RegistryDataLoader {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryDataLoader.LoaderFactory#create");
         }
 }
+    public static Stream<ResourceKey<? extends Registry<?>>> allLoadableRegistries() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryDataLoader#allLoadableRegistries");
+    }
+    public static Stream<ResourceKey<? extends Registry<?>>> allKnownRegistries() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryDataLoader#allKnownRegistries");
+    }
 }

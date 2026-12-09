@@ -2,6 +2,7 @@
 package net.minecraft.world.level.levelgen.structure.placement;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface StructurePlacements {
     static MapCodec<? extends StructurePlacement> bootstrap(Registry<MapCodec<? extends StructurePlacement>> registry) {
         Registry.register(registry, "concentric_rings", ConcentricRingsStructurePlacement.CODEC);
@@ -9,5 +10,7 @@ public interface StructurePlacements {
         return Registry.register(registry, "random_spread", RandomSpreadStructurePlacement.CODEC);
 
 
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends StructurePlacement>> registry) {
     }
 }

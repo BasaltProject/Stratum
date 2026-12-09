@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -17,7 +18,18 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-public class EntityAnchorArgument implements ArgumentType<EntityAnchorArgument.Anchor> {
+public class EntityAnchorArgument implements SerializableArgument.ContextFree<EntityAnchorArgument.Anchor> {
+    public static final SerializableArgument.Type<EntityAnchorArgument> TYPE = SerializableArgument.singletonType(new EntityAnchorArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private EntityAnchorArgument() {
+    }
+
     private static final DynamicCommandExceptionType ERROR_INVALID = new DynamicCommandExceptionType(
         name -> new LiteralMessage("Invalid entity anchor position " + name));
 
@@ -25,8 +37,8 @@ public class EntityAnchorArgument implements ArgumentType<EntityAnchorArgument.A
         return context.getArgument(name, Anchor.class);
     }
 
-    public static EntityAnchorArgument anchor() {
-        return new EntityAnchorArgument();
+    public static ArgumentType<EntityAnchorArgument.Anchor> anchor() {
+        return new EntityAnchorArgument().toBrigadier();
     }
 
     public Anchor parse(StringReader reader) throws CommandSyntaxException {
@@ -40,7 +52,7 @@ public class EntityAnchorArgument implements ArgumentType<EntityAnchorArgument.A
         return anchor;
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         for (Anchor anchor : Anchor.values()) {
             if (anchor.name.startsWith(builder.getRemaining())) {
                 builder.suggest(anchor.name);

@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetItemDamageFunction extends LootItemConditionalFunction {
     public static final MapCodec<SetItemDamageFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetItemDamageFunction.class, "MAP_CODEC");
     private final Holder<ContextFloatProvider> damage;
@@ -35,5 +36,8 @@ public class SetItemDamageFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> setDamage(Holder<ContextFloatProvider> value, boolean add) {
         return simpleBuilder(condition -> new SetItemDamageFunction(condition, value, add));
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

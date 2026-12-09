@@ -21,7 +21,8 @@ public class VanillaRecipeProvider extends RecipeProvider {
     public VanillaRecipeProvider(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput);
     public static MultiRegistryBootstrap create();
     protected void buildRecipes();
-    public static Stream<TrimTemplate> smithingTrims();
-    public static record TrimTemplate(Item template, ResourceKey<TrimPattern> patternId, ResourceKey<Recipe<?>> recipeId) {
+    public static Stream<VanillaRecipeProvider.TrimTemplateIds> smithingTrims();
+    public record TrimTemplateIds(ResourceKey<Item> templateItem, ResourceKey<TrimPattern> pattern) {
+        public ResourceKey<Recipe<?>> recipe();
     }
 }

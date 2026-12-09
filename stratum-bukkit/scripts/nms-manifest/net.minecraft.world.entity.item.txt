@@ -137,7 +137,7 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 public class PrimedTnt extends Entity implements TraceableEntity {
-    public static final short DEFAULT_FUSE_TIME = (short) 80;
+    public static final short DEFAULT_FUSE_TIME = 80;
     public static final int NO_FUSE = -1;
     public static final String TAG_FUSE = "fuse";
     public static final ExplosionDamageCalculator USED_PORTAL_DAMAGE_CALCULATOR;

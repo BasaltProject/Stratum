@@ -3,6 +3,7 @@ package net.minecraft.server;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.TickRateManager;
+import net.minecraft.commands.CommandSourceStack;
 
 public class ServerTickRateManager extends TickRateManager {
     public ServerTickRateManager(MinecraftServer server) {
@@ -44,5 +45,8 @@ public class ServerTickRateManager extends TickRateManager {
     }
 
     public void updateJoiningPlayer(ServerPlayer player) {
+    }
+    public boolean stopSprinting(CommandSourceStack source) {
+        return false;
     }
 }

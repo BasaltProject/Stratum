@@ -50,7 +50,7 @@ public interface StrictQueue<T extends Runnable> {
         }
     }
 
-    public static final class FixedPriorityQueue implements StrictQueue<RunnableWithPriority> {
+    public static final class FixedPriorityQueue implements StrictQueue<StrictQueue.RunnableWithPriority> {
         private final List<Queue<Runnable>> levels = new ArrayList<>();
 
         public FixedPriorityQueue(int size) {

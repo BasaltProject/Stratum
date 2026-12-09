@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import java.util.function.IntSupplier;
 
 public class RangedAttackGoal extends Goal {
     private final Mob mob;
@@ -84,5 +85,14 @@ public class RangedAttackGoal extends Goal {
         } else if (attackTime < 0) {
             attackTime = (int) (net.minecraft.util.Mth.lerp(Math.sqrt(distance) / attackRadius, attackIntervalMin, attackIntervalMax));
         }
+    }
+    public RangedAttackGoal(RangedAttackMob mob, double speedModifier, IntSupplier attackInterval, float attackRadius) {
+        this(mob, speedModifier, attackInterval.getAsInt(), attackRadius);
+    }
+    public RangedAttackGoal(RangedAttackMob mob, double speedModifier, IntSupplier attackIntervalMin, IntSupplier attackIntervalMax, float attackRadius) {
+        this(mob, speedModifier, attackIntervalMin.getAsInt(), attackIntervalMax.getAsInt(), attackRadius);
+    }
+    protected boolean stopWhenInRange() {
+        return false;
     }
 }

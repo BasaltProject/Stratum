@@ -1,13 +1,16 @@
 //// LootContextParamSets.java
 import com.mojang.serialization.Codec;
-import net.minecraft.core.Registry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.context.ContextKeySet;
 public class LootContextParamSets {
     public static final Codec<ContextKeySet> CODEC;
+    public static final StreamCodec<RegistryFriendlyByteBuf, ContextKeySet> STREAM_CODEC;
     public static final ContextKeySet EMPTY;
     public static final ContextKeySet ALL_PARAMS;
     public static final ContextKeySet CHEST;
-    public static final ContextKeySet COMMAND;
+    public static final ContextKeySet COMMAND_PREDICATE;
+    public static final ContextKeySet COMMAND_MODIFIER;
     public static final ContextKeySet COMMAND_SLOT_SOURCE;
     public static final ContextKeySet COMMAND_COMPUTE_DEFAULT;
     public static final ContextKeySet COMMAND_COMPUTE_POSITION;
@@ -35,7 +38,6 @@ public class LootContextParamSets {
     public static final ContextKeySet ENCHANTED_LOCATION;
     public static final ContextKeySet ENCHANTED_ENTITY;
     public static final ContextKeySet HIT_BLOCK;
-    public static ContextKeySet bootstrap(Registry<ContextKeySet> registry);
     public static void validate();
 }
 //// LootContextParams.java

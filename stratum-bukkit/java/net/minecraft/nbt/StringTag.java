@@ -116,4 +116,7 @@ public final class StringTag implements PrimitiveTag {
     public StreamTagVisitor.ValueResult accept(StreamTagVisitor visitor) {
         return visitor.visit(value);
     }
+    public static String escapeControlCharacters(char c) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.nbt.StringTag#escapeControlCharacters");
+    }
 }

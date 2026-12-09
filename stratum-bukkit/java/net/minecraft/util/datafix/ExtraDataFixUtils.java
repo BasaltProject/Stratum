@@ -16,6 +16,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import net.minecraft.util.Util;
+import java.util.stream.Stream;
 public class ExtraDataFixUtils {
     private static final String[] kDyes = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
             "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
@@ -81,5 +82,26 @@ public class ExtraDataFixUtils {
     }
     public static <T> Typed<?> readAndSet(Typed<?> target, OpticFinder<T> optic, Dynamic<?> value) {
         return target.set(optic, Util.readTypedOrThrow(optic.type(), value, true));
+    }
+    public static <A, B> Typed<B> writeAndReadTypedOrThrow(Typed<A> typed, Type<B> newType, UnaryOperator<Dynamic<?>> function) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils#writeAndReadTypedOrThrow");
+    }
+    public static <T> Typed<T> readTypedOrThrow(Type<T> type, Dynamic<?> dynamic) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils#readTypedOrThrow");
+    }
+    public static <T> Typed<T> readTypedOrThrow(Type<T> type, Dynamic<?> dynamic, boolean acceptPartial) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils#readTypedOrThrow");
+    }
+    public static <T> Dynamic<T> fixComponentsIds(Dynamic<T> remainder, ExtraDataFixUtils.ComponentIdManipulator manipulator, boolean renameValuesInRemainder) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils#fixComponentsIds");
+    }
+    public interface ComponentIdManipulator {
+        Stream<String> apply(String componentName);
+        static ExtraDataFixUtils.ComponentIdManipulator rename(String from, String to) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils.ComponentIdManipulator#rename");
+        }
+        static ExtraDataFixUtils.ComponentIdManipulator remove(String id) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.ExtraDataFixUtils.ComponentIdManipulator#remove");
+        }
     }
 }

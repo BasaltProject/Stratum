@@ -10,6 +10,7 @@ import net.minecraft.world.entity.projectile.hurtingprojectile.Fireball;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.HolderGetter;
 public class DamageSources {
     public DamageSources(RegistryAccess registries) {}
     private DamageSource source(net.minecraft.resources.ResourceKey<DamageType> key) {
@@ -76,5 +77,8 @@ public class DamageSources {
     }
     public DamageSource badRespawnPointExplosion(Vec3 boomPos) {
         return new DamageSource(org.basaltmc.stratum.bukkit.facade.DamageKeys.holder(DamageTypes.BAD_RESPAWN_POINT), boomPos);
+    }
+    public DamageSources(HolderGetter.Provider registries) {
+        
     }
 }

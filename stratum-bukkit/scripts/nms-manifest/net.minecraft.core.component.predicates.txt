@@ -18,12 +18,12 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-public record AttributeModifiersPredicate(Optional<CollectionPredicate<ItemAttributeModifiers.Entry, EntryPredicate>> modifiers) implements SingleComponentItemPredicate<ItemAttributeModifiers> {
+public record AttributeModifiersPredicate(Optional<CollectionPredicate<ItemAttributeModifiers.Entry, AttributeModifiersPredicate.EntryPredicate>> modifiers) implements SingleComponentItemPredicate<ItemAttributeModifiers> {
     public static final Codec<AttributeModifiersPredicate> CODEC;
     public DataComponentType<ItemAttributeModifiers> componentType();
     public boolean matches(ItemAttributeModifiers value);
-    public static record EntryPredicate(Optional<HolderSet<Attribute>> attribute, Optional<Identifier> id, MinMaxBounds.Doubles amount, Optional<AttributeModifier.Operation> operation, Optional<EquipmentSlotGroup> slot) implements Predicate<ItemAttributeModifiers.Entry> {
-        public static final Codec<EntryPredicate> CODEC;
+    public record EntryPredicate(Optional<HolderSet<Attribute>> attribute, Optional<Identifier> id, MinMaxBounds.Doubles amount, Optional<AttributeModifier.Operation> operation, Optional<EquipmentSlotGroup> slot) implements Predicate<ItemAttributeModifiers.Entry> {
+        public static final Codec<AttributeModifiersPredicate.EntryPredicate> CODEC;
         public boolean test(ItemAttributeModifiers.Entry value);
     }
 }
@@ -82,38 +82,37 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 public interface DataComponentPredicate {
-    Codec<Map<Type<?>, DataComponentPredicate>> CODEC;
-    StreamCodec<RegistryFriendlyByteBuf, Single<?>> SINGLE_STREAM_CODEC;
-    StreamCodec<RegistryFriendlyByteBuf, Map<Type<?>, DataComponentPredicate>> STREAM_CODEC;
-    static MapCodec<Single<?>> singleCodec(String name);
+    Codec<Map<DataComponentPredicate.Type<?>, DataComponentPredicate>> CODEC;
+    StreamCodec<RegistryFriendlyByteBuf, DataComponentPredicate.Single<?>> SINGLE_STREAM_CODEC;
+    StreamCodec<RegistryFriendlyByteBuf, Map<DataComponentPredicate.Type<?>, DataComponentPredicate>> STREAM_CODEC;
+    static MapCodec<DataComponentPredicate.Single<?>> singleCodec(String name);
     boolean matches(DataComponentGetter components);
-    public interface Type<T extends DataComponentPredicate> {
-        Codec<Type<?>> CODEC;
-        StreamCodec<RegistryFriendlyByteBuf, Type<?>> STREAM_CODEC;
-        Codec<T> codec();
-        MapCodec<Single<T>> wrappedCodec();
-        StreamCodec<RegistryFriendlyByteBuf, Single<T>> singleStreamCodec();
-    }
-    public static abstract class TypeBase<T extends DataComponentPredicate> implements Type<T> {
-        public TypeBase(Codec<T> codec);
-        public Codec<T> codec();
-        public MapCodec<Single<T>> wrappedCodec();
-        public StreamCodec<RegistryFriendlyByteBuf, Single<T>> singleStreamCodec();
-    }
-    public static final class ConcreteType<T extends DataComponentPredicate> extends TypeBase<T> {
-        public ConcreteType(Codec<T> codec);
-    }
-    public static final class AnyValueType extends TypeBase<AnyValue> {
+    final class AnyValueType extends DataComponentPredicate.TypeBase<AnyValue> {
         public AnyValueType(AnyValue predicate);
         public AnyValue predicate();
         public DataComponentType<?> componentType();
-        public static AnyValueType create(DataComponentType<?> componentType);
+        public static DataComponentPredicate.AnyValueType create(DataComponentType<?> componentType);
     }
-    public static record Single<T extends DataComponentPredicate>(Type<T> type, T predicate) {
+    final class ConcreteType<T extends DataComponentPredicate> extends DataComponentPredicate.TypeBase<T> {
+        public ConcreteType(Codec<T> codec);
+    }
+    record Single<T extends DataComponentPredicate>(DataComponentPredicate.Type<T> type, T predicate) {
+    }
+    interface Type<T extends DataComponentPredicate> {
+        Codec<DataComponentPredicate.Type<?>> CODEC;
+        StreamCodec<RegistryFriendlyByteBuf, DataComponentPredicate.Type<?>> STREAM_CODEC;
+        Codec<T> codec();
+        MapCodec<DataComponentPredicate.Single<T>> wrappedCodec();
+        StreamCodec<RegistryFriendlyByteBuf, DataComponentPredicate.Single<T>> singleStreamCodec();
+    }
+    abstract class TypeBase<T extends DataComponentPredicate> implements DataComponentPredicate.Type<T> {
+        public TypeBase(Codec<T> codec);
+        public Codec<T> codec();
+        public MapCodec<DataComponentPredicate.Single<T>> wrappedCodec();
+        public StreamCodec<RegistryFriendlyByteBuf, DataComponentPredicate.Single<T>> singleStreamCodec();
     }
 }
 //// DataComponentPredicates.java
-import net.minecraft.core.Registry;
 public class DataComponentPredicates {
     public static final DataComponentPredicate.Type<DamagePredicate> DAMAGE;
     public static final DataComponentPredicate.Type<EnchantmentsPredicate.Enchantments> ENCHANTMENTS;
@@ -130,7 +129,6 @@ public class DataComponentPredicates {
     public static final DataComponentPredicate.Type<TrimPredicate> ARMOR_TRIM;
     public static final DataComponentPredicate.Type<JukeboxPlayablePredicate> JUKEBOX_PLAYABLE;
     public static final DataComponentPredicate.Type<VillagerTypePredicate> VILLAGER_VARIANT;
-    public static DataComponentPredicate.Type<?> bootstrap(Registry<DataComponentPredicate.Type<?>> registry);
 }
 //// EnchantmentsPredicate.java
 import com.mojang.serialization.Codec;
@@ -145,15 +143,15 @@ public abstract class EnchantmentsPredicate implements SingleComponentItemPredic
     public static <T extends EnchantmentsPredicate> Codec<T> codec(Function<List<EnchantmentPredicate>, T> constructor);
     protected List<EnchantmentPredicate> enchantments();
     public boolean matches(ItemEnchantments appliedEnchantments);
-    public static Enchantments enchantments(List<EnchantmentPredicate> predicates);
-    public static StoredEnchantments storedEnchantments(List<EnchantmentPredicate> predicates);
+    public static EnchantmentsPredicate.Enchantments enchantments(List<EnchantmentPredicate> predicates);
+    public static EnchantmentsPredicate.StoredEnchantments storedEnchantments(List<EnchantmentPredicate> predicates);
     public static class Enchantments extends EnchantmentsPredicate {
-        public static final Codec<Enchantments> CODEC;
+        public static final Codec<EnchantmentsPredicate.Enchantments> CODEC;
         protected Enchantments(List<EnchantmentPredicate> enchantments);
         public DataComponentType<ItemEnchantments> componentType();
     }
     public static class StoredEnchantments extends EnchantmentsPredicate {
-        public static final Codec<StoredEnchantments> CODEC;
+        public static final Codec<EnchantmentsPredicate.StoredEnchantments> CODEC;
         protected StoredEnchantments(List<EnchantmentPredicate> enchantments);
         public DataComponentType<ItemEnchantments> componentType();
     }
@@ -165,12 +163,12 @@ import java.util.function.Predicate;
 import net.minecraft.advancements.predicates.SingleComponentItemPredicate;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.component.FireworkExplosion;
-public record FireworkExplosionPredicate(FireworkPredicate predicate) implements SingleComponentItemPredicate<FireworkExplosion> {
+public record FireworkExplosionPredicate(FireworkExplosionPredicate.FireworkPredicate predicate) implements SingleComponentItemPredicate<FireworkExplosion> {
     public static final Codec<FireworkExplosionPredicate> CODEC;
     public DataComponentType<FireworkExplosion> componentType();
     public boolean matches(FireworkExplosion value);
-    public static record FireworkPredicate(Optional<FireworkExplosion.Shape> shape, Optional<Boolean> twinkle, Optional<Boolean> trail) implements Predicate<FireworkExplosion> {
-        public static final Codec<FireworkPredicate> CODEC;
+    public record FireworkPredicate(Optional<FireworkExplosion.Shape> shape, Optional<Boolean> twinkle, Optional<Boolean> trail) implements Predicate<FireworkExplosion> {
+        public static final Codec<FireworkExplosionPredicate.FireworkPredicate> CODEC;
         public boolean test(FireworkExplosion fireworkExplosion);
     }
 }
@@ -260,12 +258,12 @@ import net.minecraft.advancements.predicates.SingleComponentItemPredicate;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.component.WritableBookContent;
-public record WritableBookPredicate(Optional<CollectionPredicate<Filterable<String>, PagePredicate>> pages) implements SingleComponentItemPredicate<WritableBookContent> {
+public record WritableBookPredicate(Optional<CollectionPredicate<Filterable<String>, WritableBookPredicate.PagePredicate>> pages) implements SingleComponentItemPredicate<WritableBookContent> {
     public static final Codec<WritableBookPredicate> CODEC;
     public DataComponentType<WritableBookContent> componentType();
     public boolean matches(WritableBookContent value);
-    public static record PagePredicate(String contents) implements Predicate<Filterable<String>> {
-        public static final Codec<PagePredicate> CODEC;
+    public record PagePredicate(String contents) implements Predicate<Filterable<String>> {
+        public static final Codec<WritableBookPredicate.PagePredicate> CODEC;
         public boolean test(Filterable<String> value);
     }
 }
@@ -280,12 +278,12 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.component.WrittenBookContent;
-public record WrittenBookPredicate(Optional<CollectionPredicate<Filterable<Component>, PagePredicate>> pages, Optional<String> author, Optional<String> title, MinMaxBounds.Ints generation, Optional<Boolean> resolved) implements SingleComponentItemPredicate<WrittenBookContent> {
+public record WrittenBookPredicate(Optional<CollectionPredicate<Filterable<Component>, WrittenBookPredicate.PagePredicate>> pages, Optional<String> author, Optional<String> title, MinMaxBounds.Ints generation, Optional<Boolean> resolved) implements SingleComponentItemPredicate<WrittenBookContent> {
     public static final Codec<WrittenBookPredicate> CODEC;
     public DataComponentType<WrittenBookContent> componentType();
     public boolean matches(WrittenBookContent value);
-    public static record PagePredicate(Component contents) implements Predicate<Filterable<Component>> {
-        public static final Codec<PagePredicate> CODEC;
+    public record PagePredicate(Component contents) implements Predicate<Filterable<Component>> {
+        public static final Codec<WrittenBookPredicate.PagePredicate> CODEC;
         public boolean test(Filterable<Component> value);
     }
 }

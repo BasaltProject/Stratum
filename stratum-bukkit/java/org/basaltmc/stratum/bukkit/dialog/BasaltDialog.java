@@ -7,6 +7,21 @@ import java.util.Map;
 import org.bukkit.NamespacedKey;
 
 public final class BasaltDialog implements Dialog {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<io.papermc.paper.dialog.Dialog> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<io.papermc.paper.dialog.Dialog> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private final DialogBase base;
     private final DialogType type;
 

@@ -111,4 +111,8 @@ public class EnvironmentAttribute<Value> {
             return new EnvironmentAttribute<>(type, defaultValue, valueRange, isSyncable, isPositional, isSpatiallyInterpolated, fullResolutionBiomes);
         }
     }
+    private EnvironmentAttribute(AttributeType<Value> type, Value defaultValue, AttributeRange<Value> valueRange, boolean isSyncable, boolean isPositional, boolean isSpatiallyInterpolated) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.attribute.EnvironmentAttribute#<init>");
+    }
 }

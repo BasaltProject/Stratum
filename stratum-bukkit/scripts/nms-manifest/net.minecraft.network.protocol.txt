@@ -19,8 +19,8 @@ public interface BundlerInfo {
     int BUNDLE_SIZE_LIMIT;
     static <T extends PacketListener, P extends BundlePacket<? super T>> BundlerInfo createForPacket(PacketType<P> bundlePacketType, Function<Iterable<Packet<? super T>>, P> constructor, BundleDelimiterPacket<? super T> delimiterPacket);
     void unbundlePacket(Packet<?> packet, Consumer<Packet<?>> output);
-    Bundler startPacketBundling(Packet<?> packet);
-    public interface Bundler {
+    BundlerInfo. Bundler startPacketBundling(Packet<?> packet);
+    interface Bundler {
         Packet<?> addPacket(Packet<?> packet);
     }
 }
@@ -61,10 +61,10 @@ import net.minecraft.network.PacketProcessor;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
 public class PacketUtils {
-    public static <T extends PacketListener> void ensureRunningOnSameThread(Packet<T> packet, T listener, ServerLevel level) throws RunningOnDifferentThreadException;
-    public static <T extends PacketListener> void ensureRunningOnSameThread(Packet<T> packet, T listener, PacketProcessor packetProcessor) throws RunningOnDifferentThreadException;
-    public static <T extends PacketListener> ReportedException makeReportedException(Exception cause, Packet<T> packet, T listener);
-    public static <T extends PacketListener> void fillCrashReport(CrashReport report, T listener, Packet<T> packet);
+    public static <T extends PacketListener & PacketProcessor.Handler> void ensureRunningOnSameThread(Packet<? super T> packet, T listener, ServerLevel level) throws RunningOnDifferentThreadException;
+    public static <T extends PacketListener & PacketProcessor.Handler> void ensureRunningOnSameThread(Packet<? super T> packet, T listener, PacketProcessor packetProcessor) throws RunningOnDifferentThreadException;
+    public static <T extends PacketListener> ReportedException makeReportedException(Exception cause, Packet<? extends T> packet, T listener);
+    public static <T extends PacketListener> void fillCrashReport(CrashReport report, T listener, Packet<? extends T> packet);
 }
 //// ProtocolCodecBuilder.java
 import io.netty.buffer.ByteBuf;
@@ -97,10 +97,10 @@ public class ProtocolInfoBuilder<T extends PacketListener, B extends ByteBuf, C>
     public static <T extends ClientboundPacketListener, B extends ByteBuf> SimpleUnboundProtocol<T, B> clientboundProtocol(ConnectionProtocol id, Consumer<ProtocolInfoBuilder<T, B, Unit>> config);
     public static <T extends ServerboundPacketListener, B extends ByteBuf, C> UnboundProtocol<T, B, C> contextServerboundProtocol(ConnectionProtocol id, Consumer<ProtocolInfoBuilder<T, B, C>> config);
     public static <T extends ClientboundPacketListener, B extends ByteBuf, C> UnboundProtocol<T, B, C> contextClientboundProtocol(ConnectionProtocol id, Consumer<ProtocolInfoBuilder<T, B, C>> config);
-    static record CodecEntry<T extends PacketListener, P extends Packet<? super T>, B extends ByteBuf, C>(PacketType<P> type, StreamCodec<? super B, P> serializer, CodecModifier<B, P, C> modifier) {
+    record CodecEntry<T extends PacketListener, P extends Packet<? super T>, B extends ByteBuf, C>(PacketType<P> type, StreamCodec<? super B, P> serializer, CodecModifier<B, P, C> modifier) {
         public void addToBuilder(ProtocolCodecBuilder<ByteBuf, T> codecBuilder, Function<ByteBuf, B> contextWrapper, C context);
     }
-    static record Implementation<L extends PacketListener>(ConnectionProtocol id, PacketFlow flow, StreamCodec<ByteBuf, Packet<? super L>> codec, BundlerInfo bundlerInfo) implements ProtocolInfo<L> {
+    record Implementation<L extends PacketListener>(ConnectionProtocol id, PacketFlow flow, StreamCodec<ByteBuf, Packet<? super L>> codec, BundlerInfo bundlerInfo) implements ProtocolInfo<L> {
     }
 }
 //// SimpleUnboundProtocol.java

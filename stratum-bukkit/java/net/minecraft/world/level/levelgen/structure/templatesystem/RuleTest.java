@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
+import com.mojang.serialization.MapCodec;
 public abstract class RuleTest {
     public static final Codec<RuleTest> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest.class, "CODEC");
     public boolean testAgainstWorldState(LevelReader level, BlockPos pos, RandomSource random) {

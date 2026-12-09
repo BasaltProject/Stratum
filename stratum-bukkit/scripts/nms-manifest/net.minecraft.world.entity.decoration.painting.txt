@@ -5,12 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -20,7 +16,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 public class Painting extends HangingEntity {
     public static final float DEPTH = 0.0625F;
     public Painting(EntityType<? extends Painting> type, Level level);
@@ -39,9 +34,6 @@ public class Painting extends HangingEntity {
     public void dropItem(ServerLevel level, Entity causedBy);
     public void playPlacementSound();
     public void snapTo(double x, double y, double z, float yRot, float xRot);
-    public Vec3 trackingPosition();
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity);
-    public void recreateFromPacket(ClientboundAddEntityPacket packet);
     public ItemStack getPickResult();
 }
 //// PaintingVariant.java

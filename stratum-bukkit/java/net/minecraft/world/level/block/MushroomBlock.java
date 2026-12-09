@@ -44,4 +44,13 @@ public class MushroomBlock extends VegetationBlock implements BonemealableBlock 
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
         org.basaltmc.stratum.bukkit.WorldEnvNatives.boneMeal(level.getWorld().getName(), pos.getX(), pos.getY(), pos.getZ());
     }
+    public static boolean canSpread(ServerLevel level, BlockPos pos) {
+        return false;
+    }
+    public static boolean canSpreadTo(LevelReader level, BlockPos pos) {
+        return false;
+    }
+    protected static boolean canSupportCenter(LevelReader level, BlockPos pos) {
+        return false;
+    }
 }

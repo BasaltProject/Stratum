@@ -7,12 +7,13 @@ import java.util.Set;
 import net.minecraft.advancements.predicates.DamageSourcePredicate;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record DamageSourceCondition(Optional<DamageSourcePredicate> predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record DamageSourceCondition(Optional<DamageSourcePredicate> predicate) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<DamageSourceCondition> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition.class, "MAP_CODEC");
     public MapCodec<DamageSourceCondition> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.ORIGIN, LootContextParams.DAMAGE_SOURCE);
     }
     public boolean test(LootContext context) {
@@ -25,5 +26,10 @@ public record DamageSourceCondition(Optional<DamageSourcePredicate> predicate) i
     }
     public static LootItemCondition.Builder hasDamageSource(DamageSourcePredicate.Builder builder) {
         return () -> new DamageSourceCondition(Optional.of(builder.build()));
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition#requiredContextParams");
+    }
+    public void validate(ValidationContext context) {
     }
 }

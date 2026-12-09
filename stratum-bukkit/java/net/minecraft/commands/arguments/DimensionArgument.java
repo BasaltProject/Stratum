@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -16,19 +17,30 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-public class DimensionArgument implements ArgumentType<Identifier> {
+public class DimensionArgument implements SerializableArgument.ContextFree<Identifier> {
+    public static final SerializableArgument.Type<DimensionArgument> TYPE = SerializableArgument.singletonType(new DimensionArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private DimensionArgument() {
+    }
+
     public Identifier parse(StringReader reader) throws CommandSyntaxException {
         return Identifier.read(reader);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return context.getSource() instanceof SharedSuggestionProvider provider
             ? SharedSuggestionProvider.suggestResource(provider.levels().stream().map(ResourceKey::identifier), builder) : Suggestions.empty();
     }
     public Collection<String> getExamples() {
         return java.util.List.of("overworld", "the_nether");
     }
-    public static DimensionArgument dimension() {
-        return new DimensionArgument();
+    public static ArgumentType<Identifier> dimension() {
+        return new DimensionArgument().toBrigadier();
     }
     public static ServerLevel getDimension(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         Identifier id = context.getArgument(name, Identifier.class);

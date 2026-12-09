@@ -7,7 +7,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 public record PiecesContainer(List<StructurePiece> pieces) {
     public PiecesContainer(List<StructurePiece> pieces);
-    public boolean isEmpty();
     public boolean isInsidePiece(BlockPos startPos);
     public Tag save(StructurePieceSerializationContext context);
     public static PiecesContainer load(ListTag children, StructurePieceSerializationContext context);
@@ -16,9 +15,8 @@ public record PiecesContainer(List<StructurePiece> pieces) {
 //// StructurePieceSerializationContext.java
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-public record StructurePieceSerializationContext(ResourceManager resourceManager, RegistryAccess registryAccess, StructureTemplateManager structureTemplateManager) {
+public record StructurePieceSerializationContext(RegistryAccess registryAccess, StructureTemplateManager structureTemplateManager) {
     public static StructurePieceSerializationContext fromLevel(ServerLevel level);
 }
 //// StructurePieceType.java
@@ -83,11 +81,11 @@ public interface StructurePieceType {
     StructurePieceType NETHER_FOSSIL;
     StructurePieceType JIGSAW;
     StructurePiece load(StructurePieceSerializationContext context, CompoundTag tag);
-    public interface ContextlessType extends StructurePieceType {
+    interface ContextlessType extends StructurePieceType {
         StructurePiece load(CompoundTag tag);
         default StructurePiece load(StructurePieceSerializationContext context, CompoundTag tag);
     }
-    public interface StructureTemplateType extends StructurePieceType {
+    interface StructureTemplateType extends StructurePieceType {
         StructurePiece load(StructureTemplateManager structureTemplateManager, CompoundTag tag);
         default StructurePiece load(StructurePieceSerializationContext context, CompoundTag tag);
     }
@@ -103,6 +101,7 @@ public class StructurePiecesBuilder {
     public int moveBelowSeaLevel(int seaLevel, int minY, RandomSource random, int offset);
     public void moveInsideHeights(RandomSource random, int lowestAllowed, int highestAllowed);
     public PiecesContainer build();
+    public PiecesContainer buildOrThrow();
     public void clear();
     public boolean isEmpty();
     public BoundingBox getBoundingBox();

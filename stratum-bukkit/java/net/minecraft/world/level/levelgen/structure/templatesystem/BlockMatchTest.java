@@ -17,4 +17,7 @@ public class BlockMatchTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.BLOCK_TEST;
     }
+    public MapCodec<BlockMatchTest> codec() {
+        return CODEC;
+    }
 }

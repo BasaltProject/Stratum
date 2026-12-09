@@ -12,12 +12,12 @@ public class BlockBasedTestInstance extends GameTestInstance {
 //// BuiltinTestFunctions.java
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.ResourceKey;
 public class BuiltinTestFunctions implements TestFunctionLoader {
     public static final ResourceKey<Consumer<GameTestHelper>> ALWAYS_PASS;
     public static final Consumer<GameTestHelper> ALWAYS_PASS_INSTANCE;
-    public static Consumer<GameTestHelper> bootstrap(Registry<Consumer<GameTestHelper>> registry);
+    public static void bootstrap(WritableRegistry<Consumer<GameTestHelper>> registry);
     public void load(BiConsumer<ResourceKey<Consumer<GameTestHelper>>, Consumer<GameTestHelper>> register);
 }
 //// ExhaustedAttemptsException.java
@@ -83,12 +83,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 public class GameTestBatchFactory {
-    public static final TestDecorator DIRECT;
-    public static List<GameTestBatch> divideIntoBatches(Collection<Holder.Reference<GameTestInstance>> allTests, TestDecorator decorator, MinecraftServer server);
+    public static final GameTestBatchFactory.TestDecorator DIRECT;
+    public static List<GameTestBatch> divideIntoBatches(Collection<Holder.Reference<GameTestInstance>> allTests, GameTestBatchFactory.TestDecorator decorator, MinecraftServer server);
     public static GameTestRunner.GameTestBatcher fromGameTestInfo();
     public static GameTestRunner.GameTestBatcher fromGameTestInfo(int maxTestsPerBatch);
     public static GameTestBatch toGameTestBatch(Collection<GameTestInfo> tests, Holder<TestEnvironmentDefinition<?>> batch, int counter, ResourceKey<Level> dimension);
-    static record BatchKey(Holder<TestEnvironmentDefinition<?>> environment, ResourceKey<Level> dimension) {
+    record BatchKey(Holder<TestEnvironmentDefinition<?>> environment, ResourceKey<Level> dimension) {
     }
     public interface TestDecorator {
         Stream<GameTestInfo> decorate(Holder.Reference<GameTestInstance> test, ServerLevel level);
@@ -227,12 +227,13 @@ public class GameTestHelper {
     public <E extends Entity> E spawn(EntityType<E> entityType, int x, int y, int z);
     public <E extends Entity> E spawn(EntityType<E> entityType, float x, float y, float z);
     public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, BlockPos pos);
+    public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, BlockPos pos, EntitySpawnReason spawnReason);
     public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, int x, int y, int z);
     public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, Vec3 pos);
     public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, float x, float y, float z);
-    public void moveTo(Mob mob, float x, float y, float z);
-    public void moveTo(Mob mob, BlockPos pos);
-    public void moveTo(Mob mob, Vec3 pos);
+    public void moveTo(Entity entity, float x, float y, float z);
+    public void moveTo(Entity entity, BlockPos pos);
+    public void moveTo(Entity entity, Vec3 pos);
     public GameTestSequence walkTo(Mob mob, BlockPos targetPos, float speedModifier);
     public void pressButton(int x, int y, int z);
     public void pressButton(BlockPos buttonPos);
@@ -254,15 +255,19 @@ public class GameTestHelper {
     public void setBlock(int x, int y, int z, Block block);
     public void setBlock(int x, int y, int z, BlockState state);
     public void setBlock(BlockPos blockPos, Block block);
+    public void setBlock(BlockPos blockPos, Block block, int flags);
     public void setBlock(BlockPos blockPos, BlockState state);
+    public void setBlock(BlockPos blockPos, BlockState state, int flags);
     public void setBlock(BlockPos blockPos, Block block, Direction direction);
     public void setBlock(BlockPos blockPos, BlockState blockState, Direction direction);
     public void placeAt(Player player, ItemStack blockStack, BlockPos pos, Direction face);
     public void useItemOnBlock(Player player, Item item, BlockPos pos);
     public void assertBlockPresent(Block blockType, int x, int y, int z);
     public void assertBlockPresent(Block blockType, BlockPos pos);
+    public void assertBlockPresent(Block blockType, BlockPos from, BlockPos to);
     public void assertBlockPresent(Block blockType);
     public void assertBlockNotPresent(Block blockType, int x, int y, int z);
+    public void assertBlockNotPresent(Block blockType, BlockPos from, BlockPos to);
     public void assertBlockNotPresent(Block blockType, BlockPos pos);
     public void assertBlockTag(TagKey<Block> tag, BlockPos pos);
     public void succeedWhenBlockPresent(Block block, int x, int y, int z);
@@ -362,6 +367,7 @@ public class GameTestHelper {
     public void forEveryBlockInStructure(Consumer<BlockPos> forBlock);
     public void onEachTick(Runnable action);
     public void setBiome(ResourceKey<Biome> biome);
+    public static boolean isNonPlayerEntity(Entity entity);
     class TestBlockPlaceContext extends BlockPlaceContext {
         public TestBlockPlaceContext(Level level, InteractionHand hand, ItemStack itemStackInHand, BlockHitResult hitResult, Direction placeDirection);
         public Direction getNearestLookingDirection();
@@ -423,7 +429,7 @@ public class GameTestInfo {
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -432,7 +438,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 public abstract class GameTestInstance {
     public static final Codec<GameTestInstance> DIRECT_CODEC;
-    public static MapCodec<? extends GameTestInstance> bootstrap(Registry<MapCodec<? extends GameTestInstance>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends GameTestInstance>> registry);
     protected GameTestInstance(TestData<Holder<TestEnvironmentDefinition<?>>> info);
     public abstract void run(GameTestHelper helper);
     public abstract MapCodec<? extends GameTestInstance> codec();
@@ -491,31 +497,31 @@ import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 public class GameTestRunner {
     public static final int DEFAULT_TESTS_PER_ROW = 8;
-    protected GameTestRunner(GameTestBatcher batcher, Collection<GameTestBatch> batches, MinecraftServer server, GameTestTicker testTicker, StructureSpawner existingStructureSpawner, StructureSpawner newStructureSpawner, boolean haltOnError, boolean clearBetweenBatches);
+    protected GameTestRunner(GameTestRunner.GameTestBatcher batcher, Collection<GameTestBatch> batches, MinecraftServer server, GameTestTicker testTicker, GameTestRunner.StructureSpawner existingStructureSpawner, GameTestRunner.StructureSpawner newStructureSpawner, boolean haltOnError, boolean clearBetweenBatches);
     public List<GameTestInfo> getTestInfos();
     public void start();
     public void stop();
     public void rerunTest(GameTestInfo info);
     public void addListener(GameTestBatchListener listener);
-    public interface StructureSpawner {
-        StructureSpawner IN_PLACE;
-        StructureSpawner NOT_SET;
-        Optional<GameTestInfo> spawnStructure(GameTestInfo testInfo);
-        default void onBatchStart(MinecraftServer server);
-    }
     public static class Builder {
         private Builder(Collection<GameTestBatch> batches, MinecraftServer server);
-        public static Builder fromBatches(Collection<GameTestBatch> batches, MinecraftServer server);
-        public static Builder fromInfo(Collection<GameTestInfo> tests, MinecraftServer server);
-        public Builder haltOnError();
-        public Builder clearBetweenBatches();
-        public Builder newStructureSpawner(StructureSpawner structureSpawner);
-        public Builder existingStructureSpawner(StructureGridSpawner spawner);
-        public Builder batcher(GameTestBatcher batcher);
+        public static GameTestRunner.Builder fromBatches(Collection<GameTestBatch> batches, MinecraftServer server);
+        public static GameTestRunner.Builder fromInfo(Collection<GameTestInfo> tests, MinecraftServer server);
+        public GameTestRunner.Builder haltOnError();
+        public GameTestRunner.Builder clearBetweenBatches();
+        public GameTestRunner.Builder newStructureSpawner(GameTestRunner.StructureSpawner structureSpawner);
+        public GameTestRunner.Builder existingStructureSpawner(StructureGridSpawner spawner);
+        public GameTestRunner.Builder batcher(GameTestRunner.GameTestBatcher batcher);
         public GameTestRunner build();
     }
     public interface GameTestBatcher {
         Collection<GameTestBatch> batch(Collection<GameTestInfo> infos);
+    }
+    public interface StructureSpawner {
+        GameTestRunner.StructureSpawner IN_PLACE;
+        GameTestRunner.StructureSpawner NOT_SET;
+        Optional<GameTestInfo> spawnStructure(GameTestInfo testInfo);
+        default void onBatchStart(MinecraftServer server);
     }
 }
 //// GameTestSequence.java
@@ -531,11 +537,10 @@ public class GameTestSequence {
     public GameTestSequence thenExecuteFor(int delta, Runnable check);
     public void thenSucceed();
     public void thenFail(Supplier<GameTestException> e);
-    public Condition thenTrigger();
+    public GameTestSequence.Condition thenTrigger();
     public void tickAndContinue(int tick);
     public void tickAndFailIfNotComplete(int tick);
     public class Condition {
-        public Condition();
         public void trigger(int time);
         public void assertTriggeredThisTick();
     }
@@ -549,7 +554,7 @@ import java.util.stream.Stream;
 import net.minecraft.CrashReport;
 import net.minecraft.SystemReport;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -564,7 +569,7 @@ public class GameTestServer extends MinecraftServer {
     public static GameTestServer create(Thread serverThread, LevelStorageSource.LevelStorageAccess levelStorageSource, PackRepository packRepository, Optional<String> testSelection, boolean verify, int repeatCount);
     private GameTestServer(Thread serverThread, LevelStorageSource.LevelStorageAccess levelStorageSource, PackRepository packRepository, WorldStem worldStem, Optional<String> testSelection, boolean verify, int repeatCount);
     protected boolean initServer();
-    public static Stream<Holder.Reference<GameTestInstance>> getTestsForSelection(RegistryAccess registries, String selection);
+    public static Stream<Holder.Reference<GameTestInstance>> getTestsForSelection(HolderLookup.Provider registries, String selection);
     protected void tickServer(BooleanSupplier haveTime);
     protected SampleLogger getTickTimeLogger();
     public boolean isTickTimeLoggingEnabled();
@@ -585,16 +590,16 @@ public class GameTestServer extends MinecraftServer {
     public boolean shouldInformAdmins();
     public boolean isSingleplayerOwner(NameAndId nameAndId);
     public int getMaxPlayers();
+    static class MockProfileResolver implements ProfileResolver {
+        public Optional<GameProfile> fetchByName(String name);
+        public Optional<GameProfile> fetchById(UUID id);
+    }
     static class MockUserNameToIdResolver implements UserNameToIdResolver {
         public void add(NameAndId nameAndId);
         public Optional<NameAndId> get(String name);
         public Optional<NameAndId> get(UUID id);
         public void resolveOfflineUsers(boolean value);
         public void save();
-    }
-    static class MockProfileResolver implements ProfileResolver {
-        public Optional<GameProfile> fetchByName(String name);
-        public Optional<GameProfile> fetchById(UUID id);
     }
 }
 //// GameTestTicker.java
@@ -605,7 +610,7 @@ public class GameTestTicker {
     public void clear();
     public void setRunner(GameTestRunner runner);
     public void tick();
-    static enum State {
+    enum State {
         IDLE, RUNNING, HALTING;
     }
 }
@@ -734,11 +739,7 @@ public class StructureUtils {
 }
 //// TestCommand.java
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandBuildContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -747,10 +748,14 @@ public class TestCommand {
     public static final int TEST_FULL_SEARCH_RADIUS = 250;
     public static final int VERIFY_TEST_GRID_AXIS_SIZE = 10;
     public static final int VERIFY_TEST_BATCH_SIZE = 100;
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context);
-    public static CompletableFuture<Suggestions> suggestTestFunction(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder);
+    public static final SuggestionProvider<CommandSourceStack> SUGGEST_TEST_INSTANCE_IDS;
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher);
     public static int trackAndStartRunner(CommandSourceStack source, GameTestRunner runner);
-    static record Info(ServerPlayer player, BlockPos playerPos, BlockPos testPos, int surfaceY) {
+    record Info(ServerPlayer player, BlockPos playerPos, BlockPos testPos, int surfaceY) {
+    }
+    record TestBatchSummaryDisplayer(CommandSourceStack source) implements GameTestBatchListener {
+        public void testBatchStarting(GameTestBatch batch);
+        public void testBatchFinished(GameTestBatch batch);
     }
     public static final class TestSummaryDisplayer implements GameTestListener {
         public TestSummaryDisplayer(CommandSourceStack source, MultipleTestTracker tracker);
@@ -758,10 +763,6 @@ public class TestCommand {
         public void testPassed(GameTestInfo testInfo, GameTestRunner runner);
         public void testFailed(GameTestInfo testInfo, GameTestRunner runner);
         public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner);
-    }
-    static record TestBatchSummaryDisplayer(CommandSourceStack source) implements GameTestBatchListener {
-        public void testBatchStarting(GameTestBatch batch);
-        public void testBatchFinished(GameTestBatch batch);
     }
 }
 //// TestData.java
@@ -784,7 +785,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
@@ -797,63 +798,63 @@ import net.minecraft.world.timeline.Timeline;
 public interface TestEnvironmentDefinition<SavedDataType> {
     Codec<TestEnvironmentDefinition<?>> DIRECT_CODEC;
     Codec<Holder<TestEnvironmentDefinition<?>>> CODEC;
-    static MapCodec<? extends TestEnvironmentDefinition<?>> bootstrap(Registry<MapCodec<? extends TestEnvironmentDefinition<?>>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends TestEnvironmentDefinition<?>>> registry);
     SavedDataType setup(ServerLevel level);
     void teardown(ServerLevel level, SavedDataType saveData);
     MapCodec<? extends TestEnvironmentDefinition<SavedDataType>> codec();
-    static <T> Activation<T> activate(TestEnvironmentDefinition<T> environment, ServerLevel level);
-    public static class Activation<T> {
+    static <T> TestEnvironmentDefinition.Activation<T> activate(TestEnvironmentDefinition<T> environment, ServerLevel level);
+    class Activation<T> {
         private Activation(T value, TestEnvironmentDefinition<T> definition, ServerLevel level);
         public void teardown();
     }
-    public static record Weather(Type weather) implements TestEnvironmentDefinition<Type> {
-        public static final MapCodec<Weather> CODEC;
-        public Type setup(ServerLevel level);
-        public void teardown(ServerLevel level, Type saveData);
-        public MapCodec<Weather> codec();
-        public static enum Type implements StringRepresentable {
+    record AllOf(List<Holder<TestEnvironmentDefinition<?>>> definitions) implements TestEnvironmentDefinition<List<? extends TestEnvironmentDefinition.Activation<?>>> {
+        public static final MapCodec<TestEnvironmentDefinition.AllOf> CODEC;
+        public AllOf(TestEnvironmentDefinition<?>... defs);
+        public List<? extends TestEnvironmentDefinition.Activation<?>> setup(ServerLevel level);
+        public void teardown(ServerLevel level, List<? extends TestEnvironmentDefinition.Activation<?>> activations);
+        public MapCodec<TestEnvironmentDefinition.AllOf> codec();
+    }
+    record ClockTime(Holder<WorldClock> clock, int time) implements TestEnvironmentDefinition<Long> {
+        public static final MapCodec<TestEnvironmentDefinition.ClockTime> CODEC;
+        public Long setup(ServerLevel level);
+        public void teardown(ServerLevel level, Long saveData);
+        public MapCodec<TestEnvironmentDefinition.ClockTime> codec();
+    }
+    record Functions(Optional<Identifier> setupFunction, Optional<Identifier> teardownFunction) implements TestEnvironmentDefinition<Unit> {
+        public static final MapCodec<TestEnvironmentDefinition.Functions> CODEC;
+        public Unit setup(ServerLevel level);
+        public void teardown(ServerLevel level, Unit saveData);
+        public MapCodec<TestEnvironmentDefinition.Functions> codec();
+    }
+    record SetDifficulty(Difficulty difficulty) implements TestEnvironmentDefinition<Difficulty> {
+        public static final MapCodec<TestEnvironmentDefinition.SetDifficulty> CODEC;
+        public Difficulty setup(ServerLevel level);
+        public void teardown(ServerLevel level, Difficulty saveData);
+        public MapCodec<TestEnvironmentDefinition.SetDifficulty> codec();
+    }
+    record SetGameRules(GameRuleMap gameRulesMap) implements TestEnvironmentDefinition<GameRuleMap> {
+        public static final MapCodec<TestEnvironmentDefinition.SetGameRules> CODEC;
+        public GameRuleMap setup(ServerLevel level);
+        public void teardown(ServerLevel level, GameRuleMap saveData);
+        public MapCodec<TestEnvironmentDefinition.SetGameRules> codec();
+    }
+    record Timelines(List<Holder<Timeline>> timelines) implements TestEnvironmentDefinition<EnvironmentAttributeSystem> {
+        public static final MapCodec<TestEnvironmentDefinition.Timelines> CODEC;
+        public EnvironmentAttributeSystem setup(ServerLevel level);
+        public void teardown(ServerLevel level, EnvironmentAttributeSystem saveData);
+        public MapCodec<TestEnvironmentDefinition.Timelines> codec();
+    }
+    record Weather(TestEnvironmentDefinition.Weather.Type weather) implements TestEnvironmentDefinition<TestEnvironmentDefinition.Weather.Type> {
+        public static final MapCodec<TestEnvironmentDefinition.Weather> CODEC;
+        public TestEnvironmentDefinition.Weather.Type setup(ServerLevel level);
+        public void teardown(ServerLevel level, TestEnvironmentDefinition.Weather.Type saveData);
+        public MapCodec<TestEnvironmentDefinition.Weather> codec();
+        public enum Type implements StringRepresentable {
             CLEAR, RAIN, THUNDER;
-            public static final Codec<Type> CODEC;
+            public static final Codec<TestEnvironmentDefinition.Weather.Type> CODEC;
             public void apply(ServerLevel level);
             public String getSerializedName();
         }
-    }
-    public static record ClockTime(Holder<WorldClock> clock, int time) implements TestEnvironmentDefinition<Long> {
-        public static final MapCodec<ClockTime> CODEC;
-        public Long setup(ServerLevel level);
-        public void teardown(ServerLevel level, Long saveData);
-        public MapCodec<ClockTime> codec();
-    }
-    public static record SetGameRules(GameRuleMap gameRulesMap) implements TestEnvironmentDefinition<GameRuleMap> {
-        public static final MapCodec<SetGameRules> CODEC;
-        public GameRuleMap setup(ServerLevel level);
-        public void teardown(ServerLevel level, GameRuleMap saveData);
-        public MapCodec<SetGameRules> codec();
-    }
-    public static record Functions(Optional<Identifier> setupFunction, Optional<Identifier> teardownFunction) implements TestEnvironmentDefinition<Unit> {
-        public static final MapCodec<Functions> CODEC;
-        public Unit setup(ServerLevel level);
-        public void teardown(ServerLevel level, Unit saveData);
-        public MapCodec<Functions> codec();
-    }
-    public static record AllOf(List<Holder<TestEnvironmentDefinition<?>>> definitions) implements TestEnvironmentDefinition<List<? extends Activation<?>>> {
-        public static final MapCodec<AllOf> CODEC;
-        public AllOf(TestEnvironmentDefinition<?>... defs);
-        public List<? extends Activation<?>> setup(ServerLevel level);
-        public void teardown(ServerLevel level, List<? extends Activation<?>> activations);
-        public MapCodec<AllOf> codec();
-    }
-    public static record Timelines(List<Holder<Timeline>> timelines) implements TestEnvironmentDefinition<EnvironmentAttributeSystem> {
-        public static final MapCodec<Timelines> CODEC;
-        public EnvironmentAttributeSystem setup(ServerLevel level);
-        public void teardown(ServerLevel level, EnvironmentAttributeSystem saveData);
-        public MapCodec<Timelines> codec();
-    }
-    public static record SetDifficulty(Difficulty difficulty) implements TestEnvironmentDefinition<Difficulty> {
-        public static final MapCodec<SetDifficulty> CODEC;
-        public Difficulty setup(ServerLevel level);
-        public void teardown(ServerLevel level, Difficulty saveData);
-        public MapCodec<SetDifficulty> codec();
     }
 }
 //// TestFinder.java
@@ -867,14 +868,14 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 public class TestFinder implements TestInstanceFinder, TestPosFinder {
     public Stream<GlobalPos> findTestPos();
-    public static Builder builder();
+    public static TestFinder.Builder builder();
     private TestFinder(CommandSourceStack source, TestInstanceFinder testInstanceFinder, TestPosFinder testPosFinder);
     public CommandSourceStack source();
     public Stream<Holder.Reference<GameTestInstance>> findTests();
     public static class Builder {
         public Builder();
         private Builder(UnaryOperator<Supplier<Stream<Holder.Reference<GameTestInstance>>>> testFinderWrapper, UnaryOperator<Supplier<Stream<GlobalPos>>> structureBlockPosFinderWrapper);
-        public Builder createMultipleCopies(int amount);
+        public TestFinder.Builder createMultipleCopies(int amount);
         public TestFinder radius(CommandContext<CommandSourceStack> sourceStack, int radius);
         public TestFinder nearest(CommandContext<CommandSourceStack> sourceStack);
         public TestFinder allNearby(CommandContext<CommandSourceStack> sourceStack);
@@ -888,12 +889,12 @@ public class TestFinder implements TestInstanceFinder, TestPosFinder {
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.ResourceKey;
 public interface TestFunctionLoader {
     List<TestFunctionLoader> ALL_LOADERS;
     static void registerLoader(TestFunctionLoader loader);
-    static void runLoaders(Registry<Consumer<GameTestHelper>> registry);
+    static void runLoaders(WritableRegistry<Consumer<GameTestHelper>> registry);
     void load(BiConsumer<ResourceKey<Consumer<GameTestHelper>>, Consumer<GameTestHelper>> register);
 }
 //// TestInstanceFinder.java

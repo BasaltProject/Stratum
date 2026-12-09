@@ -3,9 +3,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.WatchEvent;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
+import java.nio.file.WatchEvent.Kind;
+import java.nio.file.WatchEvent.Modifier;
 import net.minecraft.util.filefix.virtualfilesystem.exception.CowFSNoSuchFileException;
 public class CopyOnWriteFSPath implements Path {
     private CopyOnWriteFSPath(Path path, CopyOnWriteFileSystem fs, boolean isAbsolute);
@@ -28,7 +29,7 @@ public class CopyOnWriteFSPath implements Path {
     public URI toUri();
     public CopyOnWriteFSPath toAbsolutePath();
     public CopyOnWriteFSPath toRealPath(LinkOption... options) throws CowFSNoSuchFileException;
-    public WatchKey register(WatchService watcher, WatchEvent.Kind<?>[] events, WatchEvent.Modifier... modifiers) throws IOException;
+    public WatchKey register(WatchService watcher, Kind<?>[] events, Modifier... modifiers) throws IOException;
     public int compareTo(Path other);
     public String toString();
     public boolean equals(Object o);
@@ -49,6 +50,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.LinkOption;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
+import java.nio.file.DirectoryStream.Filter;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.FileAttributeView;
@@ -65,7 +67,7 @@ public class CopyOnWriteFSProvider extends FileSystemProvider {
     public Path getPath(URI uri);
     public SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException;
     public FileChannel newFileChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException;
-    public DirectoryStream<Path> newDirectoryStream(Path dir, DirectoryStream.Filter<? super Path> filter) throws IOException;
+    public DirectoryStream<Path> newDirectoryStream(Path dir, Filter<? super Path> filter) throws IOException;
     public void createDirectory(Path dir, FileAttribute<?>... attrs) throws IOException;
     public void delete(Path path) throws IOException;
     public void copy(Path source, Path target, CopyOption... options) throws IOException;
@@ -135,13 +137,13 @@ public class CopyOnWriteFileSystem extends FileSystem {
     public Path tmpDirectory();
     Path createTemporaryFilePath();
     public FileSystem backingFileSystem();
-    public Moves collectMoveOperations(Path outPath);
+    public CopyOnWriteFileSystem.Moves collectMoveOperations(Path outPath);
     public static void createDirectories(List<Path> directories) throws IOException;
     public static void hardLinkFiles(List<FileMove> moves) throws IOException;
     public static void moveFiles(List<FileMove> moves) throws IOException;
     public static void moveFilesWithRetry(List<FileMove> moves, CopyOption... options) throws IOException;
     public static List<FileMove> tryRevertMoves(List<FileMove> moves, CopyOption... options);
-    public static record Moves(List<Path> directories, List<FileMove> copiedFiles, List<FileMove> preexistingFiles) {
+    public record Moves(List<Path> directories, List<FileMove> copiedFiles, List<FileMove> preexistingFiles) {
     }
 }
 //// DirectoryNode.java

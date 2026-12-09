@@ -2,6 +2,7 @@
 package net.minecraft.network.protocol.common;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.PacketType;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 public class CommonPacketTypes {
     public static final PacketType<ClientboundClearDialogPacket> CLIENTBOUND_CLEAR_DIALOG = new PacketType<>(PacketFlow.CLIENTBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("clear_dialog"));
     public static final PacketType<ClientboundCustomPayloadPacket> CLIENTBOUND_CUSTOM_PAYLOAD = new PacketType<>(PacketFlow.CLIENTBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("custom_payload"));
@@ -23,4 +24,5 @@ public class CommonPacketTypes {
     public static final PacketType<ServerboundPongPacket> SERVERBOUND_PONG = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("pong"));
     public static final PacketType<ServerboundResourcePackPacket> SERVERBOUND_RESOURCE_PACK = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("resource_pack"));
     public static final PacketType<ServerboundCustomClickActionPacket> SERVERBOUND_CUSTOM_CLICK_ACTION = new PacketType<>(PacketFlow.SERVERBOUND, net.minecraft.resources.Identifier.withDefaultNamespace("custom_click_action"));
+    public static final PacketType<ClientboundCommandsPacket> CLIENTBOUND_COMMANDS = null;
 }

@@ -212,4 +212,11 @@ public class BlockFamilies {
     public static BlockFamily getFamily(Block base) {
         return kFamilies.get(base);
     }
+    public static final BlockFamily PACKED_ICE = null;
+    public static final BlockFamily PACKED_ICE_BRICKS = null;
+    public static final BlockFamily SNOW_BLOCK = null;
+    public static final BlockFamily SNOW_BRICKS = null;
+    public static final BlockFamily CALCITE = null;
+    public static final BlockFamily POLISHED_CALCITE = null;
+    public static final BlockFamily POLISHED_CALCITE_BRICKS = null;
 }

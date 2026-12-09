@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import java.util.Optional;
 public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
     protected LeavesBlock(int index) {
         super(index);
@@ -76,5 +77,8 @@ public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
     }
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return super.getStateForPlacement(context);
+    }
+    public LeavesBlock(Optional<AmbientLeavesBlockSoundPlayer> ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties) {
+        super((int) 0);
     }
 }

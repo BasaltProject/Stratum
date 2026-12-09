@@ -66,4 +66,6 @@ public abstract class AbstractHurtingProjectile extends Projectile {
     }
     protected void onDeflection(boolean byAttack) {
         }
+    public void killFromHeight() {
+    }
 }

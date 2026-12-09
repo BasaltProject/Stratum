@@ -8,4 +8,6 @@ public class GiveCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "give");
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

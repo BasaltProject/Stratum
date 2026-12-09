@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetRandomDyesFunction extends LootItemConditionalFunction {
     public static final MapCodec<SetRandomDyesFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetRandomDyesFunction.class, "MAP_CODEC");
     private final Holder<ContextIntProvider> numberOfDyes;
@@ -26,5 +27,8 @@ public class SetRandomDyesFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> withCount(Holder<ContextIntProvider> numberOfDyes) {
         return simpleBuilder(condition -> new SetRandomDyesFunction(condition, numberOfDyes));
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

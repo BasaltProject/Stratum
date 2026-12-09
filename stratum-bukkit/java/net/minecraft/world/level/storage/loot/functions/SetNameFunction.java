@@ -28,7 +28,7 @@ public class SetNameFunction extends LootItemConditionalFunction {
     public MapCodec<SetNameFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of();
     }
     public static UnaryOperator<Component> createResolver(LootContext context, LootContext. EntityTarget entityTarget) {

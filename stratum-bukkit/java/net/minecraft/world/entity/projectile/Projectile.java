@@ -209,4 +209,12 @@ public abstract class Projectile extends Entity implements TraceableEntity {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         return super.hurtServer(level, source, damage);
     }
+    public void addBubbleParticles(Vec3 position) {
+    }
+    public boolean ownerCanBreakBlock(ServerLevel level, BlockInWorld blockInWorld) {
+        return false;
+    }
+    public double getTrajectoryCorrectionFactor() {
+        return (double) 0;
+    }
 }

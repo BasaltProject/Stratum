@@ -51,7 +51,7 @@ public class LootPool implements Validatable, org.basaltmc.stratum.bukkit.loot.L
     public static Builder lootPool() {
         return new Builder();
     }
-    public static class Builder implements FunctionUserBuilder<Builder>, ConditionUserBuilder<Builder> {
+    public static class Builder implements FunctionUserBuilder<LootPool.Builder>, ConditionUserBuilder<LootPool.Builder> {
         private final List<LootPoolEntryContainer.Builder<?>> entries = new java.util.ArrayList<>();
         private final List<Holder<LootItemCondition>> conditions = new java.util.ArrayList<>();
         private final List<Holder<LootItemFunction>> functions = new java.util.ArrayList<>();

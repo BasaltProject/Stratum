@@ -2,24 +2,23 @@
 package net.minecraft.commands.synchronization;
 
 import com.google.gson.JsonObject;
-import com.mojang.brigadier.arguments.ArgumentType;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.network.FriendlyByteBuf;
 
-public class SingletonArgumentInfo<A extends ArgumentType<?>> implements ArgumentTypeInfo<A, SingletonArgumentInfo<A>.Template> {
+public class SingletonArgumentInfo<A> implements ArgumentTypeInfo<A, SingletonArgumentInfo<A>.Template> {
     private final Template template;
 
     private SingletonArgumentInfo(Function<CommandBuildContext, A> constructor) {
         this.template = new Template(constructor);
     }
 
-    public static <T extends ArgumentType<?>> SingletonArgumentInfo<T> contextFree(Supplier<T> constructor) {
+    public static <T> SingletonArgumentInfo<T> contextFree(Supplier<T> constructor) {
         return new SingletonArgumentInfo<>(context -> constructor.get());
     }
 
-    public static <T extends ArgumentType<?>> SingletonArgumentInfo<T> contextAware(Function<CommandBuildContext, T> constructor) {
+    public static <T> SingletonArgumentInfo<T> contextAware(Function<CommandBuildContext, T> constructor) {
         return new SingletonArgumentInfo<>(constructor);
     }
 

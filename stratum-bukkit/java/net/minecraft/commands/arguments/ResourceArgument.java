@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -24,7 +25,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.timeline.Timeline;
-public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
+public class ResourceArgument<T> implements SerializableArgument.ContextFree<Holder.Reference<T>> {
+    public static final SerializableArgument.Type<ResourceArgument<?>> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     public static final Dynamic2CommandExceptionType ERROR_UNKNOWN_RESOURCE = new com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType((id, registry) -> new com.mojang.brigadier.LiteralMessage("Unknown " + registry + ": " + id));
     public static final Dynamic3CommandExceptionType ERROR_INVALID_RESOURCE_TYPE = new com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType((id, type, expected) -> new com.mojang.brigadier.LiteralMessage("Resource " + id + " is of type " + type + ", expected " + expected));
     private ResourceKey<? extends Registry<T>> registryKey;
@@ -32,8 +41,8 @@ public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
         this.registryKey = registryKey;
         
     }
-    public static <T> ResourceArgument<T> resource(CommandBuildContext context, ResourceKey<? extends Registry<T>> key) {
-        return new ResourceArgument<>(context, key);
+    public static <T> ArgumentType<Holder.Reference<T>> resource(CommandBuildContext context, ResourceKey<? extends Registry<T>> key) {
+        return new ResourceArgument<>(context, key).toBrigadier();
     }
     public static <T> Holder.Reference<T> getResource(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registryKey) throws CommandSyntaxException {
         Holder.Reference<T> holder = context.getArgument(name, Holder.Reference.class);
@@ -62,7 +71,7 @@ public class ResourceArgument<T> implements ArgumentType<Holder.Reference<T>> {
         Registry<T> registry = net.minecraft.server.MinecraftServer.getServer().registryAccess().<T>lookupOrThrow(registryKey);
         return registry.get(id).orElseThrow(() -> ERROR_UNKNOWN_RESOURCE.create(id, registryKey.identifier()));
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         Registry<T> registry = net.minecraft.server.MinecraftServer.getServer().registryAccess().<T>lookupOrThrow(registryKey);
         String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
         for (net.minecraft.resources.Identifier id : registry.keySet()) {

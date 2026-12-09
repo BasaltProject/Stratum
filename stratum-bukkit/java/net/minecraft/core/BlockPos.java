@@ -362,4 +362,10 @@ public class BlockPos extends Vec3i {
     public static enum TraversalNodeStatus {
         ACCEPT, SKIP, STOP;
     }
+    public static Iterable<BlockPos> horizontalRays(BlockPos origin, int distance) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.BlockPos#horizontalRays");
+    }
+    public static Iterable<BlockPos> horizontalAtDistance(BlockPos origin, int distance) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.BlockPos#horizontalAtDistance");
+    }
 }

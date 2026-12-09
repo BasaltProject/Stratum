@@ -107,5 +107,9 @@ public class SamplerContext {
         long valueKey;
         ScopedDensityBuffer buffer;
         DensityVolume volume;
+            public void clear() {
+        }
+}
+    public void clearCaches() {
     }
 }

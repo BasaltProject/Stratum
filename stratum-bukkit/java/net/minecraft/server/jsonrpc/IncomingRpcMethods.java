@@ -12,6 +12,7 @@ import net.minecraft.server.jsonrpc.methods.OperatorService;
 import net.minecraft.server.jsonrpc.methods.PlayerService;
 import net.minecraft.server.jsonrpc.methods.ServerSettingsService;
 import net.minecraft.server.jsonrpc.methods.ServerStateService;
+import net.minecraft.core.WritableRegistry;
 
 public class IncomingRpcMethods {
     private interface Table {
@@ -216,5 +217,7 @@ public class IncomingRpcMethods {
             GameRulesService::get, "gamerules", Schema.TYPED_GAME_RULE_SCHEMA.asRef().asArray());
         call(target, "gamerules/update", "Update game rule value",
             GameRulesService::update, "gamerule", Schema.UNTYPED_GAME_RULE_SCHEMA.asRef(), "gamerule", Schema.TYPED_GAME_RULE_SCHEMA.asRef());
+    }
+    public static void bootstrap(WritableRegistry<IncomingRpcMethod<?, ?>> methodRegistry) {
     }
 }

@@ -11,11 +11,11 @@ public class Attribute {
     public double getDefaultValue();
     public boolean isClientSyncable();
     public Attribute setSyncable(boolean syncable);
-    public Attribute setSentiment(Sentiment sentiment);
+    public Attribute setSentiment(Attribute.Sentiment sentiment);
     public double sanitizeValue(double value);
     public String getDescriptionId();
     public ChatFormatting getStyle(boolean valueIncrease);
-    public static enum Sentiment {
+    public enum Sentiment {
         POSITIVE, NEUTRAL, NEGATIVE;
         public ChatFormatting getStyle(boolean valueIncrease);
     }
@@ -50,11 +50,11 @@ public class AttributeInstance {
     public void removeModifiers();
     public double getValue();
     public void replaceFrom(AttributeInstance other);
-    public Packed pack();
-    public void apply(Packed packed);
-    public static record Packed(Holder<Attribute> attribute, double baseValue, List<AttributeModifier> modifiers) {
-        public static final Codec<Packed> CODEC;
-        public static final Codec<List<Packed>> LIST_CODEC;
+    public AttributeInstance.Packed pack();
+    public void apply(AttributeInstance.Packed packed);
+    public record Packed(Holder<Attribute> attribute, double baseValue, List<AttributeModifier> modifiers) {
+        public static final Codec<AttributeInstance.Packed> CODEC;
+        public static final Codec<List<AttributeInstance.Packed>> LIST_CODEC;
     }
 }
 //// AttributeMap.java
@@ -88,20 +88,18 @@ public class AttributeMap {
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
-public record AttributeModifier(Identifier id, double amount, Operation operation) {
+public record AttributeModifier(Identifier id, double amount, AttributeModifier.Operation operation) {
     public static final MapCodec<AttributeModifier> MAP_CODEC;
     public static final Codec<AttributeModifier> CODEC;
     public static final StreamCodec<ByteBuf, AttributeModifier> STREAM_CODEC;
     public boolean is(Identifier id);
-    public static enum Operation implements StringRepresentable {
+    public enum Operation implements StringRepresentable {
         ADD_VALUE, ADD_MULTIPLIED_BASE, ADD_MULTIPLIED_TOTAL;
-        public static final IntFunction<Operation> BY_ID;
-        public static final StreamCodec<ByteBuf, Operation> STREAM_CODEC;
-        public static final Codec<Operation> CODEC;
+        public static final StreamCodec<ByteBuf, AttributeModifier.Operation> STREAM_CODEC;
+        public static final Codec<AttributeModifier.Operation> CODEC;
         public int id();
         public String getSerializedName();
     }
@@ -117,18 +115,17 @@ public class AttributeSupplier {
     public double getBaseValue(Holder<Attribute> attribute);
     public double getModifierValue(Holder<Attribute> attribute, Identifier id);
     public AttributeInstance createInstance(Consumer<AttributeInstance> onDirty, Holder<Attribute> attribute);
-    public static Builder builder();
+    public static AttributeSupplier.Builder builder();
     public boolean hasAttribute(Holder<Attribute> attribute);
     public boolean hasModifier(Holder<Attribute> attribute, Identifier modifier);
     public static class Builder {
-        public Builder add(Holder<Attribute> attribute);
-        public Builder add(Holder<Attribute> attribute, double baseValue);
+        public AttributeSupplier.Builder add(Holder<Attribute> attribute);
+        public AttributeSupplier.Builder add(Holder<Attribute> attribute, double baseValue);
         public AttributeSupplier build();
     }
 }
 //// Attributes.java
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 public class Attributes {
     public static final double DEFAULT_ATTACK_SPEED = 4.0;
     public static final Holder<Attribute> AIR_DRAG_MODIFIER;
@@ -171,7 +168,6 @@ public class Attributes {
     public static final Holder<Attribute> WATER_MOVEMENT_EFFICIENCY;
     public static final Holder<Attribute> WAYPOINT_TRANSMIT_RANGE;
     public static final Holder<Attribute> WAYPOINT_RECEIVE_RANGE;
-    public static Holder<Attribute> bootstrap(Registry<Attribute> registry);
 }
 //// DefaultAttributes.java
 import net.minecraft.world.entity.EntityType;

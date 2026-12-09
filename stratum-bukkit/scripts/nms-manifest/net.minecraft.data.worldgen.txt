@@ -2,26 +2,26 @@
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public class AbandonedCampStructurePools {
-    public static final AbandonedCampStructure BAMBOO_JUNGLE;
-    public static final AbandonedCampStructure BIRCH_FOREST;
-    public static final AbandonedCampStructure CHERRY_GROVE;
-    public static final AbandonedCampStructure DAPPLED_FOREST;
-    public static final AbandonedCampStructure FLOWER_FOREST;
-    public static final AbandonedCampStructure FOREST;
-    public static final AbandonedCampStructure MEADOW;
-    public static final AbandonedCampStructure OLD_GROWTH_BIRCH_FOREST;
-    public static final AbandonedCampStructure OLD_GROWTH_PINE_TAIGA;
-    public static final AbandonedCampStructure OLD_GROWTH_SPRUCE_TAIGA;
-    public static final AbandonedCampStructure PALE_GARDEN;
-    public static final AbandonedCampStructure SAVANNA;
-    public static final AbandonedCampStructure SNOWY_TAIGA;
-    public static final AbandonedCampStructure SPARSE_JUNGLE;
-    public static final AbandonedCampStructure SWAMP;
-    public static final AbandonedCampStructure TAIGA;
-    public static final AbandonedCampStructure WINDSWEPT_FOREST;
-    public static final AbandonedCampStructure WOODED_BADLANDS;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure BAMBOO_JUNGLE;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure BIRCH_FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure CHERRY_GROVE;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure DAPPLED_FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure FLOWER_FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure MEADOW;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure OLD_GROWTH_BIRCH_FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure OLD_GROWTH_PINE_TAIGA;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure OLD_GROWTH_SPRUCE_TAIGA;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure PALE_GARDEN;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure SAVANNA;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure SNOWY_TAIGA;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure SPARSE_JUNGLE;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure SWAMP;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure TAIGA;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure WINDSWEPT_FOREST;
+    public static final AbandonedCampStructurePools.AbandonedCampStructure WOODED_BADLANDS;
     public static void bootstrap(BootstrapContext<StructureTemplatePool> context);
-    public static record AbandonedCampStructure(ResourceKey<StructureTemplatePool> campStructureDirectory, ResourceKey<StructureTemplatePool> tentStructureDirectory, String name) {
+    public record AbandonedCampStructure(ResourceKey<StructureTemplatePool> campStructureDirectory, ResourceKey<StructureTemplatePool> tentStructureDirectory, String name) {
     }
 }
 //// AncientCityStructurePieces.java
@@ -79,6 +79,8 @@ public class BiomeDefaultFeatures {
     public static void addSculk(BiomeGenerationSettings.Builder builder);
     public static void addDefaultOres(BiomeGenerationSettings.Builder builder);
     public static void addDefaultOres(BiomeGenerationSettings.Builder builder, boolean largeCopperBlobs);
+    public static void addIceCaveOres(BiomeGenerationSettings.Builder builder);
+    public static void addIceCaveUndergroundVariety(BiomeGenerationSettings.Builder builder);
     public static void addExtraGold(BiomeGenerationSettings.Builder builder);
     public static void addExtraEmeralds(BiomeGenerationSettings.Builder builder);
     public static void addInfestedStone(BiomeGenerationSettings.Builder builder);
@@ -103,6 +105,7 @@ public class BiomeDefaultFeatures {
     public static void addShatteredSavannaTrees(BiomeGenerationSettings.Builder builder);
     public static void addLushCavesVegetationFeatures(BiomeGenerationSettings.Builder builder);
     public static void addSulfurCavesFeatures(BiomeGenerationSettings.Builder builder);
+    public static void addIceCavesFeatures(BiomeGenerationSettings.Builder builder);
     public static void addLushCavesSpecialOres(BiomeGenerationSettings.Builder builder);
     public static void addMountainTrees(BiomeGenerationSettings.Builder builder);
     public static void addMountainForestTrees(BiomeGenerationSettings.Builder builder);

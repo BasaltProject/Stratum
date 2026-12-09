@@ -180,4 +180,6 @@ public class MerchantMenu extends AbstractContainerMenu {
     public int getFutureTraderXp() {
         return (int) 0;
     }
+    public void registerUpdateListener(Runnable onTradesChanged) {
+    }
 }

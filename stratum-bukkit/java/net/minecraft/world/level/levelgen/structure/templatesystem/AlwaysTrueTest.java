@@ -20,4 +20,7 @@ public class AlwaysTrueTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.ALWAYS_TRUE_TEST;
     }
+    public MapCodec<AlwaysTrueTest> codec() {
+        return CODEC;
+    }
 }

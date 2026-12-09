@@ -6,7 +6,7 @@ import org.basaltmc.stratum.bukkit.item.Nbt;
 public final class BasaltUnsafe extends UnsafeValuesBase {
     static final BasaltUnsafe INSTANCE = new BasaltUnsafe();
 
-    private static final int kDataVersion = 5023;
+    private static final int kDataVersion = 5136;
     private static final int kFirstNumericVersion = 99;
     private static final int kFirstItemOnlyId = 256;
 
@@ -176,7 +176,7 @@ public final class BasaltUnsafe extends UnsafeValuesBase {
         return org.basaltmc.stratum.bukkit.legacy.LegacyMaterials.toLegacy(material);
     }
 
-    private static final int kProtocol = 777;
+    private static final int kProtocol = 778;
 
     @Override
     public int getProtocolVersion() {

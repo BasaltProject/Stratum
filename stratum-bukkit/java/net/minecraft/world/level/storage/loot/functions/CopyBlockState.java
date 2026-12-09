@@ -39,7 +39,7 @@ public class CopyBlockState extends LootItemConditionalFunction {
     public MapCodec<CopyBlockState> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.BLOCK_STATE);
     }
     protected ItemStack run(ItemStack itemStack, LootContext context) {

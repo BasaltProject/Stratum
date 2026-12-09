@@ -29,16 +29,16 @@ import net.minecraft.nbt.CompoundTag;
 public class SnbtToNbt implements DataProvider {
     public SnbtToNbt(PackOutput output, Path inputFolder);
     public SnbtToNbt(PackOutput output, Iterable<Path> inputFolders);
-    public SnbtToNbt addFilter(Filter filter);
+    public SnbtToNbt addFilter(SnbtToNbt.Filter filter);
     public CompletableFuture<?> run(CachedOutput cache);
     public final String getName();
-    static record TaskResult(String name, byte[] payload, HashCode hash) {
+    public interface Filter {
+        CompoundTag apply(String name, CompoundTag input);
     }
     static class StructureConversionException extends RuntimeException {
         public StructureConversionException(Path path, Throwable t);
     }
-    public interface Filter {
-        CompoundTag apply(String name, CompoundTag input);
+    record TaskResult(String name, byte[] payload, HashCode hash) {
     }
 }
 //// StructureUpdater.java

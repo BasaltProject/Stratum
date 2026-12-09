@@ -217,4 +217,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
     public void move(MoverType moverType, Vec3 delta) {
         super.move(moverType, delta);
     }
+    public static AbstractMinecart createMinecart(Level level, double x, double y, double z, EntitySpawnReason reason, ItemStack itemStack, Player player) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.vehicle.minecart.AbstractMinecart#createMinecart");
+    }
 }

@@ -34,7 +34,7 @@ public class AngerManagement {
     public void clearAnger(Entity entity);
     public int getActiveAnger(Entity currentTarget);
     public Optional<LivingEntity> getActiveEntity();
-    protected static record Sorter(AngerManagement angerManagement) implements Comparator<Entity> {
+    protected record Sorter(AngerManagement angerManagement) implements Comparator<Entity> {
         public int compare(Entity entity1, Entity entity2);
     }
 }
@@ -137,7 +137,6 @@ public class Warden extends Monster implements VibrationSystem {
     public VibrationSystem.Data getVibrationData();
     public VibrationSystem.User getVibrationUser();
     class VibrationUser implements VibrationSystem.User {
-        private VibrationUser();
         public int getListenerRadius();
         public PositionSource getPositionSource();
         public TagKey<GameEvent> getListenableEvents();

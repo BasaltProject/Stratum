@@ -58,7 +58,10 @@ public class ItemCombinerMenuSlotDefinition {
         public ItemCombinerMenuSlotDefinition build() {
             return new ItemCombinerMenuSlotDefinition(slots, resultSlot);
         }
-    }
+            public ItemCombinerMenuSlotDefinition.Builder withSlot(int slotIndex, int xPlacement, int yPlacement, Predicate<ItemStack> mayPlace, Slot.Section section) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.ItemCombinerMenuSlotDefinition.Builder#withSlot");
+        }
+}
 
     public static record SlotDefinition(int slotIndex, int x, int y, Predicate<ItemStack> mayPlace) {}
 }

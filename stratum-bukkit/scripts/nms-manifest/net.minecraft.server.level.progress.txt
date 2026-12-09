@@ -14,11 +14,11 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 public interface LevelLoadListener {
     static LevelLoadListener compose(LevelLoadListener first, LevelLoadListener second);
-    void start(Stage stage, int totalChunks);
-    void update(Stage stage, int currentChunks, int totalChunks);
-    void finish(Stage stage);
+    void start(LevelLoadListener.Stage stage, int totalChunks);
+    void update(LevelLoadListener.Stage stage, int currentChunks, int totalChunks);
+    void finish(LevelLoadListener.Stage stage);
     void updateFocus(ResourceKey<Level> dimension, ChunkPos chunkPos);
-    public static enum Stage {
+    enum Stage {
         START_SERVER, PREPARE_GLOBAL_SPAWN, LOAD_INITIAL_CHUNKS, LOAD_PLAYER_CHUNKS;
     }
 }

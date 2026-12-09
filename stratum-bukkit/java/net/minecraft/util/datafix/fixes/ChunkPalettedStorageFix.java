@@ -202,4 +202,15 @@ public class ChunkPalettedStorageFix extends DataFix {
             }
         }
     }
+    static final class Palette {
+        public Palette() {
+            
+        }
+        public int idFor(Dynamic<?> state) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.fixes.ChunkPalettedStorageFix.Palette#idFor");
+        }
+        public Dynamic<?> byId(int id) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.datafix.fixes.ChunkPalettedStorageFix.Palette#byId");
+        }
+    }
 }

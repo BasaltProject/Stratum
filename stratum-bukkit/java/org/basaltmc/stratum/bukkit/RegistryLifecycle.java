@@ -106,7 +106,7 @@ public final class RegistryLifecycle {
         WritableRegistry writable = new WritableRegistry() {
             @Override
             public void registerWith(TypedKey key, Consumer factory) {
-                NamespacedKey id = new NamespacedKey(key.namespace(), key.value());
+                NamespacedKey id = new NamespacedKey(key.key().namespace(), key.key().value());
                 if (registry.get(id) != null) {
                     throw new IllegalStateException("Duplicate registry entry " + id + " in " + name(one));
                 }
@@ -147,6 +147,11 @@ public final class RegistryLifecycle {
             }
 
             @Override
+            public io.papermc.paper.registry.event.RegistryFactory factory() {
+                return factoryOf(one);
+            }
+
+            @Override
             public RegistryKey registryKey() {
                 return one.registry();
             }
@@ -182,6 +187,11 @@ public final class RegistryLifecycle {
                 }
 
                 @Override
+                public io.papermc.paper.registry.event.RegistryFactory factory() {
+                    return factoryOf(one);
+                }
+
+                @Override
                 public RegistryKey registryKey() {
                     return one.registry();
                 }
@@ -193,6 +203,22 @@ public final class RegistryLifecycle {
                     + " in a registry handler; the server keeps its own data for them, so the changes do not apply");
             }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static io.papermc.paper.registry.event.RegistryFactory factoryOf(Recorded<Object> one) {
+        return (io.papermc.paper.registry.event.RegistryFactory) java.lang.reflect.Proxy.newProxyInstance(
+            io.papermc.paper.registry.event.RegistryFactory.class.getClassLoader(),
+            new Class<?>[] {io.papermc.paper.registry.event.RegistryFactory.class}, (proxy, method, args) -> {
+                if (method.getName().equals("getOrCreateTag")) {
+                    return tagOf(one, (TagKey<?>) args[0]);
+                }
+                if (method.getName().equals("createSetBuilder")) {
+                    return io.papermc.paper.registry.set.RegistrySetProvider.instance()
+                        .registryHolderSetBuilder((RegistryKey) args[0]);
+                }
+                throw Unsupported.hit("RegistryFactory#" + method.getName());
+            });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

@@ -57,7 +57,7 @@ public class SlabBlock extends Block implements SimpleWaterloggedBlock {
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
         return SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState);
     }
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
-        return SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
+        return SimpleWaterloggedBlock.super.canPlaceLiquid(user, level, pos, state, fluid);
     }
 }

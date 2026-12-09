@@ -11,16 +11,15 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.IntRangePredicate;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
-public record EntityHasScoreCondition(Map<String, IntRangePredicate> scores, LootContext.EntityTarget entityTarget) implements LootItemCondition {
+public record EntityHasScoreCondition(Map<String, IntRangePredicate> scores, LootContext.EntityTarget entityTarget) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<EntityHasScoreCondition> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.EntityHasScoreCondition.class, "MAP_CODEC");
     public MapCodec<EntityHasScoreCondition> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(entityTarget.contextParam());
     }
     public void validate(ValidationContext context) {
-        LootItemCondition.super.validate(context);
         scores.forEach((score, value) -> value.validate(context.forMapField("scores", score)));
     }
     public boolean test(LootContext context) {
@@ -55,5 +54,8 @@ public record EntityHasScoreCondition(Map<String, IntRangePredicate> scores, Loo
         public LootItemCondition build() {
             return new EntityHasScoreCondition(Map.copyOf(collected), entityTarget);
         }
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.EntityHasScoreCondition#requiredContextParams");
     }
 }

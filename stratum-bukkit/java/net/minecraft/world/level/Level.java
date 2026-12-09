@@ -528,4 +528,16 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
     }
+    protected Level(WritableLevelData levelData, ResourceKey<Level> dimension, RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration, boolean isClientSide, int maxChainedNeighborUpdates) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.Level#<init>");
+    }
+    public void playSound(Entity except, Entity sourceEntity, SoundEvent sound, SoundSource source) {
+    }
+    public void playSound(Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source) {
+    }
+    public void playLocalSound(BlockPos pos, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, boolean distanceDelay) {
+    }
+    public void playLocalSound(Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch) {
+    }
 }

@@ -24,4 +24,7 @@ public class HeightMatchTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.HEIGHT_TEST;
     }
+    public MapCodec<HeightMatchTest> codec() {
+        return CODEC;
+    }
 }

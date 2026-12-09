@@ -61,13 +61,13 @@ public class Cow extends AbstractCow {
 }
 //// CowSoundVariant.java
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
-public record CowSoundVariant(Holder<SoundEvent> ambientSound, Holder<SoundEvent> hurtSound, Holder<SoundEvent> deathSound, Holder<SoundEvent> stepSound) {
+public record CowSoundVariant(Optional<Holder<SoundEvent>> ambientSound, Optional<Holder<SoundEvent>> hurtSound, Optional<Holder<SoundEvent>> deathSound, Optional<Holder<SoundEvent>> stepSound) {
     public static final Codec<CowSoundVariant> DIRECT_CODEC;
-    public static final Codec<CowSoundVariant> NETWORK_CODEC;
     public static final Codec<Holder<CowSoundVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<CowSoundVariant>> STREAM_CODEC;
 }
@@ -82,7 +82,7 @@ public class CowSoundVariants {
     public static final ResourceKey<CowSoundVariant> MOODY;
     public static void bootstrap(BootstrapContext<CowSoundVariant> context);
     public static Holder<CowSoundVariant> pickRandomSoundVariant(RegistryAccess registryAccess, RandomSource random);
-    public static enum SoundSet {
+    public enum SoundSet {
         CLASSIC, MOODY;
         public String getIdentifier();
         public String getSoundEventIdentifier();
@@ -101,16 +101,16 @@ import net.minecraft.world.entity.variant.PriorityProvider;
 import net.minecraft.world.entity.variant.SpawnCondition;
 import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
-public record CowVariant(ModelAndTexture<ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
+public record CowVariant(ModelAndTexture<CowVariant.ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
     public static final Codec<CowVariant> DIRECT_CODEC;
     public static final Codec<CowVariant> NETWORK_CODEC;
     public static final Codec<Holder<CowVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<CowVariant>> STREAM_CODEC;
-    private CowVariant(ModelAndTexture<ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
+    private CowVariant(ModelAndTexture<CowVariant.ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
     public List<PriorityProvider.Selector<SpawnContext, SpawnCondition>> selectors();
-    public static enum ModelType implements StringRepresentable {
+    public enum ModelType implements StringRepresentable {
         NORMAL, COLD, WARM;
-        public static final Codec<ModelType> CODEC;
+        public static final Codec<CowVariant.ModelType> CODEC;
         public String getSerializedName();
     }
 }
@@ -126,11 +126,10 @@ public class CowVariants {
 }
 //// MushroomCow.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -164,17 +163,17 @@ public class MushroomCow extends AbstractCow implements Shearable {
     public boolean readyForShearing();
     protected void addAdditionalSaveData(ValueOutput output);
     protected void readAdditionalSaveData(ValueInput input);
-    public Variant getVariant();
+    public MushroomCow.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
     public EntityDimensions getDefaultDimensions(Pose pose);
     public MushroomCow getBreedOffspring(ServerLevel level, AgeableMob partner);
-    public static enum Variant implements StringRepresentable {
+    public enum Variant implements StringRepresentable {
         RED, BROWN;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
+        public static final MushroomCow.Variant DEFAULT;
+        public static final Codec<MushroomCow.Variant> CODEC;
+        public static final EnumStreamCodec<MushroomCow.Variant> STREAM_CODEC;
         public BlockState getBlockState();
         public String getSerializedName();
     }

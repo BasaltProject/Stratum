@@ -95,4 +95,6 @@ public class ExecuteCommand {
     interface IntBiPredicate {
         boolean test(int a, int b);
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

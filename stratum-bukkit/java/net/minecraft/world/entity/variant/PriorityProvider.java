@@ -44,7 +44,7 @@ public interface PriorityProvider<Context, Condition extends PriorityProvider.Se
     static <Context, Condition extends SelectorCondition<Context>> List<Selector<Context, Condition>> alwaysTrue(int priority) {
         return List.of(new Selector<Context, Condition>(priority));
     }
-    public static record Selector<Context, Condition extends SelectorCondition<Context>>(Optional<Condition> condition, int priority) {
+    public static record Selector<Context, Condition extends PriorityProvider.SelectorCondition<Context>>(Optional<Condition> condition, int priority) {
         public Selector(Condition condition, int priority) {
             this(Optional.of(condition), priority);
         }

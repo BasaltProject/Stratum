@@ -8,7 +8,7 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.CarverOutput;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 public interface WorldCarver {
     Codec<WorldCarver> DIRECT_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.carver.WorldCarver.class, "DIRECT_CODEC");
     Codec<Holder<WorldCarver>> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.carver.WorldCarver.class, "CODEC");
@@ -45,7 +45,7 @@ public interface WorldCarver {
             }
         }
     }
-    boolean carve(WorldGenerationContext context, RandomSource random, ChunkPos chunkPos, ChunkPos sourceChunkPos, CarverOutput output);
+    boolean carve(VerticalAnchor.Context context, RandomSource random, ChunkPos chunkPos, ChunkPos sourceChunkPos, CarverOutput output);
     boolean isStartChunk(RandomSource random);
     MapCodec<? extends WorldCarver> codec();
     static boolean canReach(ChunkPos chunkPos, double x, double z, int currentStep, int totalSteps, float thickness) {

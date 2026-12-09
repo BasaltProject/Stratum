@@ -42,4 +42,6 @@ public class SystemReport {
         entries.forEach((key, value) -> out.append(key).append(": ").append(value).append('\n'));
         return out.toString();
     }
+    public static void setVersionDetails(String name, String id, String debugPrefix) {
+    }
 }

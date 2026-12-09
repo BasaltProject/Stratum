@@ -2,6 +2,7 @@
 package net.minecraft.util.datafix.fixes;
 
 import com.mojang.datafixers.DSL;
+import com.mojang.datafixers.DSL.TypeReference;
 
 public class References {
     public static final DSL.TypeReference LEVEL = reference("level");
@@ -63,4 +64,5 @@ public class References {
     private static DSL.TypeReference reference(String name) {
         return () -> name;
     }
+    public static final TypeReference FLUID_NAME = null;
 }

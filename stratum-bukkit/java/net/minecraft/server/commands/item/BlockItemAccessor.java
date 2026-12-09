@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.server.commands.item;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
@@ -29,10 +30,12 @@ public record BlockItemAccessor(BlockPos pos) implements ItemAccessor<BlockPos> 
     private SlotCollection blockSlots(CommandSourceStack source, SlotSource slotSource, Dynamic3CommandExceptionType exceptionType) throws CommandSyntaxException {
         return ItemCommands.getSlotsFromProvider(source, getContainer(source, pos, exceptionType), slotSource);
     }
-    public SlotCollection getSlots(CommandSourceStack source, SlotSource slotSource) throws CommandSyntaxException {
+    public SlotCollection getSlots(CommandSourceStack source, ValidationWrapper<SlotSource> wrapper) throws CommandSyntaxException {
+        SlotSource slotSource = wrapper.validateAndGet(null).value();
         return blockSlots(source, slotSource, ItemCommands.ERROR_SOURCE_NOT_A_CONTAINER);
     }
-    public void setItems(CommandSourceStack source, SlotSource slotSource, ItemAccessor.SetterFunction<BlockPos> function) throws CommandSyntaxException {
+    public void setItems(CommandSourceStack source, ValidationWrapper<SlotSource> wrapper, ItemAccessor.SetterFunction<BlockPos> function) throws CommandSyntaxException {
+        SlotSource slotSource = wrapper.validateAndGet(null).value();
         function.apply(pos, blockSlots(source, slotSource, ItemCommands.ERROR_TARGET_NOT_A_CONTAINER));
     }
     public int getReplaceSuccess(CommandSourceStack source, CommandResponseTracker<BlockPos> tracker, ItemStack knownItem) throws CommandSyntaxException {

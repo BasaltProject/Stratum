@@ -14,8 +14,8 @@ public class ContextKeySet {
     public Set<ContextKey<?>> allowed();
     public String toString();
     public static class Builder {
-        public Builder required(ContextKey<?> param);
-        public Builder optional(ContextKey<?> param);
+        public ContextKeySet.Builder required(ContextKey<?> param);
+        public ContextKeySet.Builder optional(ContextKey<?> param);
         public ContextKeySet build();
     }
 }
@@ -24,14 +24,14 @@ import java.util.Map;
 public final class ContextMap {
     public static final ContextMap EMPTY;
     private ContextMap(Map<ContextKey<?>, Object> params);
-    public static Builder builder();
+    public static ContextMap.Builder builder();
     public boolean has(ContextKey<?> key);
     public <T> T getOrThrow(ContextKey<T> key);
     public <T> T get(ContextKey<T> key);
     public <T> T getOrDefault(ContextKey<T> param, T _default);
     public static class Builder {
         private Builder();
-        public <T> Builder set(ContextKey<T> param, T value);
+        public <T> ContextMap.Builder set(ContextKey<T> param, T value);
         public <T> T get(ContextKey<T> param);
         public ContextMap build();
         public ContextMap buildAndValidate(ContextKeySet paramSet);

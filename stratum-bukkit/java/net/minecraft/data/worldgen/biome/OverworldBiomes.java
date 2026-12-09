@@ -116,4 +116,7 @@ public class OverworldBiomes {
     public static Biome deepDark(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers) {
         return new Biome(Identifier.withDefaultNamespace("deep_dark"));
     }
+    public static Biome iceCaves(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> carvers) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.worldgen.biome.OverworldBiomes#iceCaves");
+    }
 }

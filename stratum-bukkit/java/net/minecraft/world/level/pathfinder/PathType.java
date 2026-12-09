@@ -2,6 +2,7 @@
 package net.minecraft.world.level.pathfinder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.block.state.BlockState;
 public enum PathType {
     BLOCKED(-1.0F), OPEN(0.0F), WALKABLE(0.0F), WALKABLE_DOOR(0.0F), TRAPDOOR(0.0F), POWDER_SNOW(-1.0F), ON_TOP_OF_POWDER_SNOW(0.0F),
     FENCE(-1.0F), LAVA(-1.0F), WATER(8.0F), WATER_BORDER(8.0F), RAIL(0.0F), UNPASSABLE_RAIL(-1.0F), FIRE_IN_NEIGHBOR(8.0F),
@@ -15,5 +16,8 @@ public enum PathType {
     }
     public float getMalus() {
         return malus;
+    }
+    public boolean isForState(BlockState blockState) {
+        return false;
     }
 }

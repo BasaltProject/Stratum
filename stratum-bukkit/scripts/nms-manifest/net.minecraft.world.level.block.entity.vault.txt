@@ -1,6 +1,6 @@
 //// VaultBlockEntity.java
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class VaultBlockEntity extends BlockEntity {
     public VaultBlockEntity(BlockPos worldPosition, BlockState blockState);
     public Packet<ClientGamePacketListener> getUpdatePacket();
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries);
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries);
     protected void saveAdditional(ValueOutput output);
     protected void loadAdditional(ValueInput input);
     public VaultServerData getServerData();
@@ -24,16 +24,16 @@ public class VaultBlockEntity extends BlockEntity {
     public VaultClientData getClientData();
     public VaultConfig getConfig();
     public void setConfig(VaultConfig config);
-    public static final class Server {
-        public static void tick(ServerLevel serverLevel, BlockPos pos, BlockState blockState, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData);
-        public static void tryInsertKey(ServerLevel serverLevel, BlockPos pos, BlockState blockState, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData, Player player, ItemStack stackToInsert);
-        static void cycleDisplayItemFromLootTable(ServerLevel serverLevel, VaultState vaultState, VaultConfig config, VaultSharedData sharedData, BlockPos pos);
-    }
     public static final class Client {
         public static void tick(Level clientLevel, BlockPos pos, BlockState blockState, VaultClientData clientData, VaultSharedData sharedData);
         public static void emitActivationParticles(Level clientLevel, BlockPos pos, BlockState blockState, VaultSharedData sharedData, ParticleOptions flameParticle);
         public static void emitDeactivationParticles(Level clientLevel, BlockPos pos, ParticleOptions flameParticle);
         public static boolean shouldDisplayActiveEffects(VaultSharedData sharedData);
+    }
+    public static final class Server {
+        public static void tick(ServerLevel serverLevel, BlockPos pos, BlockState blockState, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData);
+        public static void tryInsertKey(ServerLevel serverLevel, BlockPos pos, BlockState blockState, VaultConfig config, VaultServerData serverData, VaultSharedData sharedData, Player player, ItemStack stackToInsert);
+        static void cycleDisplayItemFromLootTable(ServerLevel serverLevel, VaultState vaultState, VaultConfig config, VaultSharedData sharedData, BlockPos pos);
     }
 }
 //// VaultClientData.java
@@ -120,7 +120,7 @@ public enum VaultState implements StringRepresentable {
     public void onTransition(ServerLevel serverLevel, BlockPos pos, VaultState to, VaultConfig config, VaultSharedData sharedData, boolean isOminous);
     protected void onEnter(ServerLevel serverLevel, BlockPos pos, VaultConfig config, VaultSharedData sharedData, boolean isOminous);
     protected void onExit(ServerLevel serverLevel, BlockPos pos, VaultConfig config, VaultSharedData sharedData);
-    static enum LightLevel {
+    enum LightLevel {
         HALF_LIT, LIT;
     }
 }

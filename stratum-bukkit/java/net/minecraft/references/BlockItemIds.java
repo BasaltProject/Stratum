@@ -816,4 +816,29 @@ public class BlockItemIds {
     private static WeatheringCopperCollection<BlockItemId> copper(String base) {
         return WeatheringCopperCollection.prefixWithState(WeatheringCopperCollection.create(base)).map(BlockItemId::create);
     }
+    public static final BlockItemId CALCITE_PILLAR = null;
+    public static final BlockItemId CALCITE_SLAB = null;
+    public static final BlockItemId CALCITE_STAIRS = null;
+    public static final BlockItemId CALCITE_WALL = null;
+    public static final BlockItemId POLISHED_CALCITE = null;
+    public static final BlockItemId POLISHED_CALCITE_SLAB = null;
+    public static final BlockItemId POLISHED_CALCITE_STAIRS = null;
+    public static final BlockItemId POLISHED_CALCITE_WALL = null;
+    public static final BlockItemId POLISHED_CALCITE_BRICKS = null;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_SLAB = null;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_STAIRS = null;
+    public static final BlockItemId POLISHED_CALCITE_BRICK_WALL = null;
+    public static final BlockItemId SNOW_BRICKS = null;
+    public static final BlockItemId SNOW_BRICK_SLAB = null;
+    public static final BlockItemId SNOW_BRICK_STAIRS = null;
+    public static final BlockItemId SNOW_BRICK_WALL = null;
+    public static final BlockItemId CHISELED_SOULSHALE = null;
+    public static final BlockItemId PACKED_ICE_BRICKS = null;
+    public static final BlockItemId PACKED_ICE_BRICK_SLAB = null;
+    public static final BlockItemId PACKED_ICE_BRICK_STAIRS = null;
+    public static final BlockItemId PACKED_ICE_BRICK_WALL = null;
+    public static final BlockItemId CHISELED_PACKED_ICE = null;
+    public static final BlockItemId BRITTLE_ICE = null;
+    public static final BlockItemId ICE_CRYSTAL = null;
+    public static final BlockItemId ICICLE = null;
 }

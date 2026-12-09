@@ -12,8 +12,8 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.JumpControl;
-import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
@@ -84,7 +84,15 @@ public class Creaking extends Monster {
     public void setIsActive(boolean active);
     public boolean isActive();
     public float getWalkTargetValue(BlockPos pos, LevelReader level);
-    class CreakingLookControl extends LookControl {
+    class CreakingBodyRotationControl extends BodyRotationControl {
+        public CreakingBodyRotationControl(Creaking creaking);
+        public void clientTick();
+    }
+    class CreakingJumpControl extends JumpControl {
+        public CreakingJumpControl(Creaking creaking);
+        public void tick();
+    }
+    class CreakingLookControl extends StandardLookControl {
         public CreakingLookControl(Creaking creaking);
         public void tick();
     }
@@ -92,22 +100,13 @@ public class Creaking extends Monster {
         public CreakingMoveControl(T creaking);
         public void tick();
     }
-    class CreakingJumpControl extends JumpControl {
-        public CreakingJumpControl(Creaking creaking);
-        public void tick();
-    }
-    class CreakingBodyRotationControl extends BodyRotationControl {
-        public CreakingBodyRotationControl(Creaking creaking);
-        public void clientTick();
-    }
-    class HomeNodeEvaluator extends WalkNodeEvaluator {
-        private HomeNodeEvaluator();
-        public PathType getPathType(PathfindingContext context, int x, int y, int z);
-    }
     class CreakingPathNavigation extends GroundPathNavigation {
         public CreakingPathNavigation(Creaking mob, Level level);
         public void tick();
         protected PathFinder createPathFinder(int maxVisitedNodes);
+    }
+    class HomeNodeEvaluator extends WalkNodeEvaluator {
+        public PathType getPathType(PathfindingContext context, int x, int y, int z);
     }
 }
 //// CreakingAi.java

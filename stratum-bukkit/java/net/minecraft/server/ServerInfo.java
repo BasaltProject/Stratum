@@ -1,5 +1,8 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.server;
+
+import net.minecraft.network.Connection;
+import net.minecraft.network.ServerConnectionDetails;
 public interface ServerInfo {
     default String getMotd() {
         return org.bukkit.Bukkit.getMotd();
@@ -12,5 +15,8 @@ public interface ServerInfo {
     }
     default int getMaxPlayers() {
         return org.bukkit.Bukkit.getMaxPlayers();
+    }
+    default boolean acceptsConnection(Connection connection, ServerConnectionDetails details) {
+        return false;
     }
 }

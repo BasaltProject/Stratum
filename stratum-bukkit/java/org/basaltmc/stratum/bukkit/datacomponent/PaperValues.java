@@ -352,12 +352,19 @@ final class PaperValues {
     }
 
     static final class Tooltip implements TooltipDisplay, Stored {
+        final boolean split;
         final boolean hide;
         final Set<DataComponentType> hidden;
 
-        Tooltip(boolean hide, Set<DataComponentType> hidden) {
+        Tooltip(boolean split, boolean hide, Set<DataComponentType> hidden) {
+            this.split = split;
             this.hide = hide;
             this.hidden = Set.copyOf(hidden);
+        }
+
+        @Override
+        public boolean splitLines() {
+            return split;
         }
 
         @Override
@@ -373,6 +380,9 @@ final class PaperValues {
         @Override
         public Object nbt() {
             Map<String, Object> out = Nbt.compound();
+            if (!split) {
+                out.put("split_lines", Nbt.bool(false));
+            }
             if (hide) {
                 out.put("hide_tooltip", Nbt.bool(true));
             }
@@ -398,13 +408,27 @@ final class PaperValues {
                     }
                 }
             }
-            return new Tooltip(Nbt.flag(map, "hide_tooltip", false), hidden);
+            return new Tooltip(Nbt.flag(map, "split_lines", true), Nbt.flag(map, "hide_tooltip", false), hidden);
         }
     }
 
     static final class TooltipBuilder implements TooltipDisplay.Builder {
+        private boolean split = true;
         private boolean hide;
         private final Set<DataComponentType> hidden = new LinkedHashSet<>();
+
+        @Override
+        public TooltipDisplay.Builder splitLines(boolean split) {
+            this.split = split;
+            return this;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public TooltipDisplay.Builder hiddenComponents(
+                io.papermc.paper.registry.set.RegistryKeySet<DataComponentType> components) {
+            return hiddenComponents(Set.copyOf(components.resolve()));
+        }
 
         @Override
         public TooltipDisplay.Builder hideTooltip(boolean hide) {
@@ -427,7 +451,7 @@ final class PaperValues {
 
         @Override
         public TooltipDisplay build() {
-            return new Tooltip(hide, hidden);
+            return new Tooltip(split, hide, hidden);
         }
     }
 

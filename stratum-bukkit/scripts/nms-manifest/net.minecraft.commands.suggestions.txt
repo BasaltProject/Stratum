@@ -1,0 +1,207 @@
+//// AskServer.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+public class AskServer implements SerializableCustomSuggestion {
+    public static final AskServer INSTANCE;
+    public static final SerializableCustomSuggestion.Type<AskServer> TYPE;
+    public SerializableCustomSuggestion.Type<AskServer> type();
+    public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+}
+//// CustomSuggestion.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+public interface CustomSuggestion {
+    CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+    SerializableCustomSuggestion serializable();
+    default <T> SuggestionProvider<T> toBrigadier();
+    static <T> CustomSuggestion.BrigadierWrapper<T> castOrThrow(SuggestionProvider<T> original);
+    static CustomSuggestion unwrapOrThrow(SuggestionProvider<?> original);
+    record BrigadierWrapper<T>(CustomSuggestion suggestion) implements SuggestionProvider<T> {
+        public CompletableFuture<Suggestions> getSuggestions(CommandContext<T> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+        public <S extends SuggestionContext> CustomSuggestion.BrigadierWrapper<S> cast();
+    }
+}
+//// SerializableCustomSuggestion.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public interface SerializableCustomSuggestion extends CustomSuggestion {
+    default SerializableCustomSuggestion serializable();
+    SerializableCustomSuggestion.Type<? extends SerializableCustomSuggestion> type();
+    static <A extends SerializableCustomSuggestion> SerializableCustomSuggestion.Type<A> singletonType(A instance);
+    record Type<A extends SerializableCustomSuggestion>(MapCodec<A> codec, StreamCodec<? super RegistryFriendlyByteBuf, A> streamCodec) {
+    }
+}
+//// SerializableSuggestionTypes.java
+import com.mojang.serialization.Codec;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public class SerializableSuggestionTypes {
+    public static final Codec<SerializableCustomSuggestion> CODEC;
+    public static final StreamCodec<RegistryFriendlyByteBuf, SerializableCustomSuggestion> STREAM_CODEC;
+    public static void bootstrap(WritableRegistry<SerializableCustomSuggestion.Type<?>> registry);
+}
+//// ServerOnlyCustomSuggestion.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.server.MinecraftServer;
+public interface ServerOnlyCustomSuggestion extends CustomSuggestion {
+    default CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+    CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+    default SerializableCustomSuggestion serializable();
+}
+//// SuggestAvailableSounds.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandSourceStack;
+public class SuggestAvailableSounds implements SerializableCustomSuggestion {
+    public static final SerializableCustomSuggestion.Type<SuggestAvailableSounds> TYPE;
+    public SerializableCustomSuggestion.Type<SuggestAvailableSounds> type();
+    public static SuggestionProvider<CommandSourceStack> suggestAvailableSounds();
+    public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+}
+//// SuggestLiteralString.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandSourceStack;
+public record SuggestLiteralString(List<String> values) implements SerializableCustomSuggestion {
+    public static final SerializableCustomSuggestion.Type<SuggestLiteralString> TYPE;
+    public static SuggestionProvider<CommandSourceStack> suggestLiteral(String... literals);
+    public SerializableCustomSuggestion.Type<SuggestLiteralString> type();
+    public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+}
+//// SuggestPostEffects.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandSourceStack;
+public class SuggestPostEffects implements SerializableCustomSuggestion {
+    public static final SerializableCustomSuggestion.Type<SuggestPostEffects> TYPE;
+    public SerializableCustomSuggestion.Type<SuggestPostEffects> type();
+    public static SuggestionProvider<CommandSourceStack> suggestPostEffects();
+    public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+}
+//// SuggestSummonableEntities.java
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.CommandSourceStack;
+public class SuggestSummonableEntities implements SerializableCustomSuggestion {
+    public static final SerializableCustomSuggestion.Type<SuggestSummonableEntities> TYPE;
+    public SerializableCustomSuggestion.Type<SuggestSummonableEntities> type();
+    public static SuggestionProvider<CommandSourceStack> suggestSummonableEntities();
+    public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+}
+//// SuggestionContext.java
+import com.google.common.base.CharMatcher;
+import com.mojang.brigadier.Message;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.Collection;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.ValidationWrapper;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.Validatable;
+import net.minecraft.world.phys.Vec3;
+public interface SuggestionContext extends ParseContext {
+    CharMatcher MATCH_SPLITTER;
+    Collection<String> onlinePlayerNames();
+    default Collection<String> customTabSuggestions();
+    default Collection<String> selectedEntities();
+    Collection<String> allTeams();
+    Stream<Identifier> availableSounds();
+    Stream<Identifier> availablePostEffects();
+    default Collection<SuggestionContext.TextCoordinates> relevantCoordinates();
+    default Collection<SuggestionContext.TextCoordinates> absoluteCoordinates();
+    MinecraftServer server();
+    Level level();
+    Set<ResourceKey<Level>> levels();
+    Entity entity();
+    Vec3 position();
+    HolderLookup.Provider holderLookups();
+    default HolderGetter.Provider holderGetters();
+    default <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(Holder<T> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+    CompletableFuture<Suggestions> suggestObjectiveNames(CommandContext<?> context, SuggestionsBuilder builder);
+    CompletableFuture<Suggestions> customSuggestion(CommandContext<?> context);
+    default <E> void suggestRegistryElements(HolderLookup<E> registry, SuggestionContext.ElementSuggestionType elements, SuggestionsBuilder builder, Predicate<E> filter);
+    default <E> CompletableFuture<Suggestions> suggestRegistryElements(CommandContext<?> context, ResourceKey<? extends Registry<? extends E>> key, SuggestionContext.ElementSuggestionType elements, SuggestionsBuilder builder);
+    <E> CompletableFuture<Suggestions> suggestRegistryElements(CommandContext<?> context, ResourceKey<? extends Registry<? extends E>> key, SuggestionContext.ElementSuggestionType elements, SuggestionsBuilder builder, Predicate<E> filter);
+    static <T> void filterResources(Iterable<T> values, String contents, Function<T, Identifier> converter, Consumer<T> consumer);
+    static <T> void filterResources(Iterable<T> values, String contents, String prefix, Function<T, Identifier> converter, Consumer<T> consumer);
+    static CompletableFuture<Suggestions> suggestResource(Iterable<Identifier> values, SuggestionsBuilder builder, String prefix);
+    static CompletableFuture<Suggestions> suggestResource(Stream<Identifier> values, SuggestionsBuilder builder, String prefix);
+    static CompletableFuture<Suggestions> suggestResource(Iterable<Identifier> values, SuggestionsBuilder builder);
+    static <T> CompletableFuture<Suggestions> suggestResource(Iterable<T> values, SuggestionsBuilder builder, Function<T, Identifier> id, Function<T, Message> tooltip);
+    static CompletableFuture<Suggestions> suggestResource(Stream<Identifier> values, SuggestionsBuilder builder);
+    static <T> CompletableFuture<Suggestions> suggestResource(Stream<T> values, SuggestionsBuilder builder, Function<T, Identifier> id, Function<T, Message> tooltip);
+    static CompletableFuture<Suggestions> suggestCoordinates(String currentInput, Collection<SuggestionContext.TextCoordinates> allSuggestions, SuggestionsBuilder builder, Predicate<String> validator);
+    static CompletableFuture<Suggestions> suggestXZCoordinates(String currentInput, Collection<SuggestionContext.TextCoordinates> allSuggestions, SuggestionsBuilder builder, Predicate<String> validator);
+    static CompletableFuture<Suggestions> suggest(Iterable<String> values, SuggestionsBuilder builder);
+    static CompletableFuture<Suggestions> suggest(Stream<String> values, SuggestionsBuilder builder);
+    static CompletableFuture<Suggestions> suggest(String[] values, SuggestionsBuilder builder);
+    static <T> CompletableFuture<Suggestions> suggest(Iterable<T> values, SuggestionsBuilder builder, Function<T, String> toString, Function<T, Message> tooltip);
+    static boolean matchesSubStr(String pattern, String input);
+    enum ElementSuggestionType {
+        TAGS_WITH_PREFIX, TAGS_WITHOUT_PREFIX, ELEMENTS, ALL;
+        public boolean shouldPrefixTags();
+        public boolean shouldSuggestTags();
+        public boolean shouldSuggestElements();
+    }
+    interface Provider {
+        static SuggestionContext.Provider suggestNothing();
+        CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
+    }
+    record TextCoordinates(String x, String y, String z) {
+        public static final SuggestionContext.TextCoordinates DEFAULT_LOCAL;
+        public static final SuggestionContext.TextCoordinates DEFAULT_GLOBAL;
+    }
+}
+//// SuggestionProviders.java
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.CommandSourceStack;
+public class SuggestionProviders {
+    public static SuggestionProvider<CommandSourceStack> serverOnly(ServerOnlyCustomSuggestion provider);
+}

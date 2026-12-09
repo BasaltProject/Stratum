@@ -1,6 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.level.levelgen.structure.structures;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -26,7 +26,7 @@ public class NetherFossilStructure extends Structure {
         int x = context.chunkPos().getMinBlockX() + random.nextInt(16);
         int z = context.chunkPos().getMinBlockZ() + random.nextInt(16);
         int sea = context.chunkGenerator().getSeaLevel();
-        int y = height.sample(random, new WorldGenerationContext(context.chunkGenerator(), context.heightAccessor()));
+        int y = height.sample(random, VerticalAnchor.Context.from(context.chunkGenerator(), context.heightAccessor()));
         NoiseColumn column = context.chunkGenerator().getBaseColumn(x, z, context.heightAccessor(), context.randomState());
         BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos(x, y, z);
         while (y > sea) {

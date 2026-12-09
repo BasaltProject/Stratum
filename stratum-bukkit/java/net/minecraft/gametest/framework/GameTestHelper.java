@@ -738,4 +738,24 @@ public class GameTestHelper extends GameTestHelperAssertions {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.gametest.framework.GameTestHelper.TestBlockPlaceContext#getNearestLookingDirections");
         }
     }
+    public <E extends Mob> E spawnWithNoFreeWill(EntityType<E> entityType, BlockPos pos, EntitySpawnReason spawnReason) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.gametest.framework.GameTestHelper#spawnWithNoFreeWill");
+    }
+    public void moveTo(Entity entity, float x, float y, float z) {
+    }
+    public void moveTo(Entity entity, BlockPos pos) {
+    }
+    public void moveTo(Entity entity, Vec3 pos) {
+    }
+    public void setBlock(BlockPos blockPos, Block block, int flags) {
+    }
+    public void setBlock(BlockPos blockPos, BlockState state, int flags) {
+    }
+    public void assertBlockPresent(Block blockType, BlockPos from, BlockPos to) {
+    }
+    public void assertBlockNotPresent(Block blockType, BlockPos from, BlockPos to) {
+    }
+    public static boolean isNonPlayerEntity(Entity entity) {
+        return false;
+    }
 }

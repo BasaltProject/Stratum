@@ -16,7 +16,7 @@ public class GeneratedStructuresRenameFileFix extends FileFix {
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Dynamic;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -35,17 +35,17 @@ public class LegacyStructureFileFix extends FileFix {
     public static final List<String> END_LEGACY_STRUCTURES;
     public LegacyStructureFileFix(Schema schema);
     public void makeFixer();
-    public static record LegacyStructureData(Map<String, Dynamic<?>> starts, Map<String, LongList> indexes) {
-        public LegacyStructureData();
-        public void addStart(String id, Dynamic<Tag> data);
-        public void addIndex(String id, long sourcePos);
-    }
-    static record DimensionFixEntry(ResourceKey<Level> dimensionKey, List<FileAccess<SavedDataNbt>> structureFileAccess, FileAccess<ChunkNbt> chunkFileAccess, Long2ObjectOpenHashMap<LegacyStructureData> structures) {
+    record DimensionFixEntry(ResourceKey<Level> dimensionKey, List<FileAccess<SavedDataNbt>> structureFileAccess, FileAccess<ChunkNbt> chunkFileAccess, Long2ObjectOpenHashMap<LegacyStructureFileFix.LegacyStructureData> structures) {
     }
     static class IncrementalFutureSequence {
         public IncrementalFutureSequence(int maxConcurrency);
         public int push(CompletableFuture<?> future);
         public int waitForAll();
+    }
+    public record LegacyStructureData(Map<String, Dynamic<?>> starts, Map<String, LongSet> indexes) {
+        public LegacyStructureData();
+        public void addStart(String id, Dynamic<Tag> data);
+        public void addIndex(String id, long sourcePos);
     }
 }
 //// LevelDatToSavedDataFileFix.java

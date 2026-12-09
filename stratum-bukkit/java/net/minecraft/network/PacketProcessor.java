@@ -13,7 +13,7 @@ public class PacketProcessor implements AutoCloseable {
     public boolean isSameThread() {
         return Thread.currentThread() == runningThread;
     }
-    public <T extends PacketListener> void scheduleIfPossible(T listener, Packet<T> packet) {
+    public <T extends PacketListener & PacketProcessor.Handler> void scheduleIfPossible(T listener, Packet<? super T> packet) {
         if (!closed) {
             packetsToBeHandled.add(new ListenerAndPacket<>(listener, packet));
         }
@@ -29,7 +29,11 @@ public class PacketProcessor implements AutoCloseable {
         closed = true;
         packetsToBeHandled.clear();
     }
-    static record ListenerAndPacket<T extends PacketListener>(T listener, Packet<T> packet) {
+    public interface Handler {
+        void onPacketError(Packet<?> packet, Exception cause) throws net.minecraft.ReportedException;
+    }
+
+    static record ListenerAndPacket<T extends PacketListener & PacketProcessor.Handler>(T listener, Packet<? super T> packet) {
         public void handle() {
             packet.handle(listener);
         }

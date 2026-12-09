@@ -68,4 +68,10 @@ public final class Ingredient implements Predicate<ItemStack>, StackedContents.I
     public Optional<Holder<Item>> getSingleItem() {
         return values.size() == 1 ? Optional.of(values.get(0)) : Optional.empty();
     }
+    public static Ingredient of(Holder<Item> item) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.crafting.Ingredient#of");
+    }
+    public static Ingredient of(Holder<Item>... items) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.crafting.Ingredient#of");
+    }
 }

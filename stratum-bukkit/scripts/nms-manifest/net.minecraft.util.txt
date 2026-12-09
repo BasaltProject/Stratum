@@ -195,23 +195,23 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 public class BlockUtil {
     public static final int MAX_POSITION_DIFFERENCE_PACKING_RADIUS = 127;
-    public static FoundRectangle getLargestRectangleAround(BlockPos center, Direction.Axis axis1, int limit1, Direction.Axis axis2, int limit2, Predicate<BlockPos> test);
-    static Pair<IntBounds, Integer> getMaxRectangleLocation(int[] columns);
+    public static BlockUtil.FoundRectangle getLargestRectangleAround(BlockPos center, Direction.Axis axis1, int limit1, Direction.Axis axis2, int limit2, Predicate<BlockPos> test);
+    static Pair<BlockUtil.IntBounds, Integer> getMaxRectangleLocation(int[] columns);
     public static Optional<BlockPos> getTopConnectedBlock(BlockGetter level, BlockPos pos, Block bodyBlock, Direction growthDirection, Block headBlock);
     public static int clampedPackDifferenceInPosition(BlockPos pos, BlockPos testPos, int xRadius, int yRadius, int zRadius);
     public static int packDifferenceInPosition(BlockPos pos, BlockPos testPos, int xRadius, int yRadius, int zRadius);
     public static BlockPos unpackDifferenceInPosition(BlockPos pos, int packedDiff, int xRadius, int yRadius, int zRadius);
-    public static class IntBounds {
-        public final int min;
-        public final int max;
-        public IntBounds(int min, int max);
-        public String toString();
-    }
     public static class FoundRectangle {
         public final BlockPos minCorner;
         public final int axis1Size;
         public final int axis2Size;
         public FoundRectangle(BlockPos minCorner, int axis1Size, int axis2Size);
+    }
+    public static class IntBounds {
+        public final int min;
+        public final int max;
+        public IntBounds(int min, int max);
+        public String toString();
     }
 }
 //// BoundedFloatFunction.java
@@ -237,8 +237,8 @@ import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
 public class ByIdMap {
     public static <T> IntFunction<T> sparse(ToIntFunction<T> idGetter, T[] values, T _default);
-    public static <T> IntFunction<T> continuous(ToIntFunction<T> idGetter, T[] values, OutOfBoundsStrategy strategy);
-    public static enum OutOfBoundsStrategy {
+    public static <T> IntFunction<T> continuous(ToIntFunction<T> idGetter, T[] values, ByIdMap.OutOfBoundsStrategy strategy);
+    public enum OutOfBoundsStrategy {
         ZERO, WRAP, CLAMP;
     }
 }
@@ -271,6 +271,7 @@ public record ColorRGBA(int rgba) {
     public String toString();
 }
 //// CommonColors.java
+import net.minecraft.world.level.block.ColorCollection;
 public class CommonColors {
     public static final int WHITE = -1;
     public static final int BLACK = -16777216;
@@ -288,6 +289,7 @@ public class CommonColors {
     public static final int HIGH_CONTRAST_DIAMOND = -11010079;
     public static final int COSMOS_PINK = -13108;
     public static final int TEXT_GRAY = -2039584;
+    public static final ColorCollection<Integer> TEXTURE_TINT_COLORS;
 }
 //// CommonLinks.java
 import java.net.URI;
@@ -317,8 +319,8 @@ public class CommonLinks {
     public static final URI EXTEND_REALMS_LINK;
     public static final String INTENTIONAL_GAME_DESIGN_BUG_ID = "MCPE-28723";
     public static final URI INTENTIONAL_GAME_DESIGN_BUG;
-    public static URI extendRealms(String subscriptionId, UUID profileId, ExtensionReference reference);
-    public static enum ExtensionReference {
+    public static URI extendRealms(String subscriptionId, UUID profileId, CommonLinks.ExtensionReference reference);
+    public enum ExtensionReference {
         NONE, EXPIRED_TRIAL, EXPIRED_REALM;
     }
 }
@@ -367,64 +369,16 @@ public class CrudeIncrementalIntIdentityHashBiMap<K> implements IdMap<K> {
     public int size();
     public CrudeIncrementalIntIdentityHashBiMap<K> copy();
 }
-//// Crypt.java
-import com.mojang.serialization.Codec;
-import java.security.Key;
-import java.security.KeyPair;
-import java.security.PrivateKey;
-import java.security.PublicKey;
-import java.util.Base64;
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import net.minecraft.network.FriendlyByteBuf;
-public class Crypt {
-    public static final String SIGNING_ALGORITHM = "SHA256withRSA";
-    public static final int SIGNATURE_BYTES = 256;
-    public static final String RSA_PUBLIC_KEY_HEADER = "-----BEGIN RSA PUBLIC KEY-----";
-    public static final String MIME_LINE_SEPARATOR;
-    public static final Base64.Encoder MIME_ENCODER;
-    public static final Codec<PublicKey> PUBLIC_KEY_CODEC;
-    public static final Codec<PrivateKey> PRIVATE_KEY_CODEC;
-    public static SecretKey generateSecretKey() throws CryptException;
-    public static KeyPair generateKeyPair() throws CryptException;
-    public static byte[] digestData(String serverId, PublicKey publicKey, SecretKey sharedKey) throws CryptException;
-    public static PrivateKey stringToPemRsaPrivateKey(String rsaString) throws CryptException;
-    public static PublicKey stringToRsaPublicKey(String rsaString) throws CryptException;
-    public static String rsaPublicKeyToString(PublicKey publicKey);
-    public static String pemRsaPrivateKeyToString(PrivateKey privateKey);
-    public static PublicKey byteToPublicKey(byte[] keyData) throws CryptException;
-    public static SecretKey decryptByteToSecretKey(PrivateKey privateKey, byte[] keyData) throws CryptException;
-    public static byte[] encryptUsingKey(Key key, byte[] input) throws CryptException;
-    public static byte[] decryptUsingKey(Key key, byte[] input) throws CryptException;
-    public static Cipher getCipher(int opMode, Key key) throws CryptException;
-    public static class SaltSupplier {
-        public static long getLong();
-    }
-    public static record SaltSignaturePair(long salt, byte[] signature) {
-        public static final SaltSignaturePair EMPTY;
-        public SaltSignaturePair(FriendlyByteBuf input);
-        public boolean isValid();
-        public static void write(FriendlyByteBuf output, SaltSignaturePair saltSignaturePair);
-        public byte[] saltAsBytes();
-    }
-    interface ByteArrayToKeyFunction<T extends Key> {
-        T apply(byte[] input) throws CryptException;
-    }
-}
-//// CryptException.java
-public class CryptException extends Exception {
-    public CryptException(Throwable cause);
-}
 //// CsvOutput.java
 import java.io.IOException;
 import java.io.Writer;
 import java.util.List;
 public class CsvOutput {
     private CsvOutput(Writer output, List<String> headers) throws IOException;
-    public static Builder builder();
+    public static CsvOutput.Builder builder();
     public void writeRow(Object... values) throws IOException;
     public static class Builder {
-        public Builder addColumn(String header);
+        public CsvOutput.Builder addColumn(String header);
         public CsvOutput build(Writer writer) throws IOException;
     }
 }
@@ -459,6 +413,15 @@ public class DependencySorter<K, V extends DependencySorter.Entry<K>> {
         void visitOptionalDependencies(Consumer<K> output);
     }
 }
+//// DevUtil.java
+import java.util.function.Consumer;
+public class DevUtil {
+    public static boolean IS_RUNNING_IN_IDE;
+    public static void logAndPauseIfInIde(String message);
+    public static void logAndPauseIfInIde(String message, Throwable throwable);
+    public static <T extends Throwable> T pauseInIde(T t);
+    public static void setPause(Consumer<String> pauseFunction);
+}
 //// DirectoryLock.java
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -473,7 +436,7 @@ public class DirectoryLock implements AutoCloseable {
     public static boolean isLocked(Path dir) throws IOException;
     public static class LockException extends IOException {
         private LockException(Path path, String message);
-        public static LockException alreadyLocked(Path path);
+        public static DirectoryLock.LockException alreadyLocked(Path path);
     }
 }
 //// DummyFileAttributes.java
@@ -564,20 +527,20 @@ public interface EasingType {
     static EasingType cubicBezier(float x1, float y1, float x2, float y2);
     static EasingType symmetricCubicBezier(float x1, float y1);
     float apply(float x);
-    public static final class CubicBezier implements EasingType {
-        public static final Codec<CubicBezier> CODEC;
-        public CubicBezier(CubicBezierControls controls);
+    final class CubicBezier implements EasingType {
+        public static final Codec<EasingType.CubicBezier> CODEC;
+        public CubicBezier(EasingType.CubicBezierControls controls);
         public float apply(float x);
         public boolean equals(Object obj);
         public int hashCode();
         public String toString();
-        static record CubicCurve(float a, float b, float c) {
+        record CubicCurve(float a, float b, float c) {
             public float sample(float t);
             public float sampleGradient(float t);
         }
     }
-    public static record CubicBezierControls(float x1, float y1, float x2, float y2) {
-        public static final Codec<CubicBezierControls> CODEC;
+    record CubicBezierControls(float x1, float y1, float x2, float y2) {
+        public static final Codec<EasingType.CubicBezierControls> CODEC;
     }
 }
 //// EncoderCache.java
@@ -587,7 +550,7 @@ import com.mojang.serialization.DynamicOps;
 public class EncoderCache {
     public EncoderCache(int maximumSize);
     public <A> Codec<A> wrap(Codec<A> codec);
-    static record Key<A, T>(Codec<A> codec, A value, DynamicOps<T> ops) {
+    record Key<A, T>(Codec<A> codec, A value, DynamicOps<T> ops) {
         public DataResult<T> resolve();
         public boolean equals(Object obj);
         public int hashCode();
@@ -599,6 +562,7 @@ public class ExceptionCollector<T extends Throwable> {
     public void throwIfPresent() throws T;
 }
 //// ExtraCodecs.java
+import com.google.common.collect.Range;
 import com.google.gson.JsonElement;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.PropertyMap;
@@ -609,6 +573,7 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.MapLike;
+import com.mojang.serialization.Codec.ResultFunction;
 import com.mojang.serialization.codecs.BaseMapCodec;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import java.net.URI;
@@ -669,7 +634,7 @@ public class ExtraCodecs {
     public static final Codec<Instant> INSTANT_ISO8601;
     public static final Codec<byte[]> BASE64_STRING;
     public static final Codec<String> ESCAPED_STRING;
-    public static final Codec<TagOrElementLocation> TAG_OR_ELEMENT_ID;
+    public static final Codec<ExtraCodecs.TagOrElementLocation> TAG_OR_ELEMENT_ID;
     public static final Function<Optional<Long>, OptionalLong> toOptionalLong;
     public static final Function<OptionalLong, Optional<Long>> fromOptionalLong;
     public static final Codec<BitSet> BIT_SET;
@@ -688,19 +653,20 @@ public class ExtraCodecs {
     public static final Codec<String> CHAT_STRING;
     public static <T> Codec<T> converter(DynamicOps<T> ops);
     public static <P, I> Codec<I> intervalCodec(Codec<P> pointCodec, String lowerBoundName, String upperBoundName, BiFunction<P, P, DataResult<I>> makeInterval, Function<I, P> getMin, Function<I, P> getMax);
-    public static <A> Codec.ResultFunction<A> orElsePartial(A value);
+    public static <A> ResultFunction<A> orElsePartial(A value);
     public static <E> Codec<E> idResolverCodec(ToIntFunction<E> toInt, IntFunction< E> fromInt, int unknownId);
     public static <I, E> Codec<E> idResolverCodec(Codec<I> value, Function<I, E> fromId, Function<E, I> toId);
     public static <E> Codec<E> orCompressed(Codec<E> normal, Codec<E> compressed);
     public static <E> MapCodec<E> orCompressed(MapCodec<E> normal, MapCodec<E> compressed);
     public static <E> Codec<E> overrideLifecycle(Codec<E> codec, Function<E, Lifecycle> decodeLifecycle, Function<E, Lifecycle> encodeLifecycle);
     public static <E> Codec<E> overrideLifecycle(Codec<E> codec, Function<E, Lifecycle> lifecycleGetter);
-    public static <K, V> StrictUnboundedMapCodec<K, V> strictUnboundedMap(Codec<K> keyCodec, Codec<V> elementCodec);
+    public static <K, V> ExtraCodecs.StrictUnboundedMapCodec<K, V> strictUnboundedMap(Codec<K> keyCodec, Codec<V> elementCodec);
     public static <E> Codec<List<E>> compactListCodec(Codec<E> elementCodec);
     public static <E> Codec<List<E>> compactListCodec(Codec<E> elementCodec, Codec<List<E>> listCodec);
     public static Codec<Integer> intRange(int minInclusive, int maxInclusive);
     public static Codec<Long> longRange(int minInclusive, int maxInclusive);
     public static Codec<Float> floatRange(float minInclusive, float maxInclusive);
+    public static <T extends Comparable<T>> Codec<T> inRange(Codec<T> raw, Range<T> bounds);
     public static <T> Codec<List<T>> nonEmptyList(Codec<List<T>> listCodec);
     public static <T> Codec<HolderSet<T>> nonEmptyHolderSet(Codec<HolderSet<T>> listCodec);
     public static <M extends Map<?, ?>> Codec<M> nonEmptyMap(Codec<M> mapCodec);
@@ -719,19 +685,20 @@ public class ExtraCodecs {
     public static Codec<Path> guardedPathCodec(Path baseFolder);
     public static <A> MapCodec<A> optionalAlwaysPresentFieldOf(Codec<A> elementCodec, String name, A defaultValue, boolean lenient);
     public static <A> MapCodec<A> optionalAlwaysPresentFieldOf(Codec<A> elementCodec, String name, A defaultValue);
-    public static record StrictUnboundedMapCodec<K, V>(Codec<K> keyCodec, Codec<V> elementCodec) implements BaseMapCodec<K, V>, Codec<Map<K, V>> {
+    public static <K, V> Codec<V> singleKeyDispatch(Codec<K> keyCodec, Function<V, K> keyGetter, Function<K, Codec<V>> valueCodecGetter);
+    public static class LateBoundIdMapper<I, V> {
+        public Codec<V> codec(Codec<I> idCodec);
+        public ExtraCodecs.LateBoundIdMapper<I, V> put(I id, V value);
+        public Set<V> values();
+    }
+    public record StrictUnboundedMapCodec<K, V>(Codec<K> keyCodec, Codec<V> elementCodec) implements BaseMapCodec<K, V>, Codec<Map<K, V>> {
         public <T> DataResult<Map<K, V>> decode(DynamicOps<T> ops, MapLike<T> input);
         public <T> DataResult<Pair<Map<K, V>, T>> decode(DynamicOps<T> ops, T input);
         public <T> DataResult<T> encode(Map<K, V> input, DynamicOps<T> ops, T prefix);
         public String toString();
     }
-    public static record TagOrElementLocation(Identifier id, boolean tag) {
+    public record TagOrElementLocation(Identifier id, boolean tag) {
         public String toString();
-    }
-    public static class LateBoundIdMapper<I, V> {
-        public Codec<V> codec(Codec<I> idCodec);
-        public LateBoundIdMapper<I, V> put(I id, V value);
-        public Set<V> values();
     }
 }
 //// FastBufferedInputStream.java
@@ -759,6 +726,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 public class FileUtil {
+    public static final char[] ILLEGAL_FILE_CHARACTERS;
     public static String sanitizeName(String baseName);
     public static String findAvailableName(Path baseDir, String baseName, String suffix) throws IOException;
     public static boolean isPathPortable(Path path);
@@ -839,8 +807,6 @@ import java.io.Reader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Comparator;
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.Item;
 public class GsonHelper {
     public static boolean isStringValue(JsonObject node, String name);
     public static boolean isStringValue(JsonElement node);
@@ -856,9 +822,6 @@ public class GsonHelper {
     public static String convertToString(JsonElement element, String name);
     public static String getAsString(JsonObject object, String name);
     public static String getAsString(JsonObject object, String name, String def);
-    public static Holder<Item> convertToItem(JsonElement element, String name);
-    public static Holder<Item> getAsItem(JsonObject object, String name);
-    public static Holder<Item> getAsItem(JsonObject object, String name, Holder<Item> def);
     public static boolean convertToBoolean(JsonElement element, String name);
     public static boolean getAsBoolean(JsonObject object, String name);
     public static boolean getAsBoolean(JsonObject object, String name, boolean def);
@@ -928,6 +891,7 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.ListBuilder;
 import com.mojang.serialization.MapLike;
 import com.mojang.serialization.RecordBuilder;
+import com.mojang.serialization.RecordBuilder.AbstractUniversalBuilder;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
@@ -987,17 +951,17 @@ public class HashOps implements DynamicOps<HashCode> {
     public DataResult<ByteBuffer> getByteBuffer(HashCode input);
     public DataResult<IntStream> getIntStream(HashCode input);
     public DataResult<LongStream> getLongStream(HashCode input);
-    final class MapHashBuilder extends RecordBuilder.AbstractUniversalBuilder<HashCode, List<Pair<HashCode, HashCode>>> {
-        public MapHashBuilder();
-        protected List<Pair<HashCode, HashCode>> initBuilder();
-        protected List<Pair<HashCode, HashCode>> append(HashCode key, HashCode value, List<Pair<HashCode, HashCode>> builder);
-        protected DataResult<HashCode> build(List<Pair<HashCode, HashCode>> builder, HashCode prefix);
-    }
     class ListHashBuilder extends AbstractListBuilder<HashCode, Hasher> {
         public ListHashBuilder();
         protected Hasher initBuilder();
         protected Hasher append(Hasher hasher, HashCode value);
         protected DataResult<HashCode> build(Hasher hasher, HashCode prefix);
+    }
+    final class MapHashBuilder extends AbstractUniversalBuilder<HashCode, List<Pair<HashCode, HashCode>>> {
+        public MapHashBuilder();
+        protected List<Pair<HashCode, HashCode>> initBuilder();
+        protected List<Pair<HashCode, HashCode>> append(HashCode key, HashCode value, List<Pair<HashCode, HashCode>> builder);
+        protected DataResult<HashCode> build(List<Pair<HashCode, HashCode>> builder, HashCode prefix);
     }
 }
 //// HttpUtil.java
@@ -1010,7 +974,7 @@ import java.util.Map;
 import java.util.OptionalLong;
 public class HttpUtil {
     private HttpUtil();
-    public static Path downloadFile(Path targetDir, URL url, Map<String, String> headers, HashFunction hashFunction, HashCode requestedHash, int maxSize, Proxy proxy, DownloadProgressListener listener);
+    public static Path downloadFile(Path targetDir, URL url, Map<String, String> headers, HashFunction hashFunction, HashCode requestedHash, int maxSize, Proxy proxy, HttpUtil.DownloadProgressListener listener);
     public static int getAvailablePort();
     public static boolean isPortAvailable(int port);
     public interface DownloadProgressListener {
@@ -1103,9 +1067,8 @@ public record KeyframeTrack<T>(List<Keyframe<T>> keyframes, EasingType easingTyp
     public static DataResult<KeyframeTrack<?>> validatePeriod(KeyframeTrack<?> track, int periodTicks);
     public KeyframeTrackSampler<T> bakeSampler(Optional<Integer> periodTicks, LerpFunction<T> lerp);
     public static class Builder<T> {
-        public Builder();
-        public Builder<T> addKeyframe(int ticks, T value);
-        public Builder<T> setEasing(EasingType easing);
+        public KeyframeTrack.Builder<T> addKeyframe(int ticks, T value);
+        public KeyframeTrack.Builder<T> setEasing(EasingType easing);
         public KeyframeTrack<T> build();
     }
 }
@@ -1115,7 +1078,7 @@ import net.minecraft.world.attribute.LerpFunction;
 public class KeyframeTrackSampler<T> {
     KeyframeTrackSampler(KeyframeTrack<T> track, Optional<Integer> periodTicks, LerpFunction<T> lerp);
     public T sample(long ticks);
-    static record Segment<T>(EasingType easing, T fromValue, int fromTicks, T toValue, int toTicks) {
+    record Segment<T>(EasingType easing, T fromValue, int fromTicks, T toValue, int toTicks) {
         public Segment(KeyframeTrack<T> track, Keyframe<T> from, int fromTicks, Keyframe<T> to, int toTicks);
     }
 }
@@ -1148,9 +1111,9 @@ public class LightCoordsUtil {
     public static int smoothBlend(int neighbor1, int neighbor2, int neighbor3, int center);
     public static int smoothWeightedBlend(int coords1, int coords2, int coords3, int coords4, float weight1, float weight2, float weight3, float weight4);
     public static int getLightCoords(BlockAndLightGetter level, BlockPos pos);
-    public static int getLightCoords(BrightnessGetter brightnessGetter, BlockAndLightGetter level, BlockState state, BlockPos pos);
+    public static int getLightCoords(LightCoordsUtil.BrightnessGetter brightnessGetter, BlockAndLightGetter level, BlockState state, BlockPos pos);
     public interface BrightnessGetter {
-        BrightnessGetter DEFAULT;
+        LightCoordsUtil.BrightnessGetter DEFAULT;
         int packedBrightness(BlockAndLightGetter level, BlockPos pos);
     }
 }
@@ -1186,12 +1149,12 @@ public class MemoryReserve {
 }
 //// ModCheck.java
 import java.util.function.Supplier;
-public record ModCheck(Confidence confidence, String description) {
+public record ModCheck(ModCheck.Confidence confidence, String description) {
     public static ModCheck identify(String expectedBrand, Supplier<String> actualBrand, String component, Class<?> canaryClass);
     public boolean shouldReportAsModified();
     public ModCheck merge(ModCheck other);
     public String fullDescription();
-    public static enum Confidence {
+    public enum Confidence {
         PROBABLY_NOT, VERY_LIKELY, DEFINITELY;
     }
 }
@@ -1211,7 +1174,7 @@ public class Mth {
     public static final float TWO_PI;
     public static final float DEG_TO_RAD;
     public static final float RAD_TO_DEG;
-    public static final float EPSILON = 1e-05F;
+    public static final float EPSILON = 1.0E-5F;
     public static final float SQRT_OF_TWO;
     public static final Vector3fc Y_AXIS;
     public static final Vector3fc X_AXIS;
@@ -1227,10 +1190,6 @@ public class Mth {
     public static int ceil(float v);
     public static int ceil(double v);
     public static long ceilLong(double v);
-    public static int clamp(int value, int min, int max);
-    public static long clamp(long value, long min, long max);
-    public static float clamp(float value, float min, float max);
-    public static double clamp(double value, double min, double max);
     public static double clampedLerp(double factor, double min, double max);
     public static float clampedLerp(float factor, float min, float max);
     public static int absMax(int a, int b);
@@ -1336,13 +1295,13 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.CrashReportCategory;
 public class NativeModuleLister {
-    public static List<NativeModuleInfo> listModules();
-    public static Optional<NativeModuleVersion> tryGetModuleVersion(String path);
+    public static List<NativeModuleLister.NativeModuleInfo> listModules();
+    public static Optional<NativeModuleLister.NativeModuleVersion> tryGetModuleVersion(String path);
     public static void addCrashSection(CrashReportCategory category);
-    public static record NativeModuleVersion(String description, String version, String company) {
+    public record NativeModuleInfo(String name, Optional<NativeModuleLister.NativeModuleVersion> version) {
         public String toString();
     }
-    public static record NativeModuleInfo(String name, Optional<NativeModuleVersion> version) {
+    public record NativeModuleVersion(String description, String version, String company) {
         public String toString();
     }
 }
@@ -1353,6 +1312,7 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.ListBuilder;
 import com.mojang.serialization.MapLike;
 import com.mojang.serialization.RecordBuilder;
+import com.mojang.serialization.RecordBuilder.AbstractUniversalBuilder;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
@@ -1403,16 +1363,16 @@ public class NullOps implements DynamicOps<Unit> {
     public RecordBuilder<Unit> mapBuilder();
     public ListBuilder<Unit> listBuilder();
     public String toString();
-    static final class NullMapBuilder extends RecordBuilder.AbstractUniversalBuilder<Unit, Unit> {
-        public NullMapBuilder(DynamicOps<Unit> ops);
-        protected Unit initBuilder();
-        protected Unit append(Unit key, Unit value, Unit builder);
-        protected DataResult<Unit> build(Unit builder, Unit prefix);
-    }
     static final class NullListBuilder extends AbstractListBuilder<Unit, Unit> {
         public NullListBuilder(DynamicOps<Unit> ops);
         protected Unit initBuilder();
         protected Unit append(Unit builder, Unit value);
+        protected DataResult<Unit> build(Unit builder, Unit prefix);
+    }
+    static final class NullMapBuilder extends AbstractUniversalBuilder<Unit, Unit> {
+        public NullMapBuilder(DynamicOps<Unit> ops);
+        protected Unit initBuilder();
+        protected Unit append(Unit key, Unit value, Unit builder);
         protected DataResult<Unit> build(Unit builder, Unit prefix);
     }
 }
@@ -1437,24 +1397,20 @@ public class ParticleUtils {
     public static void spawnSmashAttackParticles(LevelAccessor level, BlockPos pos, int count);
 }
 //// PlaceholderLookupProvider.java
-import com.mojang.serialization.DynamicOps;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 public class PlaceholderLookupProvider implements HolderGetter.Provider {
     public PlaceholderLookupProvider(HolderLookup.Provider context);
     public <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> key);
-    public <V> RegistryOps<V> createSerializationContext(DynamicOps<V> parent);
     public RegistryContextSwapper createSwapper();
     public boolean hasRegisteredPlaceholders();
     class UniversalLookup implements HolderGetter<Object> {
-        private UniversalLookup();
         public Optional<Holder.Reference<Object>> get(ResourceKey<Object> id);
         public Holder.Reference<Object> getOrThrow(ResourceKey<Object> id);
         public Optional<HolderSet.Named<Object>> get(TagKey<Object> id);
@@ -1476,6 +1432,7 @@ public enum Prediction {
     PREDICTED, SERVER_ONLY;
 }
 //// ProblemReporter.java
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -1484,63 +1441,75 @@ import net.minecraft.tags.TagKey;
 import org.slf4j.Logger;
 public interface ProblemReporter {
     ProblemReporter DISCARDING;
-    ProblemReporter forChild(PathElement path);
-    void report(Problem problem);
-    public interface Problem {
-        String description();
-        default boolean isFatal();
-    }
-    public static record RootFieldPathElement(String name) implements PathElement {
+    ProblemReporter forChild(ProblemReporter.PathElement path);
+    void report(ProblemReporter.Problem problem);
+    default void reportWarning(ProblemReporter.Warning warning);
+    default void reportError(ProblemReporter.Error error);
+    record CollectionReferencePathElement(TagKey<?> id) implements ProblemReporter.PathElement {
         public String get();
     }
-    public static record RootElementPathElement(ResourceKey<?> id) implements PathElement {
-        public String get();
-    }
-    public static record FieldPathElement(String name) implements PathElement {
-        public String get();
-    }
-    public static record IndexedFieldPathElement(String name, int index) implements PathElement {
-        public String get();
-    }
-    public static record IndexedPathElement(int index) implements PathElement {
-        public String get();
-    }
-    public static record MapEntryPathElement(String name, String key) implements PathElement {
-        public String get();
-    }
-    public static record ElementReferencePathElement(ResourceKey<?> id) implements PathElement {
-        public String get();
-    }
-    public static record CollectionReferencePathElement(TagKey<?> id) implements PathElement {
-        public String get();
-    }
-    public static class Collector implements ProblemReporter {
-        public static final PathElement EMPTY_ROOT;
+    class Collector implements ProblemReporter {
+        public static final ProblemReporter.PathElement EMPTY_ROOT;
         public Collector();
-        public Collector(PathElement root);
-        private Collector(Collector parent, PathElement path);
-        public ProblemReporter forChild(PathElement path);
-        public void report(Problem problem);
-        public boolean isEmpty();
-        public boolean hasFatalProblems();
-        public void forEach(BiConsumer<String, Problem> output);
+        public Collector(boolean onlyErrors);
+        public Collector(ProblemReporter.PathElement root);
+        public Collector(ProblemReporter.PathElement root, boolean onlyErrors);
+        private Collector(ProblemReporter.Collector parent, ProblemReporter.PathElement path, boolean onlyErrors);
+        public ProblemReporter forChild(ProblemReporter.PathElement path);
+        public void report(ProblemReporter.Problem problem);
+        public boolean hasAnyProblems();
+        public boolean hasErrors();
+        public void forEach(BiConsumer<String, ProblemReporter.Problem> output);
         public String getReport();
         public String getTreeReport();
-        static record Entry(Collector source, Problem problem) {
+        record Entry(ProblemReporter.Collector source, ProblemReporter.Problem problem) {
         }
-        static record ProblemTreeNode(PathElement element, List<Problem> problems, Map<PathElement, ProblemTreeNode> children) {
-            public ProblemTreeNode(PathElement pathElement);
-            public ProblemTreeNode child(PathElement id);
+        record ProblemTreeNode(ProblemReporter.PathElement element, List<ProblemReporter.Problem> problems, Map<ProblemReporter.PathElement, ProblemReporter.Collector.ProblemTreeNode> children) {
+            public ProblemTreeNode(ProblemReporter.PathElement pathElement);
+            public ProblemReporter.Collector.ProblemTreeNode child(ProblemReporter.PathElement id);
             public List<String> getLines();
         }
     }
-    public static class ScopedCollector extends Collector implements AutoCloseable {
+    record ElementReferencePathElement(ResourceKey<?> id) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    interface Error extends ProblemReporter.Problem {
+        default boolean isError();
+    }
+    record FieldPathElement(String name) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    record IndexedFieldPathElement(String name, int index) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    record IndexedPathElement(int index) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    record MapEntryPathElement(String name, String key) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    interface PathElement {
+        String get();
+    }
+    interface Problem {
+        Comparator<ProblemReporter.Problem> ERROR_FIRST;
+        String description();
+        boolean isError();
+        default String descriptionWithLevel();
+    }
+    record RootElementPathElement(ResourceKey<?> id) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    record RootFieldPathElement(String name) implements ProblemReporter.PathElement {
+        public String get();
+    }
+    class ScopedCollector extends ProblemReporter.Collector implements AutoCloseable {
         public ScopedCollector(Logger logger);
-        public ScopedCollector(PathElement root, Logger logger);
+        public ScopedCollector(ProblemReporter.PathElement root, Logger logger);
         public void close();
     }
-    public interface PathElement {
-        String get();
+    interface Warning extends ProblemReporter.Problem {
+        default boolean isError();
     }
 }
 //// ProgressListener.java
@@ -1580,9 +1549,9 @@ public interface RandomSource {
 //// RegistryContextSwapper.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 public interface RegistryContextSwapper {
-    <T> DataResult<T> swapTo(Codec<T> codec, T value, HolderLookup.Provider newContext);
+    <T> DataResult<T> swapTo(Codec<T> codec, T value, HolderGetter.Provider newContext);
 }
 //// SegmentedAnglePrecision.java
 import net.minecraft.core.Direction;
@@ -1606,8 +1575,8 @@ public final class SequencedPriorityIterator<T> extends AbstractIterator<T> {
 //// SignatureUpdater.java
 import java.security.SignatureException;
 public interface SignatureUpdater {
-    void update(Output output) throws SignatureException;
-    public interface Output {
+    void update(SignatureUpdater.Output output) throws SignatureException;
+    interface Output {
         void update(byte[] payload) throws SignatureException;
     }
 }
@@ -1688,7 +1657,6 @@ public class SortedArraySet<T> extends AbstractSet<T> {
     public void clear();
     public boolean equals(Object o);
     class ArrayIterator implements Iterator<T> {
-        private ArrayIterator();
         public boolean hasNext();
         public T next();
         public void remove();
@@ -1703,11 +1671,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.state.BlockState;
 public class SpawnUtil {
-    public static <T extends Mob> Optional<T> trySpawnMob(EntityType<T> entityType, EntitySpawnReason spawnReason, ServerLevel level, BlockPos start, int spawnAttempts, int spawnRangeXZ, int spawnRangeY, Strategy strategy, boolean checkCollisions);
+    public static <T extends Mob> Optional<T> trySpawnMob(EntityType<T> entityType, EntitySpawnReason spawnReason, ServerLevel level, BlockPos start, int spawnAttempts, int spawnRangeXZ, int spawnRangeY, SpawnUtil.Strategy strategy, boolean checkCollisions);
     public interface Strategy {
-        Strategy LEGACY_IRON_GOLEM;
-        Strategy ON_TOP_OF_COLLIDER;
-        Strategy ON_TOP_OF_COLLIDER_NO_LEAVES;
+        SpawnUtil.Strategy LEGACY_IRON_GOLEM;
+        SpawnUtil.Strategy ON_TOP_OF_COLLIDER;
+        SpawnUtil.Strategy ON_TOP_OF_COLLIDER_NO_LEAVES;
         boolean canSpawnOn(ServerLevel level, BlockPos pos, BlockState blockState, BlockPos abovePos, BlockState aboveState);
     }
 }
@@ -1725,18 +1693,20 @@ public class SpecialDates {
 }
 //// StaticCache2D.java
 import java.util.function.Consumer;
-public class StaticCache2D<T extends Object> {
-    public static <T> StaticCache2D<T> create(int centerX, int centerZ, int range, Initializer<T> initializer);
-    private StaticCache2D(int minX, int minZ, int sizeX, int sizeZ, Initializer<T> initializer);
-    public <U extends Object> StaticCache2D<U> map(MappingFunction<T, U> function);
+import net.minecraft.world.level.ChunkPos;
+public class StaticCache2D<T> {
+    public static <T> StaticCache2D<T> create(int centerX, int centerZ, int range, StaticCache2D.Initializer<T> initializer);
+    private StaticCache2D(int minX, int minZ, int sizeX, int sizeZ, StaticCache2D.Initializer<T> initializer);
+    public <U> StaticCache2D<U> map(StaticCache2D.MappingFunction<T, U> function);
     public void forEach(Consumer<T> consumer);
+    public T get(ChunkPos pos);
     public T get(int x, int z);
     public boolean contains(int x, int z);
     public String toString();
-    public interface Initializer<T extends Object> {
+    public interface Initializer<T> {
         T get(int x, int z);
     }
-    public interface MappingFunction<T extends Object, U extends Object> {
+    public interface MappingFunction<T, U> {
         U apply(T value, int x, int z);
     }
 }
@@ -1774,22 +1744,22 @@ import java.util.function.ToIntFunction;
 public interface StringRepresentable {
     int PRE_BUILT_MAP_THRESHOLD;
     String getSerializedName();
-    static <E extends Enum<E> & StringRepresentable> EnumCodec<E> fromEnum(Supplier<E[]> values);
-    static <E extends Enum<E> & StringRepresentable> EnumCodec<E> fromEnumWithMapping(Supplier<E[]> values, Function<String, String> converter);
+    static <E extends Enum<E> & StringRepresentable> StringRepresentable.EnumCodec<E> fromEnum(Supplier<E[]> values);
+    static <E extends Enum<E> & StringRepresentable> StringRepresentable.EnumCodec<E> fromEnumWithMapping(Supplier<E[]> values, Function<String, String> converter);
     static <T extends StringRepresentable> Codec<T> fromValues(Supplier<T[]> values);
     static <T extends StringRepresentable> Function<String, T> createNameLookup(T[] valueArray);
     static <T> Function<String, T> createNameLookup(T[] valueArray, Function<T, String> converter);
     static Keyable keys(StringRepresentable[] values);
-    public static class StringRepresentableCodec<S extends StringRepresentable> implements Codec<S> {
-        public StringRepresentableCodec(S[] valueArray, Function<String, S> nameResolver, ToIntFunction<S> idResolver);
-        public <T> DataResult<Pair<S, T>> decode(DynamicOps<T> ops, T input);
-        public <T> DataResult<T> encode(S input, DynamicOps<T> ops, T prefix);
-    }
-    public static class EnumCodec<E extends Enum<E> & StringRepresentable> extends StringRepresentableCodec<E> {
+    class EnumCodec<E extends Enum<E> & StringRepresentable> extends StringRepresentable.StringRepresentableCodec<E> {
         public EnumCodec(E[] valueArray, Function<String, E> nameResolver);
         public E byName(String name);
         public E byName(String name, E _default);
         public E byName(String name, Supplier<? extends E> defaultSupplier);
+    }
+    class StringRepresentableCodec<S extends StringRepresentable> implements Codec<S> {
+        public StringRepresentableCodec(S[] valueArray, Function<String, S> nameResolver, ToIntFunction<S> idResolver);
+        public <T> DataResult<Pair<S, T>> decode(DynamicOps<T> ops, T input);
+        public <T> DataResult<T> encode(S input, DynamicOps<T> ops, T prefix);
     }
 }
 //// StringUtil.java
@@ -1839,8 +1809,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 public interface TimeSource {
     long get(TimeUnit timeUnit);
-    static NanoTimeSource constant(long value);
-    public interface NanoTimeSource extends LongSupplier, TimeSource {
+    static TimeSource.NanoTimeSource constant(long value);
+    interface NanoTimeSource extends LongSupplier, TimeSource {
         default long get(TimeUnit timeUnit);
     }
 }
@@ -1857,6 +1827,12 @@ public class TimeUtil {
 //// ToFloatFunction.java
 public interface ToFloatFunction<T> {
     float applyAsFloat(T value);
+}
+//// TriBool.java
+public class TriBool {
+    public static Boolean not(Boolean v);
+    public static Boolean and(Boolean a, Boolean b);
+    public static Boolean or(Boolean a, Boolean b);
 }
 //// TriState.java
 import com.mojang.serialization.Codec;
@@ -1879,11 +1855,9 @@ public enum Unit {
 //// Util.java
 import com.google.common.base.Ticker;
 import com.google.common.escape.Escaper;
-import com.mojang.datafixers.DSL;
-import com.mojang.datafixers.Typed;
+import com.mojang.datafixers.DSL.TypeReference;
 import com.mojang.datafixers.types.Type;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Dynamic;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.io.IOException;
@@ -1901,6 +1875,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BiFunction;
@@ -1909,7 +1884,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collector;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
@@ -1927,7 +1901,7 @@ public class Util {
     public static final UUID NIL_UUID;
     public static final FileSystemProvider ZIP_FILE_SYSTEM_PROVIDER;
     public static final Escaper CONTROL_CHARACTER_ESCAPER;
-    public static <K, V> Collector<Map.Entry<? extends K, ? extends V>, ?, Map<K, V>> toMap();
+    public static <K, V> Collector<Entry<? extends K, ? extends V>, ?, Map<K, V>> toMap();
     public static <T> Collector<T, ?, List<T>> toMutableList();
     public static <T extends Comparable<T>> String getPropertyName(Property<T> key, Object value);
     public static String makeDescriptionId(String prefix, Identifier location);
@@ -1945,7 +1919,7 @@ public class Util {
     public static TracingExecutor nonCriticalIoPool();
     public static void shutdownExecutors();
     public static void throwAsRuntime(Throwable throwable);
-    public static Type<?> fetchChoiceType(DSL.TypeReference reference, String name);
+    public static Type<?> fetchChoiceType(TypeReference reference, String name);
     public static void runNamed(Runnable runnable, String name);
     public static <T> String getRegisteredName(Registry<T> registry, T entry);
     public static <T> Predicate<T> allOf();
@@ -1968,9 +1942,7 @@ public class Util {
     public static int growByHalf(int currentSize, int minimalNewSize);
     public static DateTimeFormatter localizedDateFormatter(FormatStyle formatStyle);
     public static ThreadInfo[] dumpThreadInfo();
-    public static OS getPlatform();
-    public static boolean isAarch64();
-    public static boolean isAppleSiliconMac(String renderer);
+    public static Util.OS getPlatform();
     public static URI parseAndValidateUntrustedUri(String uri) throws URISyntaxException;
     public static <T> T findNextInIterable(Iterable<T> collection, T current);
     public static <T> T findPreviousInIterable(Iterable<T> collection, T current);
@@ -1980,16 +1952,12 @@ public class Util {
     public static <K, V1, V2> Map<K, V2> mapValues(Map<K, V1> map, Function<? super V1, V2> valueMapper);
     public static <K, V1, V2> Map<K, V2> mapValuesLazy(Map<K, V1> map, com.google.common.base.Function<V1, V2> valueMapper);
     public static <T extends Enum<T>> Set<T> allOfEnumExcept(T value);
-    public static <V extends Object> CompletableFuture<List<V>> sequence(List<? extends CompletableFuture<V>> futures);
-    public static <V extends Object> CompletableFuture<List<V>> sequenceFailFast(List<? extends CompletableFuture<? extends V>> futures);
-    public static <V extends Object> CompletableFuture<List<V>> sequenceFailFastAndCancel(List<? extends CompletableFuture<? extends V>> futures);
+    public static <V> CompletableFuture<List<V>> sequence(List<? extends CompletableFuture<V>> futures);
+    public static <V> CompletableFuture<List<V>> sequenceFailFast(List<? extends CompletableFuture<? extends V>> futures);
+    public static <V> CompletableFuture<List<V>> sequenceFailFastAndCancel(List<? extends CompletableFuture<? extends V>> futures);
     public static <T> Optional<T> ifElse(Optional<T> input, Consumer<T> onTrue, Runnable onFalse);
     public static <T> Supplier<T> name(Supplier<T> task, Supplier<String> nameGetter);
     public static Runnable name(Runnable task, Supplier<String> nameGetter);
-    public static void logAndPauseIfInIde(String message);
-    public static void logAndPauseIfInIde(String message, Throwable throwable);
-    public static <T extends Throwable> T pauseInIde(T t);
-    public static void setPause(Consumer<String> pauseFunction);
     public static String describeError(Throwable err);
     public static <T> T getRandom(T[] array, RandomSource random);
     public static int getRandom(int[] array, RandomSource random);
@@ -2018,16 +1986,13 @@ public class Util {
     public static <T> T blockUntilDone(Function<Executor, T> task, Predicate<T> completionCheck);
     public static <T> ToIntFunction<T> createIndexLookup(List<T> values);
     public static <T> ToIntFunction<T> createIndexIdentityLookup(List<T> values);
-    public static <A, B> Typed<B> writeAndReadTypedOrThrow(Typed<A> typed, Type<B> newType, UnaryOperator<Dynamic<?>> function);
-    public static <T> Typed<T> readTypedOrThrow(Type<T> type, Dynamic<?> dynamic);
-    public static <T> Typed<T> readTypedOrThrow(Type<T> type, Dynamic<?> dynamic, boolean acceptPartial);
     public static <T> List<T> copyAndAdd(List<T> list, T element);
     public static <T> List<T> copyAndAdd(List<T> list, T... elements);
     public static <T> List<T> copyAndAdd(T element, List<T> list);
     public static <T> List<T> join(Collection<T> first, Collection<T> second);
     public static <T> List<T> join(Collection<T>... collections);
     public static <K, V> Map<K, V> copyAndPut(Map<K, V> map, K key, V value);
-    public static enum OS {
+    public enum OS {
         LINUX, SOLARIS, WINDOWS, OSX, UNKNOWN;
         public String telemetryName();
     }

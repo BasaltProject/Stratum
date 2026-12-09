@@ -136,4 +136,7 @@ public class Pig extends Animal implements ItemSteerable {
     public <T> T get(DataComponentType<? extends T> type) {
         return super.get(type);
     }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.animal.pig.Pig#getSaddleEquipSound");
+    }
 }

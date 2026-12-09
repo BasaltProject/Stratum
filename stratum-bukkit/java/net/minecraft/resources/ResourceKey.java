@@ -88,4 +88,8 @@ public class ResourceKey<T> implements Comparable<ResourceKey<?>> {
     }
     static record InternKey(Identifier registry, Identifier identifier) {
     }
+    public static final Codec<ResourceKey<? extends Registry<?>>> REGISTRY_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.resources.ResourceKey.class, "REGISTRY_CODEC");
+    public static <T> ResourceKey<Registry<T>> createRegistryKey(Identifier root, Identifier identifier) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.ResourceKey#createRegistryKey");
+    }
 }

@@ -32,4 +32,7 @@ public class Mule extends AbstractChestedHorse {
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         return (net.minecraft.world.entity.AgeableMob) net.minecraft.world.entity.EntityTypes.MULE.create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
     }
+    public SoundEvent getChestEquipSound() {
+        return null;
+    }
 }

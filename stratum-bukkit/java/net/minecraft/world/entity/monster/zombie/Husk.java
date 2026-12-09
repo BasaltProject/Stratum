@@ -55,4 +55,10 @@ public class Husk extends Zombie {
             super(false, false);
         }
     }
+    protected int getFreezingConversionSound() {
+        return 0;
+    }
+    protected EntityType<? extends Zombie> convertsToWhenFreezing() {
+        return super.convertsToWhenFreezing();
+    }
 }

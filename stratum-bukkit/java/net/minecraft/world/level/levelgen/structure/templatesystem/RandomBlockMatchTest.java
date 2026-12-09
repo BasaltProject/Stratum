@@ -19,4 +19,7 @@ public class RandomBlockMatchTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.RANDOM_BLOCK_TEST;
     }
+    public MapCodec<RandomBlockMatchTest> codec() {
+        return CODEC;
+    }
 }

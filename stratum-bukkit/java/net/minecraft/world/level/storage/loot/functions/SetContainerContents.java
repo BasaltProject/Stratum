@@ -60,4 +60,7 @@ public class SetContainerContents extends LootItemConditionalFunction {
             return new SetContainerContents(getCondition(), manipulator, collected);
         }
     }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
+    }
 }

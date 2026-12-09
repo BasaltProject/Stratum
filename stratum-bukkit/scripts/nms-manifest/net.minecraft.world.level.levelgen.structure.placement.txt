@@ -1,8 +1,9 @@
 //// AbstractSpreadingStructurePlacement.java
-import com.mojang.datafixers.Products;
+import com.mojang.datafixers.Products.P5;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
@@ -10,29 +11,29 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 public abstract class AbstractSpreadingStructurePlacement implements StructurePlacement {
-    protected static <S extends AbstractSpreadingStructurePlacement> Products.P5<RecordCodecBuilder.Mu<S>, Vec3i, FrequencyReductionMethod, Float, Integer, Optional<ExclusionZone>> placementCodec(RecordCodecBuilder.Instance<S> i);
-    protected AbstractSpreadingStructurePlacement(Vec3i locateOffset, FrequencyReductionMethod frequencyReductionMethod, float frequency, int salt, Optional<ExclusionZone> exclusionZone);
+    protected static <S extends AbstractSpreadingStructurePlacement> P5<Mu<S>, Vec3i, AbstractSpreadingStructurePlacement.FrequencyReductionMethod, Float, Integer, Optional<AbstractSpreadingStructurePlacement.ExclusionZone>> placementCodec(Instance<S> i);
+    protected AbstractSpreadingStructurePlacement(Vec3i locateOffset, AbstractSpreadingStructurePlacement.FrequencyReductionMethod frequencyReductionMethod, float frequency, int salt, Optional<AbstractSpreadingStructurePlacement.ExclusionZone> exclusionZone);
     public abstract MapCodec<? extends AbstractSpreadingStructurePlacement> codec();
     public Vec3i locateOffset();
-    protected FrequencyReductionMethod frequencyReductionMethod();
+    protected AbstractSpreadingStructurePlacement.FrequencyReductionMethod frequencyReductionMethod();
     protected float frequency();
     protected int salt();
-    protected Optional<ExclusionZone> exclusionZone();
+    protected Optional<AbstractSpreadingStructurePlacement.ExclusionZone> exclusionZone();
     public boolean isStructureChunk(ChunkGeneratorStructureState state, int sourceX, int sourceZ);
     public boolean applyAdditionalChunkRestrictions(int sourceX, int sourceZ, long levelSeed);
     public boolean applyInteractionsWithOtherStructures(ChunkGeneratorStructureState state, int sourceX, int sourceZ);
     protected abstract boolean isPlacementChunk(ChunkGeneratorStructureState state, int sourceX, int sourceZ);
-    public static record ExclusionZone(Holder<StructureSet> otherSet, int chunkCount) {
-        public static final Codec<ExclusionZone> CODEC;
-    }
-    public static enum FrequencyReductionMethod implements StringRepresentable {
-        DEFAULT, LEGACY_TYPE_1, LEGACY_TYPE_2, LEGACY_TYPE_3;
-        public static final Codec<FrequencyReductionMethod> CODEC;
-        public boolean shouldGenerate(long seed, int salt, int sourceX, int sourceZ, float probability);
-        public String getSerializedName();
+    public record ExclusionZone(Holder<StructureSet> otherSet, int chunkCount) {
+        public static final Codec<AbstractSpreadingStructurePlacement.ExclusionZone> CODEC;
     }
     public interface FrequencyReducer {
         boolean shouldGenerate(long seed, int salt, int sourceX, int sourceZ, float probability);
+    }
+    public enum FrequencyReductionMethod implements StringRepresentable {
+        DEFAULT, LEGACY_TYPE_1, LEGACY_TYPE_2, LEGACY_TYPE_3;
+        public static final Codec<AbstractSpreadingStructurePlacement.FrequencyReductionMethod> CODEC;
+        public boolean shouldGenerate(long seed, int salt, int sourceX, int sourceZ, float probability);
+        public String getSerializedName();
     }
 }
 //// ConcentricRingsStructurePlacement.java
@@ -107,7 +108,7 @@ public interface StructurePlacement {
 }
 //// StructurePlacements.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface StructurePlacements {
-    static MapCodec<? extends StructurePlacement> bootstrap(Registry<MapCodec<? extends StructurePlacement>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends StructurePlacement>> registry);
 }

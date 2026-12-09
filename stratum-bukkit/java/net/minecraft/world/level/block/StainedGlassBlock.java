@@ -6,7 +6,7 @@ public class StainedGlassBlock extends TransparentBlock implements BeaconBeamBlo
     public StainedGlassBlock(DyeColor color, BlockBehaviour.Properties properties) {
         super((net.minecraft.world.level.block.state.BlockBehaviour.Properties) null);
     }
-    public DyeColor getColor() {
-        return DyeColor.byName(blockKey().getPath().replace("_stained_glass", ""), DyeColor.WHITE);
+    public int getColor() {
+        return DyeColor.byName(blockKey().getPath().replace("_stained_glass", ""), DyeColor.WHITE).getTextureDiffuseColor();
     }
 }

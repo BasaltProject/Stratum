@@ -9,6 +9,9 @@ import net.minecraft.commands.execution.ChainModifiers;
 import net.minecraft.commands.execution.CustomCommandExecutor;
 import net.minecraft.commands.execution.CustomModifierExecutor;
 import net.minecraft.commands.execution.ExecutionControl;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
 public class ReturnCommand {
     public static <T extends ExecutionCommandSource<T>> void register(CommandDispatcher<T> dispatcher) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate((CommandDispatcher<net.minecraft.commands.CommandSourceStack>) (CommandDispatcher<?>) dispatcher, "return");
@@ -43,5 +46,8 @@ public class ReturnCommand {
             output.queueNext(new net.minecraft.commands.execution.tasks.BuildContexts.Continuation<>(next.getTopContext().getInput(), next,
                 modifiers.setReturn(), originalSource, currentSources));
         }
+    }
+    public static <T extends ExecutionCommandSource<T>> LiteralArgumentBuilder<T> createCommandNode(CommandDispatcher<T> dispatcher, ArgumentType<Integer> resultArgumentType) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.commands.ReturnCommand#createCommandNode");
     }
 }

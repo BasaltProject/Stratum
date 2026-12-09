@@ -56,15 +56,15 @@ public class PolarBear extends Animal implements NeutralMob {
     public float getStandingAnimationScale(float a);
     protected float getWaterSlowDown();
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
-    class PolarBearHurtByTargetGoal extends HurtByTargetGoal {
-        public PolarBearHurtByTargetGoal();
-        public void start();
-        protected void alertOther(Mob other, LivingEntity hurtByMob);
-    }
     class PolarBearAttackPlayersGoal extends NearestAttackableTargetGoal<Player> {
         public PolarBearAttackPlayersGoal();
         public boolean canUse();
         protected double getFollowDistance();
+    }
+    class PolarBearHurtByTargetGoal extends HurtByTargetGoal {
+        public PolarBearHurtByTargetGoal();
+        public void start();
+        protected void alertOther(Mob other, LivingEntity hurtByMob);
     }
     class PolarBearMeleeAttackGoal extends MeleeAttackGoal {
         public PolarBearMeleeAttackGoal();

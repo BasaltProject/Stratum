@@ -18,6 +18,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import java.util.function.BiConsumer;
 
 public abstract class BiomeSource {
     public static final Codec<BiomeSource> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.biome.BiomeSource.class, "CODEC");
@@ -117,5 +118,7 @@ public abstract class BiomeSource {
     }
 
     public void addDebugInfo(List<String> result, BlockPos feetPos, Climate.Sampler sampler) {
+    }
+    public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
     }
 }

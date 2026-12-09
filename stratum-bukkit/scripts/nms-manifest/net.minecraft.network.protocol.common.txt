@@ -1,6 +1,8 @@
 //// ClientCommonPacketListener.java
+import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.protocol.cookie.ClientCookiePacketListener;
-public interface ClientCommonPacketListener extends ClientCookiePacketListener {
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
+public interface ClientCommonPacketListener extends ClientCookiePacketListener, PacketProcessor.Handler {
     void handleKeepAlive(ClientboundKeepAlivePacket packet);
     void handlePing(ClientboundPingPacket packet);
     void handleCustomPayload(ClientboundCustomPayloadPacket packet);
@@ -15,6 +17,7 @@ public interface ClientCommonPacketListener extends ClientCookiePacketListener {
     void handleServerLinks(ClientboundServerLinksPacket packet);
     void handleClearDialog(ClientboundClearDialogPacket packet);
     void handleShowDialog(ClientboundShowDialogPacket packet);
+    void handleCommands(ClientboundCommandsPacket packet);
 }
 //// ClientboundClearDialogPacket.java
 import io.netty.buffer.ByteBuf;
@@ -169,13 +172,13 @@ public record ClientboundStoreCookiePacket(Identifier key, byte[] payload) imple
     public void handle(ClientCommonPacketListener listener);
 }
 //// ClientboundTransferPacket.java
+import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ClientboundTransferPacket(String host, int port) implements Packet<ClientCommonPacketListener> {
+public record ClientboundTransferPacket(String host, int port, Map<String, String> properties) implements Packet<ClientCommonPacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ClientboundTransferPacket> STREAM_CODEC;
-    private ClientboundTransferPacket(FriendlyByteBuf input);
     public PacketType<ClientboundTransferPacket> type();
     public void handle(ClientCommonPacketListener listener);
 }
@@ -195,6 +198,7 @@ public record ClientboundUpdateTagsPacket(Map<ResourceKey<? extends Registry<?>>
 }
 //// CommonPacketTypes.java
 import net.minecraft.network.protocol.PacketType;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 public class CommonPacketTypes {
     public static final PacketType<ClientboundClearDialogPacket> CLIENTBOUND_CLEAR_DIALOG;
     public static final PacketType<ClientboundCustomPayloadPacket> CLIENTBOUND_CUSTOM_PAYLOAD;
@@ -210,6 +214,7 @@ public class CommonPacketTypes {
     public static final PacketType<ClientboundStoreCookiePacket> CLIENTBOUND_STORE_COOKIE;
     public static final PacketType<ClientboundTransferPacket> CLIENTBOUND_TRANSFER;
     public static final PacketType<ClientboundUpdateTagsPacket> CLIENTBOUND_UPDATE_TAGS;
+    public static final PacketType<ClientboundCommandsPacket> CLIENTBOUND_COMMANDS;
     public static final PacketType<ServerboundClientInformationPacket> SERVERBOUND_CLIENT_INFORMATION;
     public static final PacketType<ServerboundCustomPayloadPacket> SERVERBOUND_CUSTOM_PAYLOAD;
     public static final PacketType<ServerboundKeepAlivePacket> SERVERBOUND_KEEP_ALIVE;
@@ -218,8 +223,9 @@ public class CommonPacketTypes {
     public static final PacketType<ServerboundCustomClickActionPacket> SERVERBOUND_CUSTOM_CLICK_ACTION;
 }
 //// ServerCommonPacketListener.java
+import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.protocol.cookie.ServerCookiePacketListener;
-public interface ServerCommonPacketListener extends ServerCookiePacketListener {
+public interface ServerCommonPacketListener extends ServerCookiePacketListener, PacketProcessor.Handler {
     void handleKeepAlive(ServerboundKeepAlivePacket packet);
     void handlePong(ServerboundPongPacket serverboundPongPacket);
     void handleCustomPayload(ServerboundCustomPayloadPacket packet);
@@ -295,12 +301,12 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ServerboundResourcePackPacket(UUID id, Action action) implements Packet<ServerCommonPacketListener> {
+public record ServerboundResourcePackPacket(UUID id, ServerboundResourcePackPacket.Action action) implements Packet<ServerCommonPacketListener> {
     public static final StreamCodec<FriendlyByteBuf, ServerboundResourcePackPacket> STREAM_CODEC;
     private ServerboundResourcePackPacket(FriendlyByteBuf input);
     public PacketType<ServerboundResourcePackPacket> type();
     public void handle(ServerCommonPacketListener listener);
-    public static enum Action {
+    public enum Action {
         SUCCESSFULLY_LOADED, DECLINED, FAILED_DOWNLOAD, ACCEPTED, DOWNLOADED, INVALID_URL, FAILED_RELOAD, DISCARDED;
         public boolean isTerminal();
     }

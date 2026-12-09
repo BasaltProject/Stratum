@@ -27,4 +27,6 @@ public class CloneCommands {
     }
     static record CloneBlockInfo(BlockPos pos, BlockState state, CloneBlockEntityInfo blockEntityInfo, BlockState previousStateAtDestination) {
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

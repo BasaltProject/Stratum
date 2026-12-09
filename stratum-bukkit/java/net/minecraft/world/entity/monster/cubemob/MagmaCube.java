@@ -16,6 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.material.Fluid;
+import java.util.List;
+import net.minecraft.core.Holder;
 public class MagmaCube extends AbstractCubeMob implements Enemy {
     public MagmaCube(EntityType<? extends MagmaCube> type, Level level) {
         super(type, level);
@@ -78,4 +80,6 @@ public class MagmaCube extends AbstractCubeMob implements Enemy {
     public void jumpFromGround() {
         super.jumpFromGround();
     }
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+        }
 }

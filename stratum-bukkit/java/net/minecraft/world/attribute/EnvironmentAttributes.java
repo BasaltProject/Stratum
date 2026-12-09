@@ -100,4 +100,5 @@ public interface EnvironmentAttributes {
         Registry.register(BuiltInRegistries.ENVIRONMENT_ATTRIBUTE, Identifier.withDefaultNamespace(id), attribute);
         return attribute;
     }
+    EnvironmentAttribute<Boolean> HAS_SKY_OCCLUDER = null;
 }

@@ -75,4 +75,5 @@ public abstract class Biomes {
     public static final ResourceKey<Biome> END_MIDLANDS = key("end_midlands");
     public static final ResourceKey<Biome> SMALL_END_ISLANDS = key("small_end_islands");
     public static final ResourceKey<Biome> END_BARRENS = key("end_barrens");
+    public static final ResourceKey<Biome> ICE_CAVES = null;
 }

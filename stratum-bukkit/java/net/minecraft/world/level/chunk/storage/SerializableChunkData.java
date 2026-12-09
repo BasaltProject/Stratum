@@ -20,6 +20,12 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.biome.NoiseBiomeChunk;
+import net.minecraft.world.level.levelgen.RetroGen;
+import net.minecraft.world.level.levelgen.structure.Structure;
 public record SerializableChunkData(PalettedContainerFactory containerFactory, ChunkPos chunkPos, int minSectionY, long lastUpdateTime, long inhabitedTime, ChunkStatus chunkStatus, BlendingData. Packed blendingData, BelowZeroRetrogen belowZeroRetrogen, UpgradeData upgradeData, Map<Heightmap.Types, long[]> heightmaps, ChunkAccess.PackedTicks packedTicks, ShortList[] postProcessingSections, boolean lightCorrect, List<SectionData> sectionData, List<CompoundTag> entities, List<CompoundTag> blockEntities, CompoundTag structureData) {
     public static final String X_POS_TAG = "xPos";
     public static final String Z_POS_TAG = "zPos";
@@ -80,6 +86,15 @@ public record SerializableChunkData(PalettedContainerFactory containerFactory, C
     public static class ChunkReadException extends NbtException {
         public ChunkReadException(String message) {
             super(message);
+        }
+    }
+    public static final String STATUS_TAG = "status";
+    public static CompletableFuture<SerializableChunkData.StructureData> scanStructures(ChunkStructureScanner scanner, ChunkPos pos) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.storage.SerializableChunkData#scanStructures");
+    }
+    public record StructureData(HolderGetter.Provider registryAccess, CompoundTag structuresTag) {
+        public Object2IntMap<Structure> parseStructureStartsWithReferenceCount() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.storage.SerializableChunkData.StructureData#parseStructureStartsWithReferenceCount");
         }
     }
 }

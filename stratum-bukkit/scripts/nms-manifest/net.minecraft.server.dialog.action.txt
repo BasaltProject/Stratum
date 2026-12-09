@@ -9,20 +9,20 @@ import net.minecraft.network.chat.ClickEvent;
 public interface Action {
     Codec<Action> CODEC;
     MapCodec<? extends Action> codec();
-    Optional<ClickEvent> createAction(Map<String, ValueGetter> parameters);
-    public interface ValueGetter {
+    Optional<ClickEvent> createAction(Map<String, Action.ValueGetter> parameters);
+    interface ValueGetter {
         String asTemplateSubstitution();
         Tag asTag();
-        static Map<String, String> getAsTemplateSubstitutions(Map<String, ValueGetter> parameters);
-        static ValueGetter of(String value);
-        static ValueGetter of(Supplier<String> value);
+        static Map<String, String> getAsTemplateSubstitutions(Map<String, Action.ValueGetter> parameters);
+        static Action.ValueGetter of(String value);
+        static Action.ValueGetter of(Supplier<String> value);
     }
 }
 //// ActionTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class ActionTypes {
-    public static MapCodec<? extends Action> bootstrap(Registry<MapCodec<? extends Action>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends Action>> registry);
 }
 //// CommandTemplate.java
 import com.mojang.serialization.MapCodec;

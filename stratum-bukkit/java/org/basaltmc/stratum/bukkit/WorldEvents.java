@@ -28,7 +28,8 @@ final class WorldEvents {
                 case "sleep", "night_skip" -> ClockTimeSkipEvent.SkipReason.NIGHT_SKIP;
                 default -> ClockTimeSkipEvent.SkipReason.CUSTOM;
             };
-            return f.world() == null ? null : new org.bukkit.event.world.TimeSkipEvent(f.world(), reason,
+            return f.world() == null || f.world().getDefaultClock() == null ? null
+                : new org.bukkit.event.world.TimeSkipEvent(f.world(), f.world().getDefaultClock(), reason,
                 f.whole("time") - f.whole("from_time"));
         });
 

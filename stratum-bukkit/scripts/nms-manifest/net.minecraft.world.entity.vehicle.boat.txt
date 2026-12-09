@@ -70,7 +70,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
     protected void readAdditionalSaveData(ValueInput input);
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location);
     public void remove(Entity.RemovalReason reason);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean getPaddleState(int side);
     public float getBubbleAngle(float a);
     protected boolean canAddPassenger(Entity passenger);
@@ -81,7 +81,7 @@ public abstract class AbstractBoat extends VehicleEntity implements Leashable {
     protected final Item getDropItem();
     public final ItemStack getPickResult();
     protected AABB modifyPassengerFluidInteractionBox(AABB passengerBox);
-    public static enum Status {
+    public enum Status {
         IN_WATER, UNDER_WATER, UNDER_FLOWING_WATER, ON_LAND, IN_AIR;
     }
 }

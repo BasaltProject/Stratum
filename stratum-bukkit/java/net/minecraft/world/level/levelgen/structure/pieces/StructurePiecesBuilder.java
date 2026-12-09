@@ -60,4 +60,7 @@ public class StructurePiecesBuilder {
     public BoundingBox getBoundingBox() {
         return StructurePiece.createBoundingBox(pieces.stream());
     }
+    public PiecesContainer buildOrThrow() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder#buildOrThrow");
+    }
 }

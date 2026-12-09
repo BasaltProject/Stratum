@@ -26,6 +26,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import java.util.function.BiConsumer;
 public class DebugLevelSource extends ChunkGenerator {
     private static final class Grid {
         static final List<BlockState> ALL_BLOCKS = StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false)
@@ -92,5 +93,11 @@ public class DebugLevelSource extends ChunkGenerator {
     public int getSeaLevel() {
         return 63;
 
+    }
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
+        return super.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
+    }
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        super.addDebugScreenInfo(addFact, randomState, feetPos, samplerContext);
     }
 }

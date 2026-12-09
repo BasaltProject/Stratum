@@ -2,12 +2,11 @@
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public class BiasedToBottomHeight extends HeightProvider {
     public static final MapCodec<BiasedToBottomHeight> CODEC;
     private BiasedToBottomHeight(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int inner);
     public static BiasedToBottomHeight of(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int offset);
-    public int sample(RandomSource random, WorldGenerationContext context);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
     public String toString();
 }
@@ -15,24 +14,23 @@ public class BiasedToBottomHeight extends HeightProvider {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public class ConstantHeight extends HeightProvider {
     public static final ConstantHeight ZERO;
     public static final MapCodec<ConstantHeight> CODEC;
     public static ConstantHeight of(VerticalAnchor value);
     private ConstantHeight(VerticalAnchor value);
     public VerticalAnchor getValue();
-    public int sample(RandomSource random, WorldGenerationContext context);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
     public String toString();
 }
 //// HeightProvider.java
 import com.mojang.serialization.Codec;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 public abstract class HeightProvider {
     public static final Codec<HeightProvider> CODEC;
-    public abstract int sample(RandomSource random, WorldGenerationContext heightAccessor);
+    public abstract int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public abstract HeightProviderType<?> getType();
 }
 //// HeightProviderType.java
@@ -50,13 +48,12 @@ public interface HeightProviderType<P extends HeightProvider> {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public class TrapezoidHeight extends HeightProvider {
     public static final MapCodec<TrapezoidHeight> CODEC;
     private TrapezoidHeight(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int plateau);
     public static TrapezoidHeight of(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int plateau);
     public static TrapezoidHeight of(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
-    public int sample(RandomSource random, WorldGenerationContext context);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
     public String toString();
 }
@@ -64,12 +61,11 @@ public class TrapezoidHeight extends HeightProvider {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public class UniformHeight extends HeightProvider {
     public static final MapCodec<UniformHeight> CODEC;
     private UniformHeight(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
     public static UniformHeight of(VerticalAnchor minInclusive, VerticalAnchor maxInclusive);
-    public int sample(RandomSource random, WorldGenerationContext context);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
     public String toString();
 }
@@ -77,12 +73,11 @@ public class UniformHeight extends HeightProvider {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public class VeryBiasedToBottomHeight extends HeightProvider {
     public static final MapCodec<VeryBiasedToBottomHeight> CODEC;
     private VeryBiasedToBottomHeight(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int inner);
     public static VeryBiasedToBottomHeight of(VerticalAnchor minInclusive, VerticalAnchor maxInclusive, int offset);
-    public int sample(RandomSource random, WorldGenerationContext context);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
     public String toString();
 }
@@ -90,10 +85,10 @@ public class VeryBiasedToBottomHeight extends HeightProvider {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 public class WeightedListHeight extends HeightProvider {
     public static final MapCodec<WeightedListHeight> CODEC;
     public WeightedListHeight(WeightedList<HeightProvider> distribution);
-    public int sample(RandomSource random, WorldGenerationContext heightAccessor);
+    public int sample(RandomSource random, VerticalAnchor.Context anchorContext);
     public HeightProviderType<?> getType();
 }

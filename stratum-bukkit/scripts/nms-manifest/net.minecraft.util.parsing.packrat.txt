@@ -5,27 +5,26 @@ public record Atom<T>(String name) {
 }
 //// CachedParseState.java
 public abstract class CachedParseState<S> implements ParseState<S> {
-    protected CachedParseState(ErrorCollector<S> errorCollector);
+    protected CachedParseState(ErrorCollector errorCollector);
     public Scope scope();
-    public ErrorCollector<S> errorCollector();
+    public ErrorCollector errorCollector();
     public <T> T parse(NamedRule<S, T> rule);
     public Control acquireControl();
     public void releaseControl();
     public ParseState<S> silent();
+    record CacheEntry<T>(T value, int markAfterParse) {
+        public static final CachedParseState.CacheEntry<?> NEGATIVE;
+        public static <T> CachedParseState.CacheEntry<T> negativeEntry();
+    }
     static class PositionCache {
         public static final int ENTRY_STRIDE = 2;
         public int findKeyIndex(Atom<?> key);
         public int allocateNewEntry(Atom<?> key);
-        public <T> CacheEntry<T> getValue(int keyIndex);
-        public void setValue(int keyIndex, CacheEntry<?> entry);
-    }
-    static record CacheEntry<T>(T value, int markAfterParse) {
-        public static final CacheEntry<?> NEGATIVE;
-        public static <T> CacheEntry<T> negativeEntry();
+        public <T> CachedParseState. CacheEntry<T> getValue(int keyIndex);
+        public void setValue(int keyIndex, CachedParseState.CacheEntry<?> entry);
     }
     class Silent implements ParseState<S> {
-        private Silent();
-        public ErrorCollector<S> errorCollector();
+        public ErrorCollector errorCollector();
         public Scope scope();
         public <T> T parse(NamedRule<S, T> rule);
         public S input();
@@ -61,43 +60,41 @@ import java.util.function.Supplier;
 public class Dictionary<S> {
     public <T> NamedRule<S, T> put(Atom<T> name, Rule<S, T> entry);
     public <T> NamedRule<S, T> putComplex(Atom<T> name, Term<S> term, Rule.RuleAction<S, T> action);
+    public <T> NamedRule<S, T> putStateful(Atom<T> name, Term<S> term, Rule.SimpleRuleActionWithContext<S, T> action);
     public <T> NamedRule<S, T> put(Atom<T> name, Term<S> term, Rule.SimpleRuleAction<S, T> action);
     public void checkAllBound();
     public <T> NamedRule<S, T> getOrThrow(Atom<T> name);
     public <T> NamedRule<S, T> forward(Atom<T> name);
     public <T> Term<S> named(Atom<T> name);
     public <T> Term<S> namedWithAlias(Atom<T> nameToParse, Atom<T> nameToStore);
-    static record Reference<S, T>(Entry<S, T> ruleToParse, Atom<T> nameToStore) implements Term<S> {
-        public boolean parse(ParseState<S> state, Scope scope, Control control);
-    }
     static class Entry<S, T> implements NamedRule<S, T>, Supplier<String> {
         private Entry(Atom<T> name);
         public Atom<T> name();
         public Rule<S, T> value();
         public String get();
     }
+    record Reference<S, T>(Dictionary.Entry<S, T> ruleToParse, Atom<T> nameToStore) implements Term<S> {
+        public boolean parse(ParseState<S> state, Scope scope, Control control);
+    }
 }
 //// ErrorCollector.java
 import java.util.List;
-public interface ErrorCollector<S> {
-    void store(int cursor, SuggestionSupplier<S> suggestions, Object reason);
+public interface ErrorCollector {
+    ErrorCollector NOP;
+    void store(int cursor, Suggestion suggestion, Object reason);
     default void store(int cursor, Object reason);
     void finish(int finalCursor);
-    public static class Nop<S> implements ErrorCollector<S> {
-        public void store(int cursor, SuggestionSupplier<S> suggestions, Object reason);
+    class LongestOnly implements ErrorCollector {
         public void finish(int finalCursor);
-    }
-    public static class LongestOnly<S> implements ErrorCollector<S> {
-        public void finish(int finalCursor);
-        public void store(int cursor, SuggestionSupplier<S> suggestions, Object reason);
-        public List<ErrorEntry<S>> entries();
+        public void store(int cursor, Suggestion suggestions, Object reason);
+        public List<ErrorEntry> entries();
         public int cursor();
-        static class MutableErrorEntry<S> {
+        static class MutableErrorEntry {
         }
     }
 }
 //// ErrorEntry.java
-public record ErrorEntry<S>(int cursor, SuggestionSupplier<S> suggestions, Object reason) {
+public record ErrorEntry(int cursor, Suggestion suggestion, Object reason) {
 }
 //// NamedRule.java
 public interface NamedRule<S, T> {
@@ -108,7 +105,7 @@ public interface NamedRule<S, T> {
 import java.util.Optional;
 public interface ParseState<S> {
     Scope scope();
-    ErrorCollector<S> errorCollector();
+    ErrorCollector errorCollector();
     default <T> Optional<T> parseTopRule(NamedRule<S, T> rule);
     <T> T parse(NamedRule<S, T> rule);
     S input();
@@ -121,17 +118,20 @@ public interface ParseState<S> {
 //// Rule.java
 public interface Rule<S, T> {
     T parse(ParseState<S> state);
-    static <S, T> Rule<S, T> fromTerm(Term<S> child, RuleAction<S, T> action);
-    static <S, T> Rule<S, T> fromTerm(Term<S> child, SimpleRuleAction<S, T> action);
-    public interface SimpleRuleAction<S, T> extends RuleAction<S, T> {
+    static <S, T> Rule<S, T> fromTerm(Term<S> child, Rule.RuleAction<S, T> action);
+    interface RuleAction<S, T> {
+        T run(ParseState<S> state);
+    }
+    interface SimpleRuleAction<S, T> extends Rule.RuleAction<S, T> {
         T run(Scope ruleScope);
         default T run(ParseState<S> state);
     }
-    public static record WrappedTerm<S, T>(RuleAction<S, T> action, Term<S> child) implements Rule<S, T> {
-        public T parse(ParseState<S> state);
+    interface SimpleRuleActionWithContext<S, T> extends Rule.RuleAction<S, T> {
+        T run(Scope ruleScope, S context);
+        default T run(ParseState<S> state);
     }
-    public interface RuleAction<S, T> {
-        T run(ParseState<S> state);
+    record WrappedTerm<S, T>(Rule.RuleAction<S, T> action, Term<S> child) implements Rule<S, T> {
+        public T parse(ParseState<S> state);
     }
 }
 //// Scope.java
@@ -154,11 +154,32 @@ public final class Scope {
     public Map<Atom<?>, ?> lastFrame();
     public boolean hasOnlySingleFrame();
 }
-//// SuggestionSupplier.java
-import java.util.stream.Stream;
-public interface SuggestionSupplier<S> {
-    Stream<String> possibleValues(ParseState<S> state);
-    static <S> SuggestionSupplier<S> empty();
+//// Suggestion.java
+import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+public interface Suggestion {
+    Suggestion EMPTY;
+    SuggestionContext.Provider asCommandSuggestions();
+    record Composite(Suggestion first, Suggestion second) implements Suggestion {
+        public SuggestionContext.Provider asCommandSuggestions();
+    }
+    record Identifiers(Set<Identifier> values) implements Suggestion {
+        public SuggestionContext.Provider asCommandSuggestions();
+    }
+    record Literals(Set<String> values) implements Suggestion {
+        public SuggestionContext.Provider asCommandSuggestions();
+    }
+    record RegistryElements<T>(ResourceKey<? extends Registry<T>> registry, Predicate<T> predicate) implements Suggestion {
+        public RegistryElements(ResourceKey<? extends Registry<T>> registry);
+        public SuggestionContext.Provider asCommandSuggestions();
+    }
+    record RegistryTags<T>(ResourceKey<? extends Registry<T>> registry) implements Suggestion {
+        public SuggestionContext.Provider asCommandSuggestions();
+    }
 }
 //// Term.java
 import java.util.List;
@@ -179,25 +200,25 @@ public interface Term<S> {
     static <S> Term<S> cut();
     static <S> Term<S> empty();
     static <S> Term<S> fail(Object message);
-    public static record Marker<S, T>(Atom<T> name, T value) implements Term<S> {
+    record Alternative<S>(Term<S>[] elements) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record Sequence<S>(Term<S>[] elements) implements Term<S> {
+    record LookAhead<S>(Term<S> term, boolean positive) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record Alternative<S>(Term<S>[] elements) implements Term<S> {
+    record Marker<S, T>(Atom<T> name, T value) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record Maybe<S>(Term<S> term) implements Term<S> {
+    record Maybe<S>(Term<S> term) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record Repeated<S, T>(NamedRule<S, T> element, Atom<List<T>> listName, int minRepetitions) implements Term<S> {
+    record Repeated<S, T>(NamedRule<S, T> element, Atom<List<T>> listName, int minRepetitions) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record RepeatedWithSeparator<S, T>(NamedRule<S, T> element, Atom<List<T>> listName, Term<S> separator, int minRepetitions, boolean allowTrailingSeparator) implements Term<S> {
+    record RepeatedWithSeparator<S, T>(NamedRule<S, T> element, Atom<List<T>> listName, Term<S> separator, int minRepetitions, boolean allowTrailingSeparator) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
-    public static record LookAhead<S>(Term<S> term, boolean positive) implements Term<S> {
+    record Sequence<S>(Term<S>[] elements) implements Term<S> {
         public boolean parse(ParseState<S> state, Scope scope, Control control);
     }
 }

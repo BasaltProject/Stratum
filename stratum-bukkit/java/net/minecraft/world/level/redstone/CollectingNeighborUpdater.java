@@ -76,7 +76,7 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
     public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, Direction skipDirection, Orientation orientation) {
         addAndRun(pos, new MultiNeighborUpdate(pos.immutable(), block, orientation, skipDirection));
     }
-    static record SimpleNeighborUpdate(BlockPos pos, Block block, Orientation orientation) implements NeighborUpdates {
+    static record SimpleNeighborUpdate(BlockPos pos, Block block, Orientation orientation) implements CollectingNeighborUpdater.NeighborUpdates {
         public boolean runNext(Level level) {
         NeighborUpdater.executeUpdate(level, level.getBlockState(pos), pos, block, orientation, false);
         return false;
@@ -85,7 +85,7 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
         output.accept(pos);
         }
     }
-    static record FullNeighborUpdate(BlockState state, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) implements NeighborUpdates {
+    static record FullNeighborUpdate(BlockState state, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) implements CollectingNeighborUpdater.NeighborUpdates {
         public boolean runNext(Level level) {
         NeighborUpdater.executeUpdate(level, state, pos, block, orientation, movedByPiston);
         return false;
@@ -94,7 +94,7 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
         output.accept(pos);
         }
     }
-static final class MultiNeighborUpdate implements NeighborUpdates {
+static final class MultiNeighborUpdate implements CollectingNeighborUpdater.NeighborUpdates {
         private final BlockPos sourcePos;
         private final Block sourceBlock;
         private Orientation orientation;
@@ -126,7 +126,7 @@ static final class MultiNeighborUpdate implements NeighborUpdates {
         }
         }
     }
-    static record ShapeUpdate(Direction direction, BlockState neighborState, BlockPos pos, BlockPos neighborPos, int updateFlags, int updateLimit) implements NeighborUpdates {
+    static record ShapeUpdate(Direction direction, BlockState neighborState, BlockPos pos, BlockPos neighborPos, int updateFlags, int updateLimit) implements CollectingNeighborUpdater.NeighborUpdates {
         public boolean runNext(Level level) {
         NeighborUpdater.executeShapeUpdate(level, direction, pos, neighborPos, neighborState, updateFlags, updateLimit);
         return false;

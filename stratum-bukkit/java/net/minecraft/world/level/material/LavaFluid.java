@@ -175,4 +175,13 @@ public abstract class LavaFluid extends FlowingFluid {
 
         }
     }
+    public LavaFluid(Fluid.Properties properties) {
+        super((net.minecraft.world.level.material.Fluid.Properties) null);
+    }
+    public double getFlowScale(Level level) {
+        return super.getFlowScale(level);
+    }
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
+        return super.canBeReplacedWith(state, level, pos, other, direction);
+    }
 }

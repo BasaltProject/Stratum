@@ -227,4 +227,8 @@ public class BoundingBox {
         return "BoundingBox[minX=" + minX + ", minY=" + minY + ", minZ=" + minZ + ", maxX=" + maxX + ", maxY=" + maxY
             + ", maxZ=" + maxZ + "]";
     }
+    public void forAllTopCorners(Consumer<BlockPos> consumer) {
+    }
+    public void forAllBottomCorners(Consumer<BlockPos> consumer) {
+    }
 }

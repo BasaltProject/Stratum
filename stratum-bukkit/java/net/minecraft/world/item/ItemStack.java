@@ -630,4 +630,7 @@ public class ItemStack implements DataComponentHolder, ItemInstance {
         setDamageValue(getDamageValue() + processed);
         return getDamageValue() >= getMaxDamage();
     }
+    public InteractionResult.Success transformAfterSuccessfulInteraction(InteractionResult.Success success, Player player, ItemStack stackBeforeUse) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.ItemStack#transformAfterSuccessfulInteraction");
+    }
 }

@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetOminousBottleAmplifierFunction extends LootItemConditionalFunction {
     public static final MapCodec<SetOminousBottleAmplifierFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetOminousBottleAmplifierFunction.class, "MAP_CODEC");
     private final Holder<ContextIntProvider> amplifier;
@@ -29,5 +30,8 @@ public class SetOminousBottleAmplifierFunction extends LootItemConditionalFuncti
     }
     public static LootItemConditionalFunction.Builder<?> setAmplifier(Holder<ContextIntProvider> amplifier) {
         return simpleBuilder(condition -> new SetOminousBottleAmplifierFunction(condition, amplifier));
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

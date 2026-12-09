@@ -45,4 +45,8 @@ public class CommandsReport implements DataProvider {
     public final String getName() {
         return "Command Syntax";
     }
+    public CommandsReport(PackOutput output) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.info.CommandsReport#<init>");
+    }
 }

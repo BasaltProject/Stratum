@@ -5,6 +5,8 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.Registry;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 
 public class LootContextParamSets {
     public static final Codec<ContextKeySet> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(LootContextParamSets.class, "CODEC");
@@ -69,4 +71,7 @@ public class LootContextParamSets {
             throw new IllegalStateException("Missing parameters from 'all_params'");
         }
     }
+    public static final StreamCodec<RegistryFriendlyByteBuf, ContextKeySet> STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.class, "STREAM_CODEC");
+    public static final ContextKeySet COMMAND_PREDICATE = null;
+    public static final ContextKeySet COMMAND_MODIFIER = null;
 }

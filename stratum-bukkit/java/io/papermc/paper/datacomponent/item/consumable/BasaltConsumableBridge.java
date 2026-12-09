@@ -32,9 +32,9 @@ public final class BasaltConsumableBridge implements ConsumableTypesBridge {
     }
 
     @Override
-    public ConsumeEffect.PlaySound playSoundEffect(Key sound) {
+    public ConsumeEffect.PlaySound playSoundEffect(org.bukkit.Sound sound) {
         Map<String, Object> fields = new LinkedHashMap<>();
-        fields.put("sound", sound);
+        fields.put("sound", (Key) sound.getKey());
         return (ConsumeEffect.PlaySound) ItemSpecs.PLAY_SOUND.value(fields);
     }
 

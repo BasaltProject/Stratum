@@ -6,7 +6,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 public class TintedParticleLeavesBlock extends FallingParticlesLeavesBlock {
     public TintedParticleLeavesBlock(float leafParticleChance, BlockBehaviour.Properties properties) {
-        super((float) 0, (net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer) null, (net.minecraft.world.level.block.state.BlockBehaviour.Properties) null);
+        super((float) 0, (java.util.Optional) null, (net.minecraft.world.level.block.state.BlockBehaviour.Properties) null);
     }
     protected void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random) {
         return;

@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.Noise;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 
 public class Biome {
     public static final Codec<Biome> DIRECT_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(Biome.class, "DIRECT_CODEC");
@@ -306,5 +308,7 @@ public class Biome {
 
     record ClimateSettings(boolean hasPrecipitation, float temperature, TemperatureModifier temperatureModifier, float downfall) {
         public static final MapCodec<ClimateSettings> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(ClimateSettings.class, "CODEC");
+    }
+    public static void validateRegistry(Registry<Biome> registry, Map<ResourceKey<?>, Exception> loadingErrors) {
     }
 }

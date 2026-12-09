@@ -13,6 +13,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import java.util.Optional;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 public class ListPoolElement extends StructurePoolElement {
     private final List<StructurePoolElement> elements;
     private void projectAll(StructureTemplatePool.Projection projection) {
@@ -70,5 +72,9 @@ public class ListPoolElement extends StructurePoolElement {
         return elements;
 
 
+    }
+    public ListPoolElement(List<StructurePoolElement> elements, StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint) {
+        super((net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.pools.ListPoolElement#<init>");
     }
 }

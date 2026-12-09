@@ -20,6 +20,7 @@ import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.timeline.Timeline;
+import net.minecraft.core.WritableRegistry;
 
 public interface TestEnvironmentDefinition<SavedDataType> {
     Codec<TestEnvironmentDefinition<?>> DIRECT_CODEC = BuiltInRegistries.TEST_ENVIRONMENT_DEFINITION_TYPE.byNameCodec().dispatch(TestEnvironmentDefinition::codec, codec -> codec);
@@ -61,7 +62,7 @@ public interface TestEnvironmentDefinition<SavedDataType> {
         }
     }
 
-    public static record Weather(Type weather) implements TestEnvironmentDefinition<Weather.Type> {
+    public static record Weather(Type weather) implements TestEnvironmentDefinition<TestEnvironmentDefinition.Weather.Type> {
         public static final MapCodec<Weather> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Type.CODEC.fieldOf("weather").forGetter(Weather::weather)).apply(i, Weather::new));
 
         @Override
@@ -176,7 +177,7 @@ public interface TestEnvironmentDefinition<SavedDataType> {
         }
     }
 
-    public static record AllOf(List<Holder<TestEnvironmentDefinition<?>>> definitions) implements TestEnvironmentDefinition<List<? extends Activation<?>>> {
+    public static record AllOf(List<Holder<TestEnvironmentDefinition<?>>> definitions) implements TestEnvironmentDefinition<List<? extends TestEnvironmentDefinition.Activation<?>>> {
         public static final MapCodec<AllOf> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             TestEnvironmentDefinition.CODEC.listOf().fieldOf("definitions").forGetter(AllOf::definitions)).apply(i, AllOf::new));
 
@@ -248,5 +249,7 @@ public interface TestEnvironmentDefinition<SavedDataType> {
         public MapCodec<SetDifficulty> codec() {
             return CODEC;
         }
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends TestEnvironmentDefinition<?>>> registry) {
     }
 }

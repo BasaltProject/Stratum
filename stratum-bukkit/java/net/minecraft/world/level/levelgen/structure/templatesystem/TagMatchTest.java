@@ -18,4 +18,7 @@ public class TagMatchTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.TAG_TEST;
     }
+    public MapCodec<TagMatchTest> codec() {
+        return CODEC;
+    }
 }

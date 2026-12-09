@@ -68,4 +68,7 @@ public class SetEnchantmentsFunction extends LootItemConditionalFunction {
             return new SetEnchantmentsFunction(getCondition(), new LinkedHashMap<>(enchantments), add);
         }
     }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
+    }
 }

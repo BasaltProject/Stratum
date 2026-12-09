@@ -59,15 +59,15 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.mutable.MutableFloat;
-public record Enchantment(Component description, EnchantmentDefinition definition, HolderSet<Enchantment> exclusiveSet, DataComponentMap effects) {
+public record Enchantment(Component description, Enchantment.EnchantmentDefinition definition, HolderSet<Enchantment> exclusiveSet, DataComponentMap effects) {
     public static final int MAX_LEVEL = 255;
     public static final Codec<Enchantment> DIRECT_CODEC;
     public static final Codec<Holder<Enchantment>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<Enchantment>> STREAM_CODEC;
-    public static Cost constantCost(int base);
-    public static Cost dynamicCost(int base, int perLevel);
-    public static EnchantmentDefinition definition(HolderSet<Item> supportedItems, HolderSet<Item> primaryItems, int weight, int maxLevel, Cost minCost, Cost maxCost, int anvilCost, EquipmentSlotGroup... slots);
-    public static EnchantmentDefinition definition(HolderSet<Item> supportedItems, int weight, int maxLevel, Cost minCost, Cost maxCost, int anvilCost, EquipmentSlotGroup... slots);
+    public static Enchantment.Cost constantCost(int base);
+    public static Enchantment.Cost dynamicCost(int base, int perLevel);
+    public static Enchantment.EnchantmentDefinition definition(HolderSet<Item> supportedItems, HolderSet<Item> primaryItems, int weight, int maxLevel, Enchantment.Cost minCost, Enchantment.Cost maxCost, int anvilCost, EquipmentSlotGroup... slots);
+    public static Enchantment.EnchantmentDefinition definition(HolderSet<Item> supportedItems, int weight, int maxLevel, Enchantment.Cost minCost, Enchantment.Cost maxCost, int anvilCost, EquipmentSlotGroup... slots);
     public Map<EquipmentSlot, ItemStack> getSlotItems(LivingEntity entity);
     public HolderSet<Item> getSupportedItems();
     public boolean matchingSlot(EquipmentSlot slot);
@@ -113,29 +113,29 @@ public record Enchantment(Component description, EnchantmentDefinition definitio
     public static LootContext damageContext(ServerLevel serverLevel, int enchantmentLevel, Entity victim, DamageSource source);
     public void runLocationChangedEffects(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item, LivingEntity entity);
     public void stopLocationBasedEffects(int enchantmentLevel, EnchantedItemInUse item, LivingEntity entity);
-    public static Builder enchantment(EnchantmentDefinition definition);
-    public static record Cost(int base, int perLevelAboveFirst) {
-        public static final Codec<Cost> CODEC;
+    public static Enchantment.Builder enchantment(Enchantment.EnchantmentDefinition definition);
+    public static class Builder {
+        public Builder(Enchantment.EnchantmentDefinition definition);
+        public Enchantment.Builder exclusiveWith(HolderSet<Enchantment> set);
+        public <E> Enchantment.Builder withEffect(DataComponentType<List<ConditionalEffect<E>>> type, E effect, LootItemCondition.Builder condition);
+        public <E> Enchantment.Builder withEffect(DataComponentType<List<ConditionalEffect<E>>> type, E effect);
+        public <E> Enchantment.Builder withEffect(DataComponentType<List<TargetedConditionalEffect<E>>> type, EnchantmentTarget enchanted, EnchantmentTarget affected, E effect, LootItemCondition.Builder condition);
+        public <E> Enchantment.Builder withEffect(DataComponentType<List<TargetedConditionalEffect<E>>> type, EnchantmentTarget enchanted, EnchantmentTarget affected, E effect);
+        public Enchantment.Builder withEffect(DataComponentType<List<EnchantmentAttributeEffect>> type, EnchantmentAttributeEffect effect);
+        public <E> Enchantment.Builder withSpecialEffect(DataComponentType<E> type, E effect);
+        public Enchantment.Builder withEffect(DataComponentType<Unit> type);
+        public Enchantment build(Identifier descriptionKey);
+    }
+    public record Cost(int base, int perLevelAboveFirst) {
+        public static final Codec<Enchantment.Cost> CODEC;
         public int calculate(int level);
     }
-    public static record EnchantmentDefinition(HolderSet<Item> supportedItems, Optional<HolderSet<Item>> primaryItems, int weight, int maxLevel, Cost minCost, Cost maxCost, int anvilCost, List<EquipmentSlotGroup> slots) {
-        public static final MapCodec<EnchantmentDefinition> CODEC;
-    }
-    public static class Builder {
-        public Builder(EnchantmentDefinition definition);
-        public Builder exclusiveWith(HolderSet<Enchantment> set);
-        public <E> Builder withEffect(DataComponentType<List<ConditionalEffect<E>>> type, E effect, LootItemCondition.Builder condition);
-        public <E> Builder withEffect(DataComponentType<List<ConditionalEffect<E>>> type, E effect);
-        public <E> Builder withEffect(DataComponentType<List<TargetedConditionalEffect<E>>> type, EnchantmentTarget enchanted, EnchantmentTarget affected, E effect, LootItemCondition.Builder condition);
-        public <E> Builder withEffect(DataComponentType<List<TargetedConditionalEffect<E>>> type, EnchantmentTarget enchanted, EnchantmentTarget affected, E effect);
-        public Builder withEffect(DataComponentType<List<EnchantmentAttributeEffect>> type, EnchantmentAttributeEffect effect);
-        public <E> Builder withSpecialEffect(DataComponentType<E> type, E effect);
-        public Builder withEffect(DataComponentType<Unit> type);
-        public Enchantment build(Identifier descriptionKey);
+    public record EnchantmentDefinition(HolderSet<Item> supportedItems, Optional<HolderSet<Item>> primaryItems, int weight, int maxLevel, Enchantment.Cost minCost, Enchantment.Cost maxCost, int anvilCost, List<EquipmentSlotGroup> slots) {
+        public static final MapCodec<Enchantment.EnchantmentDefinition> CODEC;
     }
     interface FloatAction<T> {
         float apply(T effect, float value);
-        default GenericAction<T> asGeneric(MutableFloat v);
+        default Enchantment.GenericAction<T> asGeneric(MutableFloat v);
     }
     interface GenericAction<T> {
         void apply(T effect);
@@ -145,17 +145,18 @@ public record Enchantment(Component description, EnchantmentDefinition definitio
 import com.mojang.serialization.Codec;
 import java.util.List;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Unit;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.enchantment.effects.DamageImmunity;
 import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
+import net.minecraft.world.level.storage.loot.Validatable;
 public interface EnchantmentEffectComponents {
     Codec<DataComponentType<?>> COMPONENT_CODEC;
     Codec<DataComponentMap> CODEC;
@@ -190,7 +191,7 @@ public interface EnchantmentEffectComponents {
     DataComponentType<Unit> PREVENT_EQUIPMENT_DROP;
     DataComponentType<Unit> PREVENT_ARMOR_CHANGE;
     DataComponentType<EnchantmentValueEffect> TRIDENT_SPIN_ATTACK_STRENGTH;
-    static DataComponentType<?> bootstrap(Registry<DataComponentType<?>> registry);
+    static <T extends Validatable> Codec<List<T>> validatedListCodec(Codec<T> elementCodec, ContextKeySet paramSet);
 }
 //// EnchantmentHelper.java
 import com.mojang.datafixers.util.Pair;
@@ -202,8 +203,9 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -271,13 +273,13 @@ public class EnchantmentHelper {
     public static <T> Pair<T, Integer> getHighestLevel(ItemStack item, DataComponentType<T> effectType);
     public static Optional<EnchantedItemInUse> getRandomItemWith(DataComponentType<?> componentType, LivingEntity source, Predicate<ItemStack> predicate);
     public static int getEnchantmentCost(RandomSource random, int slot, int bookcases, ItemStack itemStack);
-    public static ItemStack enchantItem(RandomSource random, ItemStack itemStack, int enchantmentCost, RegistryAccess registryAccess, Optional<? extends HolderSet<Enchantment>> set);
+    public static ItemStack enchantItem(RandomSource random, ItemStack itemStack, int enchantmentCost, HolderLookup.Provider registryAccess, Optional<? extends HolderSet<Enchantment>> set);
     public static ItemStack enchantItem(RandomSource random, ItemStack itemStack, int enchantmentCost, Stream<Holder<Enchantment>> source);
     public static List<EnchantmentInstance> selectEnchantment(RandomSource random, ItemStack itemStack, int enchantmentCost, Stream<Holder<Enchantment>> source);
     public static void filterCompatibleEnchantments(List<EnchantmentInstance> enchants, EnchantmentInstance target);
     public static boolean isEnchantmentCompatible(Collection<Holder<Enchantment>> enchants, Holder<Enchantment> target);
     public static List<EnchantmentInstance> getAvailableEnchantmentResults(int value, ItemStack itemStack, Stream<Holder<Enchantment>> source);
-    public static void enchantItemFromProvider(ItemStack itemStack, RegistryAccess registryAccess, ResourceKey<EnchantmentProvider> providerKey, DifficultyInstance difficulty, RandomSource random);
+    public static void enchantItemFromProvider(ItemStack itemStack, HolderGetter.Provider registryAccess, ResourceKey<EnchantmentProvider> providerKey, DifficultyInstance difficulty, RandomSource random);
     interface EnchantmentInSlotVisitor {
         void accept(Holder<Enchantment> enchantment, int level, EnchantedItemInUse item);
     }
@@ -350,8 +352,8 @@ public class Enchantments {
 }
 //// ItemEnchantments.java
 import com.mojang.serialization.Codec;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -371,7 +373,7 @@ public class ItemEnchantments implements TooltipProvider {
     public int getLevel(Holder<Enchantment> enchantment);
     public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components);
     public Set<Holder<Enchantment>> keySet();
-    public Set<Object2IntMap.Entry<Holder<Enchantment>>> entrySet();
+    public Set<Entry<Holder<Enchantment>>> entrySet();
     public int size();
     public boolean isEmpty();
     public boolean equals(Object obj);
@@ -391,52 +393,52 @@ public class ItemEnchantments implements TooltipProvider {
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface LevelBasedValue {
     Codec<LevelBasedValue> DISPATCH_CODEC;
     Codec<LevelBasedValue> CODEC;
-    static MapCodec<? extends LevelBasedValue> bootstrap(Registry<MapCodec<? extends LevelBasedValue>> registry);
-    static Constant constant(float value);
-    static Linear perLevel(float base, float perLevelAboveFirst);
-    static Linear perLevel(float perLevel);
-    static Lookup lookup(List<Float> values, LevelBasedValue fallback);
+    static void bootstrap(WritableRegistry<MapCodec<? extends LevelBasedValue>> registry);
+    static LevelBasedValue.Constant constant(float value);
+    static LevelBasedValue.Linear perLevel(float base, float perLevelAboveFirst);
+    static LevelBasedValue.Linear perLevel(float perLevel);
+    static LevelBasedValue.Lookup lookup(List<Float> values, LevelBasedValue fallback);
     float calculate(int level);
     MapCodec<? extends LevelBasedValue> codec();
-    public static record Constant(float value) implements LevelBasedValue {
-        public static final Codec<Constant> CODEC;
-        public static final MapCodec<Constant> TYPED_CODEC;
+    record Clamped(LevelBasedValue value, float min, float max) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.Clamped> CODEC;
         public float calculate(int level);
-        public MapCodec<Constant> codec();
+        public MapCodec<LevelBasedValue.Clamped> codec();
     }
-    public static record Lookup(List<Float> values, LevelBasedValue fallback) implements LevelBasedValue {
-        public static final MapCodec<Lookup> CODEC;
+    record Constant(float value) implements LevelBasedValue {
+        public static final Codec<LevelBasedValue.Constant> CODEC;
+        public static final MapCodec<LevelBasedValue.Constant> TYPED_CODEC;
         public float calculate(int level);
-        public MapCodec<Lookup> codec();
+        public MapCodec<LevelBasedValue.Constant> codec();
     }
-    public static record Linear(float base, float perLevelAboveFirst) implements LevelBasedValue {
-        public static final MapCodec<Linear> CODEC;
+    record Exponent(LevelBasedValue base, LevelBasedValue power) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.Exponent> CODEC;
         public float calculate(int level);
-        public MapCodec<Linear> codec();
+        public MapCodec<LevelBasedValue.Exponent> codec();
     }
-    public static record Clamped(LevelBasedValue value, float min, float max) implements LevelBasedValue {
-        public static final MapCodec<Clamped> CODEC;
+    record Fraction(LevelBasedValue numerator, LevelBasedValue denominator) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.Fraction> CODEC;
         public float calculate(int level);
-        public MapCodec<Clamped> codec();
+        public MapCodec<LevelBasedValue.Fraction> codec();
     }
-    public static record Fraction(LevelBasedValue numerator, LevelBasedValue denominator) implements LevelBasedValue {
-        public static final MapCodec<Fraction> CODEC;
+    record LevelsSquared(float added) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.LevelsSquared> CODEC;
         public float calculate(int level);
-        public MapCodec<Fraction> codec();
+        public MapCodec<LevelBasedValue.LevelsSquared> codec();
     }
-    public static record Exponent(LevelBasedValue base, LevelBasedValue power) implements LevelBasedValue {
-        public static final MapCodec<Exponent> CODEC;
+    record Linear(float base, float perLevelAboveFirst) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.Linear> CODEC;
         public float calculate(int level);
-        public MapCodec<Exponent> codec();
+        public MapCodec<LevelBasedValue.Linear> codec();
     }
-    public static record LevelsSquared(float added) implements LevelBasedValue {
-        public static final MapCodec<LevelsSquared> CODEC;
+    record Lookup(List<Float> values, LevelBasedValue fallback) implements LevelBasedValue {
+        public static final MapCodec<LevelBasedValue.Lookup> CODEC;
         public float calculate(int level);
-        public MapCodec<LevelsSquared> codec();
+        public MapCodec<LevelBasedValue.Lookup> codec();
     }
 }
 //// Repairable.java

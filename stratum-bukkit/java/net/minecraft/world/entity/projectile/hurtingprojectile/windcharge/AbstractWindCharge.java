@@ -64,4 +64,7 @@ public abstract class AbstractWindCharge extends AbstractHurtingProjectile imple
     }
     public void tick() {
     }
+    public void killFromHeight() {
+        super.killFromHeight();
+    }
 }

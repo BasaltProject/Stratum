@@ -64,5 +64,11 @@ public class SimpleGizmoCollector implements GizmoCollector {
         public Gizmo gizmo() {
             return shape;
         }
-    }
+            public GizmoProperties withEntityHitboxes() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.gizmos.SimpleGizmoCollector.GizmoInstance#withEntityHitboxes");
+        }
+        public boolean isWithEntityHitboxes() {
+            return false;
+        }
+}
 }

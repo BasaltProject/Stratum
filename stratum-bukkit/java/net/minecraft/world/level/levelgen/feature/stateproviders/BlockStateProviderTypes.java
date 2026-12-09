@@ -2,6 +2,7 @@
 package net.minecraft.world.level.levelgen.feature.stateproviders;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface BlockStateProviderTypes {
     static MapCodec<? extends BlockStateProvider> bootstrap(Registry<MapCodec<? extends BlockStateProvider>> registry) {
         Registry.register(registry, "copy_properties", CopyPropertiesProvider.CODEC);
@@ -14,5 +15,7 @@ public interface BlockStateProviderTypes {
         Registry.register(registry, "rule_based", RuleBasedStateProvider.CODEC);
         Registry.register(registry, "simple", SimpleStateProvider.CODEC);
         return Registry.register(registry, "weighted", WeightedStateProvider.CODEC);
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends BlockStateProvider>> registry) {
     }
 }

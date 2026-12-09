@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -15,13 +16,24 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.scores.Objective;
 
-public class ObjectiveArgument implements ArgumentType<String> {
+public class ObjectiveArgument implements SerializableArgument.ContextFree<String> {
+    public static final SerializableArgument.Type<ObjectiveArgument> TYPE = SerializableArgument.singletonType(new ObjectiveArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private ObjectiveArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "*", "012");
     private static final DynamicCommandExceptionType ERROR_OBJECTIVE_NOT_FOUND = new DynamicCommandExceptionType(name -> new LiteralMessage("Unknown scoreboard objective '" + name + "'"));
     private static final DynamicCommandExceptionType ERROR_OBJECTIVE_READ_ONLY = new DynamicCommandExceptionType(name -> new LiteralMessage("The objective '" + name + "' is read-only and cannot be changed"));
 
-    public static ObjectiveArgument objective() {
-        return new ObjectiveArgument();
+    public static ArgumentType<String> objective() {
+        return new ObjectiveArgument().toBrigadier();
     }
 
     public static Objective getObjective(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
@@ -45,7 +57,7 @@ public class ObjectiveArgument implements ArgumentType<String> {
         return reader.readUnquotedString();
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         if (context.getSource() instanceof CommandSourceStack source) {
             source.getServer().getScoreboard().getObjectiveNames().stream()
                 .filter(each -> each.startsWith(builder.getRemaining())).forEach(builder::suggest);

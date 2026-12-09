@@ -469,4 +469,7 @@ public class ItemIds {
     private static ColorCollection<ResourceKey<Item>> colored(String base) {
         return ColorCollection.prefixWithColor(ColorCollection.create(base)).map(ItemIds::k);
     }
+    public static final ResourceKey<Item> ICE_BALL = null;
+    public static final ResourceKey<Item> FROSTBITE_SPAWN_EGG = null;
+    public static final ResourceKey<Item> MUSIC_DISC_FLURRY = null;
 }

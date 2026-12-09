@@ -44,9 +44,9 @@ final class BasaltFluidData implements FluidData {
             return Fluid.EMPTY;
         }
         if (fluid.equals("water")) {
-            return source ? Fluid.WATER : Fluid.FLOWING_WATER;
+            return Fluid.WATER;
         }
-        return source ? Fluid.LAVA : Fluid.FLOWING_LAVA;
+        return Fluid.LAVA;
     }
 
     @Override

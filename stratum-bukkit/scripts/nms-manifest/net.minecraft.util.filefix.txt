@@ -59,6 +59,7 @@ public class FileFixUtil {
 }
 //// FileFixerUpper.java
 import com.mojang.datafixers.DataFixerBuilder;
+import com.mojang.datafixers.DataFixerBuilder.Result;
 import com.mojang.datafixers.schemas.Schema;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
@@ -70,7 +71,7 @@ import net.minecraft.util.filefix.virtualfilesystem.FileMove;
 import net.minecraft.util.worldupdate.UpgradeProgress;
 import net.minecraft.world.level.storage.LevelStorageSource;
 public class FileFixerUpper {
-    public FileFixerUpper(DataFixerBuilder.Result dataFixer, List<FileFix> fileFixes, int latestFileFixerVersion);
+    public FileFixerUpper(Result dataFixer, List<FileFix> fileFixes, int latestFileFixerVersion);
     public static int worldVersionToFileFixerVersion(int levelDataVersion);
     public boolean requiresFileFixing(int levelDataVersion);
     public Dynamic<?> fix(LevelStorageSource.LevelStorageAccess worldAccess, Dynamic<?> levelDataTag, UpgradeProgress upgradeProgress) throws FileFixException;
@@ -78,15 +79,15 @@ public class FileFixerUpper {
     public void applyFileFixers(UpgradeProgress upgradeProgress, int loadedVersion, int toVersion, Path basePath) throws IOException;
     protected static void swapInFixedWorld(LevelStorageSource.LevelStorageAccess worldAccess, List<FileMove> moves, Path fileFixDirectory, Path tempWorld, UpgradeProgress upgradeProgress) throws FileFixException;
     public static FileSystemCapabilities detectFileSystemCapabilities(Path dir) throws IOException;
-    public static record UpgradeInProgress(List<FileMove> moves) {
-        public static Codec<UpgradeInProgress> codec(Path fromDirectory, Path toDirectory);
-    }
     public static class Builder {
         public final List<FileFix> fileFixes;
         public Builder(int currentVersion);
         public void addFixer(FileFix fileFix);
         public Schema addSchema(DataFixerBuilder fixerUpper, int version, BiFunction<Integer, Schema, Schema> factory);
-        public FileFixerUpper build(DataFixerBuilder.Result dataFixer);
+        public FileFixerUpper build(Result dataFixer);
+    }
+    public record UpgradeInProgress(List<FileMove> moves) {
+        public static Codec<FileFixerUpper.UpgradeInProgress> codec(Path fromDirectory, Path toDirectory);
     }
 }
 //// FileSystemCapabilities.java

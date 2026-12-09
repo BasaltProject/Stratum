@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetBannerPatternFunction extends LootItemConditionalFunction {
     private final BannerPatternLayers patterns;
     private final boolean append;
@@ -51,5 +52,8 @@ public class SetBannerPatternFunction extends LootItemConditionalFunction {
             layers.add(pattern, color);
             return this;
         }
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

@@ -2,6 +2,7 @@
 package net.minecraft.network.protocol.cookie;
 
 import net.minecraft.network.protocol.game.ServerPacketListener;
-public interface ServerCookiePacketListener extends ServerPacketListener {
+import net.minecraft.network.ServerboundPacketListener;
+public interface ServerCookiePacketListener extends ServerPacketListener, ServerboundPacketListener {
     void handleCookieResponse(ServerboundCookieResponsePacket packet);
 }

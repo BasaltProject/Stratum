@@ -166,7 +166,7 @@ public record ItemAttributeModifiers(List<Entry> modifiers) {
             }
         }
 
-        public static record Default() implements Display {
+        public static record Default() implements ItemAttributeModifiers.Display {
             static final Default INSTANCE = new Default();
 
             @Override
@@ -179,7 +179,7 @@ public record ItemAttributeModifiers(List<Entry> modifiers) {
             }
         }
 
-        public static record Hidden() implements Display {
+        public static record Hidden() implements ItemAttributeModifiers.Display {
             static final Hidden INSTANCE = new Hidden();
 
             @Override
@@ -192,7 +192,7 @@ public record ItemAttributeModifiers(List<Entry> modifiers) {
             }
         }
 
-        public static record OverrideText(Component component) implements Display {
+        public static record OverrideText(Component component) implements ItemAttributeModifiers.Display {
             @Override
             public Type type() {
                 return Type.OVERRIDE;

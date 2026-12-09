@@ -84,6 +84,7 @@ public final class ServerAccess {
                     net.minecraft.world.damagesource.DamageScaling.NEVER, 0.0F));
             case "world_clock":
                 return syncedEntries(key, id -> new net.minecraft.world.clock.WorldClock());
+            case "worldgen/feature":
             case "worldgen/configured_feature":
                 return features(key, false);
             case "worldgen/placed_feature":

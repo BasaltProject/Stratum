@@ -30,13 +30,6 @@ public class ChainedJsonException extends IOException {
         public String toString();
     }
 }
-//// ConsoleInput.java
-import net.minecraft.commands.CommandSourceStack;
-public class ConsoleInput {
-    public final String msg;
-    public final CommandSourceStack source;
-    public ConsoleInput(String msg, CommandSourceStack source);
-}
 //// DebugLoggedPrintStream.java
 import java.io.OutputStream;
 public class DebugLoggedPrintStream extends LoggedPrintStream {
@@ -69,7 +62,6 @@ import com.mojang.datafixers.DataFixer;
 import java.io.IOException;
 import java.net.Proxy;
 import java.nio.file.Path;
-import java.security.KeyPair;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -90,7 +82,9 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.PacketProcessor;
+import net.minecraft.network.ServerConnectionDetails;
 import net.minecraft.network.chat.ChatDecorator;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -117,6 +111,7 @@ import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.ModCheck;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.crypto.SessionKeyExchange;
 import net.minecraft.util.debug.ServerDebugSubscribers;
 import net.minecraft.util.debugchart.SampleLogger;
 import net.minecraft.util.profiling.ProfileResults;
@@ -150,18 +145,20 @@ import net.minecraft.world.level.timers.TimerQueue;
 public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTask> implements CommandSource, ServerInfo, ChunkIOErrorReporter {
     public static final String VANILLA_BRAND = "vanilla";
     public static final int SPAWN_POSITION_SEARCH_RADIUS = 5;
+    protected static final long DEFAULT_MIN_REKEY_TIME_MS;
     public static final int ABSOLUTE_MAX_WORLD_SIZE = 29999984;
     public static final LevelSettings DEMO_SETTINGS;
     public static final Supplier<GameRules> DEFAULT_GAME_RULES;
     public static final NameAndId ANONYMOUS_PLAYER_PROFILE;
     public static final String SERVER_THREAD_NAME = "Server thread";
+    public static final Component SERVER_COMMAND_SENDER_NAME;
     protected final LevelStorageSource.LevelStorageAccess storageSource;
     protected final PlayerDataStorage playerDataStorage;
     protected final Proxy proxy;
     protected final Services services;
     protected final WorldData worldData;
     public static <S extends MinecraftServer> S spin(Function<Thread, S> factory);
-    public MinecraftServer(Thread serverThread, LevelStorageSource.LevelStorageAccess storageSource, PackRepository packRepository, WorldStem worldStem, Optional<GameRules> gameRules, Proxy proxy, DataFixer fixerUpper, Services services, LevelLoadListener levelLoadListener, boolean propagatesCrashes, NotificationManager notificationManager);
+    public MinecraftServer(Thread serverThread, LevelStorageSource.LevelStorageAccess storageSource, PackRepository packRepository, WorldStem worldStem, Optional<GameRules> gameRules, Proxy proxy, DataFixer fixerUpper, Services services, LevelLoadListener levelLoadListener, boolean propagatesCrashes, NotificationManager notificationManager, long minRekeyTimeMs);
     protected abstract boolean initServer() throws IOException;
     public ChunkLoadStatusView createChunkLoadStatusView(int radius);
     protected void loadLevel();
@@ -220,13 +217,12 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public abstract SystemReport fillServerSystemReport(SystemReport systemReport);
     public ModCheck getModdedStatus();
     public void sendSystemMessage(Component message);
-    public KeyPair getKeyPair();
+    public SessionKeyExchange.ServerSideFactory connectionPeerFactory();
     public int getPort();
     public void setPort(int port);
     public GameProfile getSingleplayerProfile();
     public void setSingleplayerProfile(GameProfile singleplayerProfile);
     public boolean isSingleplayer();
-    protected void initializeKeyPair();
     public void setDifficulty(Difficulty difficulty, boolean ignoreLock);
     public int getScaledTrackingDistance(int baseRange);
     public void updateMobSpawningFlags();
@@ -234,7 +230,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public boolean isDemo();
     public void setDemo(boolean demo);
     public Map<String, String> getCodeOfConducts();
-    public Optional<ServerResourcePackInfo> getServerResourcePack();
+    public Optional<MinecraftServer.ServerResourcePackInfo> getServerResourcePack();
     public boolean isResourcePackRequired();
     public abstract boolean isDedicatedServer();
     public abstract int getRateLimitPacketsPerSecond();
@@ -256,11 +252,12 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public int enforceGameTypeForPlayers(GameType gameType);
     public ServerConnectionListener getConnection();
     public boolean isReady();
-    public boolean publishServer(MultiplayerScope scope, boolean allowCommands, int port);
+    public boolean publishServer(MinecraftServer.MultiplayerScope scope, boolean allowCommands, int port);
     public boolean unpublishServer();
     public int getTickCount();
     public boolean isUnderSpawnProtection(ServerLevel level, BlockPos pos, Player player);
     public boolean repliesToStatus();
+    public boolean enableLegacyStatus();
     public boolean hidesOnlinePlayers();
     public Proxy getProxy();
     public int playerIdleTimeout();
@@ -274,6 +271,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public Thread getRunningThread();
     public int getCompressionThreshold();
     public boolean enforceSecureProfile();
+    public String statusContactDetails();
     public long getNextTickTime();
     public DataFixer getFixerUpper();
     public ServerAdvancementManager getAdvancements();
@@ -284,6 +282,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public PackRepository getPackRepository();
     public Commands getCommands();
     public CommandSourceStack createCommandSourceStack();
+    public CommandSourceStack createCommandSourceStack(ServerLevel level);
     public ServerLevel findRespawnDimension();
     public void setRespawnData(LevelData.RespawnData respawnData);
     public LevelData.RespawnData getRespawnData();
@@ -348,6 +347,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     public TimerQueue<MinecraftServer> getScheduledEvents();
     public GameRules getGameRules();
     public boolean acceptsTransfers();
+    public boolean acceptsConnection(Connection connection, ServerConnectionDetails details);
     public void reportChunkLoadFailure(Throwable throwable, RegionStorageInfo storageInfo, ChunkPos pos);
     public void reportChunkSaveFailure(Throwable throwable, RegionStorageInfo storageInfo, ChunkPos pos);
     protected void warnOnLowDiskSpace();
@@ -357,15 +357,15 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
     protected int pauseWhenEmptySeconds();
     public PacketProcessor packetProcessor();
     public ServerDebugSubscribers debugSubscribers();
-    public static enum MultiplayerScope {
+    public enum MultiplayerScope {
         OFF, LAN;
         public Component getDisplayName();
         public Component getTooltip();
     }
-    public static record ServerResourcePackInfo(UUID id, String url, String hash, boolean isRequired, Component prompt) {
-    }
-    static record ReloadableResources(CloseableResourceManager resourceManager, ReloadableServerResources managers) implements AutoCloseable {
+    record ReloadableResources(CloseableResourceManager resourceManager, ReloadableServerResources managers) implements AutoCloseable {
         public void close();
+    }
+    public record ServerResourcePackInfo(UUID id, String url, String hash, boolean isRequired, Component prompt) {
     }
     static class TimeProfiler {
         private TimeProfiler(long startNanos, int startTick);
@@ -395,12 +395,12 @@ public class PlayerAdvancements {
     public void flushDirty(ServerPlayer player, boolean showAdvancements);
     public void setSelectedTab(AdvancementHolder holder);
     public AdvancementProgress getOrStartProgress(AdvancementHolder advancement);
-    public <T extends CriterionTriggerInstance> Map<TriggerInstanceKey, T> getTriggerMapForType(CriterionTrigger<T> type);
-    public static record TriggerInstanceKey(AdvancementHolder advancement, String criterion) {
-    }
-    static record Data(Map<Identifier, AdvancementProgress> map) {
-        public static final Codec<Data> CODEC;
+    public <T extends CriterionTriggerInstance> Map<PlayerAdvancements.TriggerInstanceKey, T> getTriggerMapForType(CriterionTrigger<T> type);
+    record Data(Map<Identifier, AdvancementProgress> map) {
+        public static final Codec<PlayerAdvancements.Data> CODEC;
         public void forEach(BiConsumer<Identifier, AdvancementProgress> consumer);
+    }
+    public record TriggerInstanceKey(AdvancementHolder advancement, String criterion) {
     }
 }
 //// RegistryLayer.java
@@ -420,13 +420,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.storage.loot.LootTable;
 public class ReloadableServerRegistries {
-    public static CompletableFuture<LoadResult> reload(LayeredRegistryAccess<RegistryLayer> context, List<Registry.PendingTags<?>> updatedContextTags, ResourceManager manager, Executor executor);
-    public static record LoadResult(LayeredRegistryAccess<RegistryLayer> layers, HolderLookup.Provider lookupWithUpdatedTags) {
-    }
+    public static CompletableFuture<ReloadableServerRegistries.LoadResult> reload(LayeredRegistryAccess<RegistryLayer> context, List<Registry.PendingTags<?>> updatedContextTags, ResourceManager manager, Executor executor);
     public static class Holder {
         public Holder(HolderLookup.Provider registries);
         public HolderLookup.Provider lookup();
         public LootTable getLootTable(ResourceKey<LootTable> id);
+    }
+    public record LoadResult(LayeredRegistryAccess<RegistryLayer> layers, HolderLookup.Provider lookupWithUpdatedTags) {
     }
 }
 //// ReloadableServerResources.java
@@ -472,30 +472,31 @@ public class ServerAdvancementManager {
     public Collection<AdvancementHolder> getAllAdvancements();
 }
 //// ServerFunctionLibrary.java
-import com.mojang.brigadier.CommandDispatcher;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.flag.FeatureFlagSet;
 public class ServerFunctionLibrary implements PreparableReloadListener {
     public static final ResourceKey<Registry<CommandFunction<CommandSourceStack>>> TYPE_KEY;
     public Optional<CommandFunction<CommandSourceStack>> getFunction(Identifier id);
     public Map<Identifier, CommandFunction<CommandSourceStack>> getFunctions();
-    public List<CommandFunction<CommandSourceStack>> getTag(Identifier tag);
+    public Optional<List<CommandFunction<CommandSourceStack>>> getTag(Identifier tag);
     public Iterable<Identifier> getAvailableTags();
-    public ServerFunctionLibrary(PermissionSet functionCompilationPermissions, CommandDispatcher<CommandSourceStack> dispatcher);
+    public ServerFunctionLibrary(PermissionSet functionCompilationPermissions, HolderLookup.Provider registries, FeatureFlagSet enabledFeatures, ParseBox commandParseBox);
     public CompletableFuture<Void> reload(PreparableReloadListener.SharedState currentReload, Executor taskExecutor, PreparableReloadListener.PreparationBarrier preparationBarrier, Executor reloadExecutor);
 }
 //// ServerFunctionManager.java
-import com.mojang.brigadier.CommandDispatcher;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
@@ -503,22 +504,24 @@ import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.resources.Identifier;
 public class ServerFunctionManager {
     public ServerFunctionManager(MinecraftServer server, ServerFunctionLibrary library);
-    public CommandDispatcher<CommandSourceStack> getDispatcher();
     public void tick();
-    public void execute(CommandFunction<CommandSourceStack> functionIn, CommandSourceStack sender);
+    public static void execute(CommandFunction<CommandSourceStack> functionIn, CommandSourceStack sender);
     public void replaceLibrary(ServerFunctionLibrary library);
     public CommandSourceStack getGameLoopSender();
     public Optional<CommandFunction<CommandSourceStack>> get(Identifier id);
-    public List<CommandFunction<CommandSourceStack>> getTag(Identifier id);
+    public Optional<List<CommandFunction<CommandSourceStack>>> getTag(Identifier id);
     public Iterable<Identifier> getFunctionNames();
     public Iterable<Identifier> getTagNames();
 }
 //// ServerInfo.java
+import net.minecraft.network.Connection;
+import net.minecraft.network.ServerConnectionDetails;
 public interface ServerInfo {
     String getMotd();
     String getServerVersion();
     int getPlayerCount();
     int getMaxPlayers();
+    boolean acceptsConnection(Connection connection, ServerConnectionDetails details);
 }
 //// ServerInterface.java
 import net.minecraft.server.dedicated.DedicatedServerProperties;
@@ -540,25 +543,25 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-public record ServerLinks(List<Entry> entries) {
+public record ServerLinks(List<ServerLinks.Entry> entries) {
     public static final ServerLinks EMPTY;
-    public static final StreamCodec<ByteBuf, Either<KnownLinkType, Component>> TYPE_STREAM_CODEC;
-    public static final StreamCodec<ByteBuf, List<UntrustedEntry>> UNTRUSTED_LINKS_STREAM_CODEC;
+    public static final StreamCodec<ByteBuf, Either<ServerLinks.KnownLinkType, Component>> TYPE_STREAM_CODEC;
+    public static final StreamCodec<ByteBuf, List<ServerLinks.UntrustedEntry>> UNTRUSTED_LINKS_STREAM_CODEC;
     public boolean isEmpty();
-    public Optional<Entry> findKnownType(KnownLinkType type);
-    public List<UntrustedEntry> untrust();
-    public static record UntrustedEntry(Either<KnownLinkType, Component> type, String link) {
-        public static final StreamCodec<ByteBuf, UntrustedEntry> STREAM_CODEC;
-    }
-    public static record Entry(Either<KnownLinkType, Component> type, URI link) {
-        public static Entry knownType(KnownLinkType type, URI link);
-        public static Entry custom(Component displayName, URI link);
+    public Optional<ServerLinks.Entry> findKnownType(ServerLinks.KnownLinkType type);
+    public List<ServerLinks.UntrustedEntry> untrust();
+    public record Entry(Either<ServerLinks.KnownLinkType, Component> type, URI link) {
+        public static ServerLinks.Entry knownType(ServerLinks.KnownLinkType type, URI link);
+        public static ServerLinks.Entry custom(Component displayName, URI link);
         public Component displayName();
     }
-    public static enum KnownLinkType {
+    public enum KnownLinkType {
         BUG_REPORT, COMMUNITY_GUIDELINES, SUPPORT, STATUS, FEEDBACK, COMMUNITY, WEBSITE, FORUMS, NEWS, ANNOUNCEMENTS;
-        public static final StreamCodec<ByteBuf, KnownLinkType> STREAM_CODEC;
-        public Entry create(URI link);
+        public static final StreamCodec<ByteBuf, ServerLinks.KnownLinkType> STREAM_CODEC;
+        public ServerLinks.Entry create(URI link);
+    }
+    public record UntrustedEntry(Either<ServerLinks.KnownLinkType, Component> type, String link) {
+        public static final StreamCodec<ByteBuf, ServerLinks.UntrustedEntry> STREAM_CODEC;
     }
 }
 //// ServerScoreboard.java
@@ -596,6 +599,7 @@ public class ServerScoreboard extends Scoreboard {
     public int getObjectiveDisplaySlotCount(Objective objective);
 }
 //// ServerTickRateManager.java
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.TickRateManager;
 public class ServerTickRateManager extends TickRateManager {
@@ -604,7 +608,7 @@ public class ServerTickRateManager extends TickRateManager {
     public void setFrozen(boolean frozen);
     public boolean stepGameIfPaused(int ticks);
     public boolean stopStepping();
-    public boolean stopSprinting();
+    public boolean stopSprinting(CommandSourceStack source);
     public boolean requestGameToSprint(int time);
     public boolean checkShouldSprintThisTick();
     public void endTickWork();
@@ -629,9 +633,9 @@ public record Services(SessionService sessionService, ServicesKeySet servicesKey
 public class SuppressedExceptionCollector {
     public void addEntry(String location, Throwable throwable);
     public String dump();
-    static record LongEntry(long timestampMs, String location, Class<? extends Throwable> cls, String message) {
+    record LongEntry(long timestampMs, String location, Class<? extends Throwable> cls, String message) {
     }
-    static record ShortEntry(String location, Class<? extends Throwable> cls) {
+    record ShortEntry(String location, Class<? extends Throwable> cls) {
     }
 }
 //// TickTask.java
@@ -654,21 +658,21 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.WorldDataConfiguration;
 public class WorldLoader {
-    public static <D, R> CompletableFuture<R> load(InitConfig config, WorldDataSupplier<D> worldDataSupplier, ResultFactory<D, R> resultFactory, Executor backgroundExecutor, Executor mainThreadExecutor);
-    public static record DataLoadContext(ResourceManager resources, WorldDataConfiguration dataConfiguration, HolderLookup.Provider datapackWorldRegistries, RegistryAccess.Frozen datapackDimensions) {
+    public static <D, R> CompletableFuture<R> load(WorldLoader.InitConfig config, WorldLoader.WorldDataSupplier<D> worldDataSupplier, WorldLoader.ResultFactory<D, R> resultFactory, Executor backgroundExecutor, Executor mainThreadExecutor);
+    public record DataLoadContext(ResourceManager resources, WorldDataConfiguration dataConfiguration, HolderLookup.Provider datapackWorldRegistries, RegistryAccess.Frozen datapackDimensions) {
     }
-    public static record DataLoadOutput<D>(D cookie, RegistryAccess.Frozen finalDimensions) {
+    public record DataLoadOutput<D>(D cookie, RegistryAccess.Frozen finalDimensions) {
     }
-    public static record PackConfig(PackRepository packRepository, WorldDataConfiguration initialDataConfig, boolean safeMode, boolean initMode) {
+    public record InitConfig(WorldLoader.PackConfig packConfig, Commands.CommandSelection commandSelection, PermissionSet functionCompilationPermissions) {
+    }
+    public record PackConfig(PackRepository packRepository, WorldDataConfiguration initialDataConfig, boolean safeMode, boolean initMode) {
         public Pair<WorldDataConfiguration, CloseableResourceManager> createResourceManager();
-    }
-    public static record InitConfig(PackConfig packConfig, Commands.CommandSelection commandSelection, PermissionSet functionCompilationPermissions) {
     }
     public interface ResultFactory<D, R> {
         R create(CloseableResourceManager resources, ReloadableServerResources managers, LayeredRegistryAccess<RegistryLayer> registries, D cookie);
     }
     public interface WorldDataSupplier<D> {
-        DataLoadOutput<D> get(DataLoadContext context);
+        WorldLoader.DataLoadOutput<D> get(WorldLoader.DataLoadContext context);
     }
 }
 //// WorldStem.java

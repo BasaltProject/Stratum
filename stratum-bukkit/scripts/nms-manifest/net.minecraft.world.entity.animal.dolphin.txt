@@ -66,21 +66,12 @@ public class Dolphin extends AgeableWaterCreature {
     public EntityDimensions getDefaultDimensions(Pose pose);
     protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY);
     public boolean canBeLeashed();
-    abstract class ItemGoal extends Goal {
-        private ItemGoal();
-        protected void drop(ItemStack itemStack);
-        protected boolean dropItem();
-    }
-    class MoveToItemGoal extends ItemGoal {
-        public MoveToItemGoal();
+    static class DolphinSwimToTreasureGoal extends Goal {
+        public DolphinSwimToTreasureGoal(Dolphin dolphin);
+        public boolean isInterruptable();
         public boolean canUse();
-        public void stop();
+        public boolean canContinueToUse();
         public void start();
-        public void tick();
-    }
-    class PlayWithItemsGoal extends ItemGoal {
-        private PlayWithItemsGoal();
-        public boolean canUse();
         public void stop();
         public void tick();
     }
@@ -92,12 +83,19 @@ public class Dolphin extends AgeableWaterCreature {
         public void stop();
         public void tick();
     }
-    static class DolphinSwimToTreasureGoal extends Goal {
-        public DolphinSwimToTreasureGoal(Dolphin dolphin);
-        public boolean isInterruptable();
+    abstract class ItemGoal extends Goal {
+        protected void drop(ItemStack itemStack);
+        protected boolean dropItem();
+    }
+    class MoveToItemGoal extends Dolphin.ItemGoal {
+        public MoveToItemGoal();
         public boolean canUse();
-        public boolean canContinueToUse();
+        public void stop();
         public void start();
+        public void tick();
+    }
+    class PlayWithItemsGoal extends Dolphin.ItemGoal {
+        public boolean canUse();
         public void stop();
         public void tick();
     }

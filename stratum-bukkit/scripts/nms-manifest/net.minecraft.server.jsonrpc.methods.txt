@@ -19,16 +19,16 @@ import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.UserBanListEntry;
 public class BanlistService {
-    public static List<UserBanDto> get(MinecraftApi minecraftApi);
-    public static List<UserBanDto> add(MinecraftApi minecraftApi, List<UserBanDto> bans, ClientInfo clientInfo);
-    public static List<UserBanDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
-    public static List<UserBanDto> remove(MinecraftApi minecraftApi, List<PlayerDto> remove, ClientInfo clientInfo);
-    public static List<UserBanDto> set(MinecraftApi minecraftApi, List<UserBanDto> bans, ClientInfo clientInfo);
-    public static record UserBanDto(PlayerDto player, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
-        public static final MapCodec<UserBanDto> CODEC;
-        public static UserBanDto from(UserBanListEntry entry);
+    public static List<BanlistService.UserBanDto> get(MinecraftApi minecraftApi);
+    public static List<BanlistService.UserBanDto> add(MinecraftApi minecraftApi, List<BanlistService.UserBanDto> bans, ClientInfo clientInfo);
+    public static List<BanlistService.UserBanDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
+    public static List<BanlistService.UserBanDto> remove(MinecraftApi minecraftApi, List<PlayerDto> remove, ClientInfo clientInfo);
+    public static List<BanlistService.UserBanDto> set(MinecraftApi minecraftApi, List<BanlistService.UserBanDto> bans, ClientInfo clientInfo);
+    record UserBan(NameAndId player, String reason, String source, Optional<Instant> expires) {
     }
-    static record UserBan(NameAndId player, String reason, String source, Optional<Instant> expires) {
+    public record UserBanDto(PlayerDto player, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
+        public static final MapCodec<BanlistService.UserBanDto> CODEC;
+        public static BanlistService.UserBanDto from(UserBanListEntry entry);
     }
 }
 //// ClientInfo.java
@@ -43,15 +43,15 @@ import net.minecraft.server.jsonrpc.api.MethodInfo;
 import net.minecraft.server.jsonrpc.api.Schema;
 import net.minecraft.server.jsonrpc.api.SchemaComponent;
 public class DiscoveryService {
-    public static DiscoverResponse discover(List<SchemaComponent<?>> schemaRegistry);
-    public static record DiscoverResponse(String jsonRpcProtocolVersion, DiscoverInfo discoverInfo, List<MethodInfo.Named<?, ?>> methods, DiscoverComponents components) {
-        public static final MapCodec<DiscoverResponse> CODEC;
+    public static DiscoveryService.DiscoverResponse discover(List<SchemaComponent<?>> schemaRegistry);
+    public record DiscoverComponents(Map<String, Schema<?>> schemas) {
+        public static final MapCodec<DiscoveryService.DiscoverComponents> CODEC;
     }
-    public static record DiscoverComponents(Map<String, Schema<?>> schemas) {
-        public static final MapCodec<DiscoverComponents> CODEC;
+    public record DiscoverInfo(String title, String version) {
+        public static final MapCodec<DiscoveryService.DiscoverInfo> CODEC;
     }
-    public static record DiscoverInfo(String title, String version) {
-        public static final MapCodec<DiscoverInfo> CODEC;
+    public record DiscoverResponse(String jsonRpcProtocolVersion, DiscoveryService.DiscoverInfo discoverInfo, List<MethodInfo.Named<?, ?>> methods, DiscoveryService.DiscoverComponents components) {
+        public static final MapCodec<DiscoveryService.DiscoverResponse> CODEC;
     }
 }
 //// EncodeJsonRpcException.java
@@ -64,12 +64,12 @@ import java.util.List;
 import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.world.level.gamerules.GameRule;
 public class GameRulesService {
-    public static List<GameRuleUpdate<?>> get(MinecraftApi minecraftApi);
-    public static <T> GameRuleUpdate<T> getTypedRule(MinecraftApi minecraftApi, GameRule<T> gameRule, T value);
-    public static <T> GameRuleUpdate<T> update(MinecraftApi minecraftApi, GameRuleUpdate<T> update, ClientInfo clientInfo);
-    public static record GameRuleUpdate<T>(GameRule<T> gameRule, T value) {
-        public static final Codec<GameRuleUpdate<?>> TYPED_CODEC;
-        public static final Codec<GameRuleUpdate<?>> CODEC;
+    public static List<GameRulesService.GameRuleUpdate<?>> get(MinecraftApi minecraftApi);
+    public static <T> GameRulesService.GameRuleUpdate<T> getTypedRule(MinecraftApi minecraftApi, GameRule<T> gameRule, T value);
+    public static <T> GameRulesService.GameRuleUpdate<T> update(MinecraftApi minecraftApi, GameRulesService.GameRuleUpdate<T> update, ClientInfo clientInfo);
+    public record GameRuleUpdate<T>(GameRule<T> gameRule, T value) {
+        public static final Codec<GameRulesService.GameRuleUpdate<?>> TYPED_CODEC;
+        public static final Codec<GameRulesService.GameRuleUpdate<?>> CODEC;
     }
 }
 //// InvalidParameterJsonRpcException.java
@@ -89,19 +89,19 @@ import net.minecraft.server.jsonrpc.api.PlayerDto;
 import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.server.players.IpBanListEntry;
 public class IpBanlistService {
-    public static List<IpBanDto> get(MinecraftApi minecraftApi);
-    public static List<IpBanDto> add(MinecraftApi minecraftApi, List<IncomingIpBanDto> bans, ClientInfo clientInfo);
-    public static List<IpBanDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
-    public static List<IpBanDto> remove(MinecraftApi minecraftApi, List<String> ban, ClientInfo clientInfo);
-    public static List<IpBanDto> set(MinecraftApi minecraftApi, List<IpBanDto> ips, ClientInfo clientInfo);
-    public static record IncomingIpBanDto(Optional<PlayerDto> player, Optional<String> ip, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
-        public static final MapCodec<IncomingIpBanDto> CODEC;
+    public static List<IpBanlistService.IpBanDto> get(MinecraftApi minecraftApi);
+    public static List<IpBanlistService.IpBanDto> add(MinecraftApi minecraftApi, List<IpBanlistService.IncomingIpBanDto> bans, ClientInfo clientInfo);
+    public static List<IpBanlistService.IpBanDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
+    public static List<IpBanlistService.IpBanDto> remove(MinecraftApi minecraftApi, List<String> ban, ClientInfo clientInfo);
+    public static List<IpBanlistService.IpBanDto> set(MinecraftApi minecraftApi, List<IpBanlistService.IpBanDto> ips, ClientInfo clientInfo);
+    public record IncomingIpBanDto(Optional<PlayerDto> player, Optional<String> ip, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
+        public static final MapCodec<IpBanlistService.IncomingIpBanDto> CODEC;
     }
-    public static record IpBanDto(String ip, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
-        public static final MapCodec<IpBanDto> CODEC;
-        public static IpBanDto from(IpBanListEntry ban);
+    record IpBan(String ip, String reason, String source, Optional<Instant> expires) {
     }
-    static record IpBan(String ip, String reason, String source, Optional<Instant> expires) {
+    public record IpBanDto(String ip, Optional<String> reason, Optional<String> source, Optional<Instant> expires) {
+        public static final MapCodec<IpBanlistService.IpBanDto> CODEC;
+        public static IpBanlistService.IpBanDto from(IpBanListEntry ban);
     }
 }
 //// Message.java
@@ -127,16 +127,16 @@ import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 public class OperatorService {
-    public static List<OperatorDto> get(MinecraftApi minecraftApi);
-    public static List<OperatorDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
-    public static List<OperatorDto> remove(MinecraftApi minecraftApi, List<PlayerDto> playerDtos, ClientInfo clientInfo);
-    public static List<OperatorDto> add(MinecraftApi minecraftApi, List<OperatorDto> operators, ClientInfo clientInfo);
-    public static List<OperatorDto> set(MinecraftApi minecraftApi, List<OperatorDto> operators, ClientInfo clientInfo);
-    public static record OperatorDto(PlayerDto player, Optional<PermissionLevel> permissionLevel, Optional<Boolean> bypassesPlayerLimit) {
-        public static final MapCodec<OperatorDto> CODEC;
-        public static OperatorDto from(ServerOpListEntry serverOpListEntry);
+    public static List<OperatorService.OperatorDto> get(MinecraftApi minecraftApi);
+    public static List<OperatorService.OperatorDto> clear(MinecraftApi minecraftApi, ClientInfo clientInfo);
+    public static List<OperatorService.OperatorDto> remove(MinecraftApi minecraftApi, List<PlayerDto> playerDtos, ClientInfo clientInfo);
+    public static List<OperatorService.OperatorDto> add(MinecraftApi minecraftApi, List<OperatorService.OperatorDto> operators, ClientInfo clientInfo);
+    public static List<OperatorService.OperatorDto> set(MinecraftApi minecraftApi, List<OperatorService.OperatorDto> operators, ClientInfo clientInfo);
+    record Op(NameAndId user, Optional<PermissionLevel> permissionLevel, Optional<Boolean> bypassesPlayerLimit) {
     }
-    static record Op(NameAndId user, Optional<PermissionLevel> permissionLevel, Optional<Boolean> bypassesPlayerLimit) {
+    public record OperatorDto(PlayerDto player, Optional<PermissionLevel> permissionLevel, Optional<Boolean> bypassesPlayerLimit) {
+        public static final MapCodec<OperatorService.OperatorDto> CODEC;
+        public static OperatorService.OperatorDto from(ServerOpListEntry serverOpListEntry);
     }
 }
 //// PlayerService.java
@@ -147,9 +147,9 @@ import net.minecraft.server.jsonrpc.api.PlayerDto;
 import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 public class PlayerService {
     public static List<PlayerDto> get(MinecraftApi minecraftApi);
-    public static List<PlayerDto> kick(MinecraftApi minecraftApi, List<KickDto> kick, ClientInfo clientInfo);
-    public static record KickDto(PlayerDto player, Optional<Message> message) {
-        public static final MapCodec<KickDto> CODEC;
+    public static List<PlayerDto> kick(MinecraftApi minecraftApi, List<PlayerService.KickDto> kick, ClientInfo clientInfo);
+    public record KickDto(PlayerDto player, Optional<Message> message) {
+        public static final MapCodec<PlayerService.KickDto> CODEC;
     }
 }
 //// RemoteRpcErrorException.java
@@ -213,15 +213,15 @@ import net.minecraft.network.protocol.status.ServerStatus;
 import net.minecraft.server.jsonrpc.api.PlayerDto;
 import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 public class ServerStateService {
-    public static ServerState status(MinecraftApi minecraftApi);
+    public static ServerStateService.ServerState status(MinecraftApi minecraftApi);
     public static boolean save(MinecraftApi minecraftApi, boolean flush, ClientInfo clientInfo);
     public static boolean stop(MinecraftApi minecraftApi, ClientInfo clientInfo);
-    public static boolean systemMessage(MinecraftApi minecraftApi, SystemMessage systemMessage, ClientInfo clientInfo);
-    public static record ServerState(boolean started, List<PlayerDto> players, ServerStatus.Version version) {
-        public static final Codec<ServerState> CODEC;
-        public static final ServerState NOT_STARTED;
+    public static boolean systemMessage(MinecraftApi minecraftApi, ServerStateService.SystemMessage systemMessage, ClientInfo clientInfo);
+    public record ServerState(boolean started, List<PlayerDto> players, ServerStatus.Version version) {
+        public static final Codec<ServerStateService.ServerState> CODEC;
+        public static final ServerStateService.ServerState NOT_STARTED;
     }
-    public static record SystemMessage(Message message, boolean overlay, Optional<List<PlayerDto>> receivingPlayers) {
-        public static final Codec<SystemMessage> CODEC;
+    public record SystemMessage(Message message, boolean overlay, Optional<List<PlayerDto>> receivingPlayers) {
+        public static final Codec<ServerStateService.SystemMessage> CODEC;
     }
 }

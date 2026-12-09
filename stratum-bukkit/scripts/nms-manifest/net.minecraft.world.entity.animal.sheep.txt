@@ -67,9 +67,9 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.biome.Biome;
 public class SheepColorSpawnRules {
     public static DyeColor getSheepColor(Holder<Biome> biome, RandomSource random);
-    static record SheepColorSpawnConfiguration(SheepColorProvider colors) {
-    }
     interface SheepColorProvider {
         DyeColor get(RandomSource random);
+    }
+    record SheepColorSpawnConfiguration(SheepColorSpawnRules.SheepColorProvider colors) {
     }
 }

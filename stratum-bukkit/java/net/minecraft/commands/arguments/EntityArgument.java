@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.MinecraftServer;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
@@ -18,7 +19,15 @@ import net.minecraft.commands.synchronization.ArgumentTypeInfo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-public class EntityArgument implements ArgumentType<EntitySelector> {
+public class EntityArgument implements SerializableArgument.ContextFree<EntitySelector> {
+    public static final SerializableArgument.Type<EntityArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     public static final SimpleCommandExceptionType ERROR_NOT_SINGLE_ENTITY = new SimpleCommandExceptionType(new com.mojang.brigadier.LiteralMessage("Only one entity is allowed, but the provided selector allows more than one"));
     public static final SimpleCommandExceptionType ERROR_NOT_SINGLE_PLAYER = new SimpleCommandExceptionType(new com.mojang.brigadier.LiteralMessage("Only one player is allowed, but the provided selector allows more than one"));
     public static final SimpleCommandExceptionType ERROR_ONLY_PLAYERS_ALLOWED = new SimpleCommandExceptionType(new com.mojang.brigadier.LiteralMessage("Only players may be affected by this command, but the provided selector includes entities"));
@@ -32,14 +41,14 @@ public class EntityArgument implements ArgumentType<EntitySelector> {
         this.playersOnly = playersOnly;
         
     }
-    public static EntityArgument entity() {
-        return new EntityArgument(true, false);
+    public static ArgumentType<EntitySelector> entity() {
+        return new EntityArgument(true, false).toBrigadier();
     }
     public static Entity getEntity(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         return context.getArgument(name, EntitySelector.class).findSingleEntity(context.getSource());
     }
-    public static EntityArgument entities() {
-        return new EntityArgument(false, false);
+    public static ArgumentType<EntitySelector> entities() {
+        return new EntityArgument(false, false).toBrigadier();
     }
     public static Collection<? extends Entity> getEntities(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         Collection<? extends Entity> found = getOptionalEntities(context, name);
@@ -54,14 +63,14 @@ public class EntityArgument implements ArgumentType<EntitySelector> {
     public static Collection<ServerPlayer> getOptionalPlayers(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         return context.getArgument(name, EntitySelector.class).findPlayers(context.getSource());
     }
-    public static EntityArgument player() {
-        return new EntityArgument(true, true);
+    public static ArgumentType<EntitySelector> player() {
+        return new EntityArgument(true, true).toBrigadier();
     }
     public static ServerPlayer getPlayer(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         return context.getArgument(name, EntitySelector.class).findSinglePlayer(context.getSource());
     }
-    public static EntityArgument players() {
-        return new EntityArgument(false, true);
+    public static ArgumentType<EntitySelector> players() {
+        return new EntityArgument(false, true).toBrigadier();
     }
     public static Collection<ServerPlayer> getPlayers(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
         Collection<ServerPlayer> found = getOptionalPlayers(context, name);
@@ -96,7 +105,7 @@ public class EntityArgument implements ArgumentType<EntitySelector> {
     public <S> EntitySelector parse(StringReader reader, S source) throws CommandSyntaxException {
         return parse(reader);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         for (String selector : java.util.List.of("@a", "@e", "@p", "@r", "@s")) {
             if (selector.startsWith(remaining)) {

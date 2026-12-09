@@ -26,7 +26,7 @@ public final class WeightedList<E> {
     public static <E> WeightedList<E> of(E... items);
     public static <E> WeightedList<E> of(Weighted<E>... items);
     public static <E> WeightedList<E> of(List<Weighted<E>> items);
-    public static <E> Builder<E> builder();
+    public static <E> WeightedList.Builder<E> builder();
     public boolean isEmpty();
     public <T> WeightedList<T> map(Function<E, T> mapper);
     public Optional<E> getRandom(RandomSource random);
@@ -41,17 +41,17 @@ public final class WeightedList<E> {
     public boolean equals(Object obj);
     public int hashCode();
     public static class Builder<E> {
-        public Builder<E> add(E item);
-        public Builder<E> add(E item, int weight);
-        public Builder<E> addAll(WeightedList<E> other);
+        public WeightedList.Builder<E> add(E item);
+        public WeightedList.Builder<E> add(E item, int weight);
+        public WeightedList.Builder<E> addAll(WeightedList<E> other);
         public WeightedList<E> build();
     }
-    static class Flat<E> implements Selector<E> {
-        private Flat(List<Weighted<E>> entries, int totalWeight);
+    static class Compact<E> implements WeightedList.Selector<E> {
+        private Compact(List<Weighted<E>> entries);
         public E get(int selection);
     }
-    static class Compact<E> implements Selector<E> {
-        private Compact(List<Weighted<E>> entries);
+    static class Flat<E> implements WeightedList.Selector<E> {
+        private Flat(List<Weighted<E>> entries, int totalWeight);
         public E get(int selection);
     }
     interface Selector<E> {

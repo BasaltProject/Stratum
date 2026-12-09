@@ -82,7 +82,7 @@ public class ExplorationMapFunction extends LootItemConditionalFunction {
             return new ExplorationMapFunction(getCondition(), destination, mapDecoration, zoom, searchRadius, skipKnownStructures);
         }
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of();
     }
 }

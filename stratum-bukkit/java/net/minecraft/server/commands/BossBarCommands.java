@@ -22,4 +22,6 @@ public class BossBarCommands {
         }
         return event;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

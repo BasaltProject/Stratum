@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.item.crafting.RecipePropertySet;
+import net.minecraft.network.chat.Component;
 
 public class BrewingStandMenu extends AbstractContainerMenu {
     private static final int BOTTLE_SLOT_START = 0;
@@ -98,7 +99,10 @@ public class BrewingStandMenu extends AbstractContainerMenu {
         public Identifier getNoItemIcon() {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.BrewingStandMenu.PotionSlot#getNoItemIcon");
         }
-    }
+            public Component getNarrationName() {
+            return super.getNarrationName();
+        }
+}
     static class IngredientsSlot extends Slot {
         public IngredientsSlot(RecipePropertySet propertySet, Container container, int slot, int x, int y) {
             super((net.minecraft.world.Container) null, (int) 0, (int) 0, (int) 0);
@@ -106,7 +110,10 @@ public class BrewingStandMenu extends AbstractContainerMenu {
         public boolean mayPlace(ItemStack itemStack) {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.BrewingStandMenu.IngredientsSlot#mayPlace");
         }
-    }
+            public Component getNarrationName() {
+            return super.getNarrationName();
+        }
+}
     static class FuelSlot extends Slot {
         public FuelSlot(Container container, int slot, int x, int y) {
             super((net.minecraft.world.Container) null, (int) 0, (int) 0, (int) 0);
@@ -120,5 +127,8 @@ public class BrewingStandMenu extends AbstractContainerMenu {
         public Identifier getNoItemIcon() {
             throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.BrewingStandMenu.FuelSlot#getNoItemIcon");
         }
-    }
+            public Component getNarrationName() {
+            return super.getNarrationName();
+        }
+}
 }

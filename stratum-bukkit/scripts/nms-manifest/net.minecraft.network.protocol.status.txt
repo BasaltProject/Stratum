@@ -22,24 +22,24 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.players.NameAndId;
-public record ServerStatus(Component description, Optional<Players> players, Optional<Version> version, Optional<Favicon> favicon, boolean enforcesSecureChat) {
+public record ServerStatus(Component description, Optional<ServerStatus.Players> players, Optional<ServerStatus.Version> version, Optional<ServerStatus.Favicon> favicon, boolean enforcesSecureChat, Optional<String> contact) {
     public static final Codec<ServerStatus> CODEC;
-    public static record Players(int max, int online, List<NameAndId> sample) {
-        public static final Codec<Players> CODEC;
+    public record Favicon(byte[] iconBytes) {
+        public static final Codec<ServerStatus.Favicon> CODEC;
     }
-    public static record Version(String name, int protocol) {
-        public static final Codec<Version> CODEC;
-        public static Version current();
+    public record Players(int max, int online, List<NameAndId> sample) {
+        public static final Codec<ServerStatus.Players> CODEC;
     }
-    public static record Favicon(byte[] iconBytes) {
-        public static final Codec<Favicon> CODEC;
+    public record Version(String name, int protocol) {
+        public static final Codec<ServerStatus.Version> CODEC;
+        public static ServerStatus.Version current();
     }
 }
 //// ServerStatusPacketListener.java
 import net.minecraft.network.ConnectionProtocol;
-import net.minecraft.network.protocol.game.ServerPacketListener;
+import net.minecraft.network.ServerboundPacketListener;
 import net.minecraft.network.protocol.ping.ServerPingPacketListener;
-public interface ServerStatusPacketListener extends ServerPacketListener, ServerPingPacketListener {
+public interface ServerStatusPacketListener extends ServerboundPacketListener, ServerPingPacketListener {
     default ConnectionProtocol protocol();
     void handleStatusRequest(ServerboundStatusRequestPacket packet);
 }

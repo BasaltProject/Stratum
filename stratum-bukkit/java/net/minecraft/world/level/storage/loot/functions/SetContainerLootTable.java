@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetContainerLootTable extends LootItemConditionalFunction {
     private final Holder.Reference<LootTable> lootTableId;
     private final long seed;
@@ -34,5 +35,8 @@ public class SetContainerLootTable extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> withLootTable(Holder.Reference<LootTable> value, long seed) {
         return simpleBuilder(c -> new SetContainerLootTable(c, value, seed));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

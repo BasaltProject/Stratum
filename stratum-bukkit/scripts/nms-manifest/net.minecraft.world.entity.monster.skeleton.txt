@@ -82,7 +82,6 @@ public class Bogged extends AbstractSkeleton implements Shearable {
 //// Parched.java
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -98,7 +97,6 @@ public class Parched extends AbstractSkeleton {
     protected SoundEvent getStepSound();
     protected int getHardAttackInterval();
     protected int getAttackInterval();
-    public boolean canBeAffected(MobEffectInstance newEffect);
 }
 //// Skeleton.java
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -123,19 +121,14 @@ public class Skeleton extends AbstractSkeleton {
     protected SoundEvent getStepSound();
 }
 //// Stray.java
-import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
 public class Stray extends AbstractSkeleton {
     public Stray(EntityType<? extends Stray> type, Level level);
-    public static boolean checkStraySpawnRules(EntityType<Stray> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
     protected SoundEvent getAmbientSound();
     protected SoundEvent getHurtSound(DamageSource source);
     protected SoundEvent getDeathSound();
@@ -149,7 +142,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -173,5 +165,4 @@ public class WitherSkeleton extends AbstractSkeleton {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public boolean doHurtTarget(ServerLevel level, Entity target);
     protected AbstractArrow getArrow(ItemStack projectile, float power, ItemStack firingWeapon);
-    public boolean canBeAffected(MobEffectInstance newEffect);
 }

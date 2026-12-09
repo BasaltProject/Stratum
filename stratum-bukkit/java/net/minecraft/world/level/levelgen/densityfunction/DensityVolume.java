@@ -72,4 +72,16 @@ public record DensityVolume(int sizeX, int sizeY, int sizeZ, int minBlockX, int 
             ? indexUnchecked(Mth.floorDiv(dx, stepBlockX), Mth.floorDiv(dy, stepBlockY), Mth.floorDiv(dz, stepBlockZ))
             : NO_BLOCK;
     }
+    public boolean fitsOnGrid(int stepBlockX, int stepBlockY, int stepBlockZ) {
+        return false;
+    }
+    public int strideX() {
+        return (int) 0;
+    }
+    public int strideY() {
+        return (int) 0;
+    }
+    public int strideZ() {
+        return (int) 0;
+    }
 }

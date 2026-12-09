@@ -100,4 +100,7 @@ public class LiquidBlock extends Block implements BucketPickup {
         return java.util.Optional.ofNullable(this == Blocks.LAVA ? net.minecraft.sounds.SoundEvents.BUCKET_FILL_LAVA
             : net.minecraft.sounds.SoundEvents.BUCKET_FILL);
     }
+    public static boolean shouldBubbleColumnOccupy(BlockState state) {
+        return false;
+    }
 }

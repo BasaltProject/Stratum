@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.placement.CaveSurface;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.core.WritableRegistry;
 public class MaterialRules {
     private static <A> MapCodec<? extends A> enter(Registry<MapCodec<? extends A>> registry, String name, MapCodec<? extends A> codec) {
         return Registry.register(registry, name, codec);
@@ -159,5 +160,9 @@ public class MaterialRules {
     }
     public interface DensityGetter {
         float get();
+    }
+    public static void bootstrapRules(WritableRegistry<MapCodec<? extends MaterialRule>> registry) {
+    }
+    public static void bootstrapConditions(WritableRegistry<MapCodec<? extends MaterialCondition>> registry) {
     }
 }

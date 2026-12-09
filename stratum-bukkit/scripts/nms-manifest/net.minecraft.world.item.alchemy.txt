@@ -116,10 +116,11 @@ public class PotionIds {
     public static final ResourceKey<Potion> WEAVING;
     public static final ResourceKey<Potion> OOZING;
     public static final ResourceKey<Potion> INFESTED;
+    public static final ResourceKey<Potion> FREEZING;
+    public static final ResourceKey<Potion> LONG_FREEZING;
 }
 //// Potions.java
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 public class Potions {
     public static final Holder<Potion> WATER;
     public static final Holder<Potion> MUNDANE;
@@ -167,5 +168,6 @@ public class Potions {
     public static final Holder<Potion> WEAVING;
     public static final Holder<Potion> OOZING;
     public static final Holder<Potion> INFESTED;
-    public static Holder<Potion> bootstrap(Registry<Potion> registry);
+    public static final Holder<Potion> FREEZING;
+    public static final Holder<Potion> LONG_FREEZING;
 }

@@ -25,13 +25,14 @@ import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
 import net.minecraft.world.level.levelgen.synth.Noise;
+import net.minecraft.world.level.levelgen.SurfaceExtensions;
 
 public class MaterialSystem {
     private static final int kWayBelowMinY = -2032 << 4;
@@ -100,7 +101,7 @@ public class MaterialSystem {
         };
     }
 
-    public void buildSurface(RandomState randomState, BiomeManager biomeManager, WorldGenerationContext generationContext,
+    public void buildSurface(RandomState randomState, BiomeManager biomeManager, VerticalAnchor.Context generationContext,
         ChunkAccess protoChunk, NoiseChunk noiseChunk, MaterialRule ruleSource, Set<Holder<Biome>> possibleBiomes) {
         BlockPos.MutableBlockPos columnPos = new BlockPos.MutableBlockPos();
         ChunkPos chunkPos = protoChunk.getPos();
@@ -207,7 +208,7 @@ public class MaterialSystem {
 
     @Deprecated
     public Optional<BlockState> topMaterial(MaterialRule ruleSource, RandomState randomState,
-        WorldGenerationContext worldGenerationContext, Function<BlockPos, Holder<Biome>> biomeGetter, ChunkAccess chunk,
+        VerticalAnchor.Context worldGenerationContext, Function<BlockPos, Holder<Biome>> biomeGetter, ChunkAccess chunk,
         DensitySamplerSet densitySamplers, BlockPos pos, boolean underFluid) {
         DensityVolume single = new DensityVolume(1, 1, 1, pos.getX(), pos.getY(), pos.getZ());
         MaterialRuleContext context = new MaterialRuleContext(this, randomState, single, densitySamplers, biomeGetter,
@@ -330,5 +331,12 @@ public class MaterialSystem {
 
     public DensityFunction preliminarySurfaceFunction() {
         return preliminarySurfaceFunction;
+    }
+    public MaterialSystem(RandomState randomState, int seaLevel, DensityFunction preliminarySurfaceFunction, PositionalRandomFactory noiseRandom) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.material.MaterialSystem#<init>");
+    }
+    public SurfaceExtensions surfaceExtensions() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.material.MaterialSystem#surfaceExtensions");
     }
 }

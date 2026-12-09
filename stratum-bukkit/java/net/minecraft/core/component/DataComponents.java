@@ -101,6 +101,7 @@ import net.minecraft.world.level.block.entity.DecoratedPotPattern;
 import net.minecraft.world.level.block.entity.PotDecorations;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.core.dispenser.DispenseBehavior;
 public class DataComponents {
     private static final net.minecraft.core.MappedRegistry<DataComponentType<?>> REGISTRY = newRegistry();
 
@@ -264,4 +265,5 @@ public class DataComponents {
         return CUSTOM_DATA;
     }
     private static final boolean kAttached = org.basaltmc.stratum.bukkit.facade.ReflectiveCodecs.attachAll(DataComponents.class);
+    public static final DataComponentType<Holder<List<DispenseBehavior>>> DISPENSE_BEHAVIOR = null;
 }

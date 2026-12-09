@@ -6,8 +6,11 @@ public record ArrowGizmo(Vec3 start, Vec3 end, int color, float width) implement
 }
 //// CircleGizmo.java
 import net.minecraft.world.phys.Vec3;
-public record CircleGizmo(Vec3 pos, float radius, GizmoStyle style) implements Gizmo {
+public record CircleGizmo(Vec3 pos, float radius, CircleGizmo.Plane plane, GizmoStyle style) implements Gizmo {
     public void emit(GizmoPrimitives primitives, float alphaMultiplier);
+    public enum Plane {
+        XZ, XY, YZ;
+    }
 }
 //// CuboidGizmo.java
 import net.minecraft.world.phys.AABB;
@@ -35,6 +38,7 @@ public interface GizmoPrimitives {
 }
 //// GizmoProperties.java
 public interface GizmoProperties {
+    GizmoProperties withEntityHitboxes();
     GizmoProperties setAlwaysOnTop();
     GizmoProperties persistForMillis(int milliseconds);
     GizmoProperties fadeOut();
@@ -58,13 +62,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 public class Gizmos {
     private Gizmos();
-    public static TemporaryCollection withCollector(GizmoCollector collector);
+    public static Gizmos.TemporaryCollection withCollector(GizmoCollector collector);
     public static GizmoProperties addGizmo(Gizmo gizmo);
     public static GizmoProperties cuboid(AABB aabb, GizmoStyle style);
     public static GizmoProperties cuboid(AABB aabb, GizmoStyle style, boolean coloredCorner);
     public static GizmoProperties cuboid(BlockPos blockPos, GizmoStyle style);
     public static GizmoProperties cuboid(BlockPos blockPos, float padding, GizmoStyle style);
     public static GizmoProperties circle(Vec3 pos, float radius, GizmoStyle style);
+    public static GizmoProperties circle(Vec3 pos, float radius, CircleGizmo.Plane plane, GizmoStyle style);
     public static GizmoProperties line(Vec3 start, Vec3 end, int argb);
     public static GizmoProperties line(Vec3 start, Vec3 end, int argb, float width);
     public static GizmoProperties arrow(Vec3 start, Vec3 end, int argb);
@@ -103,15 +108,17 @@ import java.util.Collection;
 import java.util.List;
 public class SimpleGizmoCollector implements GizmoCollector {
     public GizmoProperties add(Gizmo gizmo);
-    public List<GizmoInstance> drainGizmos();
-    public List<GizmoInstance> getGizmos();
-    public void addTemporaryGizmos(Collection<GizmoInstance> gizmos);
+    public List<SimpleGizmoCollector.GizmoInstance> drainGizmos();
+    public List<SimpleGizmoCollector.GizmoInstance> getGizmos();
+    public void addTemporaryGizmos(Collection<SimpleGizmoCollector.GizmoInstance> gizmos);
     public static class GizmoInstance implements GizmoProperties {
         private GizmoInstance(Gizmo gizmo);
+        public GizmoProperties withEntityHitboxes();
         public GizmoProperties setAlwaysOnTop();
         public GizmoProperties persistForMillis(int milliseconds);
         public GizmoProperties fadeOut();
         public float getAlphaMultiplier(long currentMillis);
+        public boolean isWithEntityHitboxes();
         public boolean isAlwaysOnTop();
         public long getExpireTimeMillis();
         public Gizmo gizmo();
@@ -120,14 +127,14 @@ public class SimpleGizmoCollector implements GizmoCollector {
 //// TextGizmo.java
 import java.util.OptionalDouble;
 import net.minecraft.world.phys.Vec3;
-public record TextGizmo(Vec3 pos, String text, Style style) implements Gizmo {
+public record TextGizmo(Vec3 pos, String text, TextGizmo.Style style) implements Gizmo {
     public void emit(GizmoPrimitives primitives, float alphaMultiplier);
-    public static record Style(int color, float scale, OptionalDouble adjustLeft) {
+    public record Style(int color, float scale, OptionalDouble adjustLeft) {
         public static final float DEFAULT_SCALE = 0.32F;
-        public static Style whiteAndCentered();
-        public static Style forColorAndCentered(int argb);
-        public static Style forColor(int argb);
-        public Style withScale(float scale);
-        public Style withLeftAlignment(float adjustLeft);
+        public static TextGizmo.Style whiteAndCentered();
+        public static TextGizmo.Style forColorAndCentered(int argb);
+        public static TextGizmo.Style forColor(int argb);
+        public TextGizmo.Style withScale(float scale);
+        public TextGizmo.Style withLeftAlignment(float adjustLeft);
     }
 }

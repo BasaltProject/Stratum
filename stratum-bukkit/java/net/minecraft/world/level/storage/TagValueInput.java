@@ -17,6 +17,8 @@ import net.minecraft.util.ProblemReporter;
 import com.mojang.serialization.DataResult;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagType;
+import com.mojang.serialization.DataResult.Error;
+import net.minecraft.core.HolderGetter;
 
 public class TagValueInput implements ValueInput {
     private final DynamicOps<Tag> ops;
@@ -244,32 +246,32 @@ public class TagValueInput implements ValueInput {
             }
         };
     }
-    public static record DecodeFromFieldFailedProblem(String name, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record DecodeFromFieldFailedProblem(String name, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to decode value '" + tag + "' from field '" + name + "': " + error.message();
         }
     }
-    public static record DecodeFromListFailedProblem(String name, int index, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record DecodeFromListFailedProblem(String name, int index, Tag tag, DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to decode value '" + tag + "' from field '" + name + "' at index " + index + ": " + error.message();
         }
     }
-    public static record DecodeFromMapFailedProblem(DataResult.Error<?> error) implements ProblemReporter.Problem {
+    public static record DecodeFromMapFailedProblem(DataResult.Error<?> error) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Failed to decode from map: " + error.message();
         }
     }
-    public static record UnexpectedTypeProblem(String name, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem {
+    public static record UnexpectedTypeProblem(String name, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Expected field '" + name + "' to contain value of type " + expected.getName() + ", but got " + actual.getName();
         }
     }
-    public static record UnexpectedNonNumberProblem(String name, TagType<?> actual) implements ProblemReporter.Problem {
+    public static record UnexpectedNonNumberProblem(String name, TagType<?> actual) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Expected field '" + name + "' to contain a number, but got " + actual.getName();
         }
     }
-    public static record UnexpectedListElementTypeProblem(String name, int index, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem {
+    public static record UnexpectedListElementTypeProblem(String name, int index, TagType<?> expected, TagType<?> actual) implements ProblemReporter.Problem, ProblemReporter.Warning {
         public String description() {
             return "Expected list '" + name + "' to contain at index " + index + " value of type " + expected.getName() + ", but got " + actual.getName();
         }

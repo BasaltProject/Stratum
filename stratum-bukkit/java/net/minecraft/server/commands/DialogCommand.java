@@ -7,4 +7,6 @@ public class DialogCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         org.basaltmc.stratum.bukkit.facade.NativeCommands.delegate(dispatcher, "dialog");
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

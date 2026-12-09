@@ -58,7 +58,8 @@ public final class Windows {
             } else {
                 top = new WindowInventory(id, type, size, null);
             }
-            view = new BasaltInventoryView(player, TypedInventories.wrap(top), type.defaultTitle(), false, container);
+            view = new BasaltInventoryView(player, TypedInventories.wrap(top), type.defaultTitle(), false, container)
+                .kind(kind);
         }
         views.put(id, view);
         return view;
@@ -149,13 +150,12 @@ public final class Windows {
         for (int slot = 0; slot < contents.length; slot++) {
             encoded[slot] = Items.toBytes(custom.raw(slot));
         }
-        int container = InventoryNatives.windowOpen(id, InventoryTypes.kindOf(custom.getType()), custom.getSize(),
+        int container = InventoryNatives.windowOpen(id, view.kind(), custom.getSize(),
             titleOf(custom.title()), encoded, true);
         if (container == 0) {
             return null;
         }
-        BasaltInventoryView opened = new BasaltInventoryView(player, view.getTopInventory(), custom.title(), false,
-            container);
+        BasaltInventoryView opened = view.opened(custom.title(), container);
         synchronized (Windows.class) {
             views.put(id, opened);
         }

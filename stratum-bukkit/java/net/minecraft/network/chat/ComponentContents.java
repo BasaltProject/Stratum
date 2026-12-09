@@ -19,4 +19,10 @@ public interface ComponentContents {
     }
 
     MapCodec<? extends ComponentContents> codec();
+    default <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+        return java.util.Optional.empty();
+    }
+    default <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
 }

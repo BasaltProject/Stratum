@@ -6,12 +6,20 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import net.minecraft.nbt.CompoundTag;
-public class CompoundTagArgument implements ArgumentType<CompoundTag> {
+public class CompoundTagArgument implements SerializableArgument.ContextFree<CompoundTag> {
+    public static final SerializableArgument.Type<CompoundTagArgument> TYPE = SerializableArgument.singletonType(new CompoundTagArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private CompoundTagArgument() {
         
     }
-    public static CompoundTagArgument compoundTag() {
-        return new CompoundTagArgument();
+    public static ArgumentType<CompoundTag> compoundTag() {
+        return new CompoundTagArgument().toBrigadier();
     }
     public static <S> CompoundTag getCompoundTag(CommandContext<S> context, String name) {
         return context.getArgument(name, CompoundTag.class);

@@ -12,6 +12,29 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 public final class ItemPdc implements PersistentDataContainer, PersistentDataAdapterContext {
+    @Override
+    public PersistentDataType<?, ?> getPrimitiveStorageType(net.kyori.adventure.key.Key key) {
+        NamespacedKey name = NamespacedKey.fromString(key.asString());
+        for (PersistentDataType<?, ?> type : new PersistentDataType<?, ?>[] {
+            PersistentDataType.BYTE,
+            PersistentDataType.SHORT,
+            PersistentDataType.INTEGER,
+            PersistentDataType.LONG,
+            PersistentDataType.FLOAT,
+            PersistentDataType.DOUBLE,
+            PersistentDataType.STRING,
+            PersistentDataType.BYTE_ARRAY,
+            PersistentDataType.INTEGER_ARRAY,
+            PersistentDataType.LONG_ARRAY,
+            PersistentDataType.TAG_CONTAINER,
+            PersistentDataType.TAG_CONTAINER_ARRAY}) {
+            if (has(name, type)) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     private final Map<String, Object> components;
     private final Map<String, Object> nested;
     private final Runnable changed;

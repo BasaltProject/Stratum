@@ -36,11 +36,11 @@ public interface PoolAliasBinding {
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public class PoolAliasBindings {
-    public static MapCodec<? extends PoolAliasBinding> bootstrap(Registry<MapCodec<? extends PoolAliasBinding>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends PoolAliasBinding>> registry);
     public static void registerTargetsAsPools(BootstrapContext<StructureTemplatePool> context, Holder<StructureTemplatePool> emptyPool, List<PoolAliasBinding> aliasBindings);
 }
 //// PoolAliasLookup.java

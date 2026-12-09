@@ -45,6 +45,13 @@ final class KeyedProxy implements InvocationHandler {
                     return net.kyori.adventure.key.Key.key(key.getNamespace(), key.getKey());
                 }
                 break;
+            case "is":
+                if (args[0] instanceof io.papermc.paper.registry.tag.TagKey<?> tag) {
+                    return RegistryElements.tagged((Keyed) proxy, tag);
+                }
+                String asked = args[0] instanceof io.papermc.paper.registry.TypedKey<?> typed
+                    ? typed.key().asString() : ((net.kyori.adventure.key.Key) args[0]).asString();
+                return key.toString().equals(asked);
             case "ordinal":
                 return ordinal;
             case "getValue":

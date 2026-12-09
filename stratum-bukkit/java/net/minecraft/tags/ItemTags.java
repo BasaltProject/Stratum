@@ -227,4 +227,8 @@ public final class ItemTags {
     public static final TagKey<Item> GAZE_DISGUISE_EQUIPMENT = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.ITEM, "gaze_disguise_equipment");
 
     private ItemTags() {}
+    public static final TagKey<Item> SULFUR_CUBE_ARCHETYPE_COLD = null;
+    public static final TagKey<Item> SHEEP_WOOL_DYES = null;
+    public static final TagKey<Item> FROSTBITE_PREFERRED_WEAPONS = null;
+    public static final TagKey<Item> KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE = null;
 }

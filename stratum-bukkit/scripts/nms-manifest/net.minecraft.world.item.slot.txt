@@ -37,10 +37,12 @@ public class CountingModifier implements Consumer<SlotAccess> {
 //// EmptySlotSource.java
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record EmptySlotSource() implements SlotSource {
     public static final MapCodec<EmptySlotSource> MAP_CODEC;
     public MapCodec<EmptySlotSource> codec();
     public SlotCollection provide(LootContext context);
+    public void validate(ValidationContext context);
 }
 //// FilteredSlotSource.java
 import com.mojang.serialization.MapCodec;
@@ -78,11 +80,12 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.inventory.SlotRange;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootContextArg;
-public class RangeSlotSource implements SlotSource {
+import net.minecraft.world.level.storage.loot.LootContextUser;
+public class RangeSlotSource implements SlotSource, LootContextUser {
     public static final MapCodec<RangeSlotSource> MAP_CODEC;
     private RangeSlotSource(LootContextArg<Object> source, SlotRange slotRange);
     public MapCodec<RangeSlotSource> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> getRequiredParams();
     public final SlotCollection provide(LootContext context);
     public static RangeSlotSource slotRange(SlotRange slotRange);
 }
@@ -111,20 +114,20 @@ public interface SlotCollection {
     static SlotCollection of(Collection<? extends SlotAccess> slots);
     static SlotCollection concat(SlotCollection first, SlotCollection second);
     static SlotCollection concat(List<? extends SlotCollection> terms);
-    public static record Filtered(SlotCollection slots, Predicate<? super ItemStack> filter) implements SlotCollection {
+    record Filtered(SlotCollection slots, Predicate<? super ItemStack> filter) implements SlotCollection {
         public Stream<ItemStack> itemCopies();
         public int size();
         public int replaceSlotItems(ItemProvider items, SlotSelector slotSelector);
         public void modifySlots(Consumer<? super SlotAccess> consumer, SlotSelector slotSelector);
         public SlotCollection filter(Predicate<? super ItemStack> predicate);
     }
-    public static record FlatMapped(SlotCollection slots, Function<ItemStack, ? extends SlotCollection> mapper) implements SlotCollection {
+    record FlatMapped(SlotCollection slots, Function<ItemStack, ? extends SlotCollection> mapper) implements SlotCollection {
         public Stream<ItemStack> itemCopies();
         public int size();
         public int replaceSlotItems(ItemProvider items, SlotSelector slotSelector);
         public void modifySlots(Consumer<? super SlotAccess> consumer, SlotSelector slotSelector);
     }
-    public static record Limited(SlotCollection slots, int limit) implements SlotCollection {
+    record Limited(SlotCollection slots, int limit) implements SlotCollection {
         public Stream<ItemStack> itemCopies();
         public int size();
         public int replaceSlotItems(ItemProvider items, SlotSelector slotSelector);
@@ -135,33 +138,24 @@ public interface SlotCollection {
 //// SlotSelector.java
 import java.util.function.Predicate;
 import net.minecraft.world.item.ItemStack;
-import org.apache.commons.lang3.mutable.MutableInt;
 public interface SlotSelector {
     SlotSelector ANY_SLOT;
-    SlotSelector EMPTY_SLOTS;
-    SlotSelector NON_EMPTY_SLOTS;
     boolean trySelectSlot(ItemStack itemInSlot);
-    SlotSelector filter(Predicate<? super ItemStack> predicate);
-    SlotSelector limit(int limit);
-    static SlotSelector selecting(Predicate<? super ItemStack> predicate);
-    static SlotSelector tracking(SlotSelector slotSelector, MutableInt selectedCount);
-    static SlotSelector tracking(MutableInt selectedCount);
-    public static record FilteringSelector(Predicate<? super ItemStack> filter) implements SlotSelector {
+    default SlotSelector filter(Predicate<? super ItemStack> predicate);
+    default SlotSelector limit(int limit);
+    record FilteringSelector(SlotSelector slotSelector, Predicate<? super ItemStack> filter) implements SlotSelector {
         public boolean trySelectSlot(ItemStack itemInSlot);
-        public SlotSelector filter(Predicate<? super ItemStack> predicate);
-        public SlotSelector limit(int limit);
     }
-    public static record TrackingSelector(SlotSelector slotSelector, int limit, MutableInt selectedCount) implements SlotSelector {
+    class LimitingSelector implements SlotSelector {
+        public LimitingSelector(SlotSelector slotSelector, int limit);
         public boolean trySelectSlot(ItemStack itemInSlot);
-        public SlotSelector filter(Predicate<? super ItemStack> predicate);
-        public SlotSelector limit(int limit);
     }
 }
 //// SlotSource.java
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootContextUser;
-public interface SlotSource extends LootContextUser {
+import net.minecraft.world.level.storage.loot.Validatable;
+public interface SlotSource extends Validatable {
     MapCodec<? extends SlotSource> codec();
     SlotCollection provide(LootContext context);
 }
@@ -170,18 +164,25 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface SlotSources {
     Codec<SlotSource> TYPED_CODEC;
     Codec<SlotSource> DIRECT_CODEC;
     Codec<Holder<SlotSource>> CODEC;
     Codec<HolderSet<SlotSource>> LIST_CODEC;
-    static MapCodec<? extends SlotSource> bootstrap(Registry<MapCodec<? extends SlotSource>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends SlotSource>> registry);
+}
+//// TrackingSlotSelector.java
+import net.minecraft.world.item.ItemStack;
+public class TrackingSlotSelector implements SlotSelector {
+    public boolean trySelectSlot(ItemStack itemInSlot);
+    public int selectedCount();
 }
 //// TransformedSlotSource.java
-import com.mojang.datafixers.Products;
+import com.mojang.datafixers.Products.P1;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
@@ -189,7 +190,7 @@ public abstract class TransformedSlotSource implements SlotSource {
     protected final Holder<SlotSource> slotSource;
     protected TransformedSlotSource(Holder<SlotSource> slotSource);
     public abstract MapCodec<? extends TransformedSlotSource> codec();
-    protected static <T extends TransformedSlotSource> Products.P1<RecordCodecBuilder.Mu<T>, Holder<SlotSource>> commonFields(RecordCodecBuilder.Instance<T> i);
+    protected static <T extends TransformedSlotSource> P1<Mu<T>, Holder<SlotSource>> commonFields(Instance<T> i);
     protected abstract SlotCollection transform(SlotCollection slots);
     public final SlotCollection provide(LootContext context);
     public void validate(ValidationContext context);

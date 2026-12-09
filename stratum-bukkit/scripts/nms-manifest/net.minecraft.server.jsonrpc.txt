@@ -21,53 +21,64 @@ public class Connection extends SimpleChannelInboundHandler<JsonElement> {
     JsonObject handleJsonObject(JsonObject jsonObject);
     public JsonElement dispatchIncomingRequest(String method, JsonElement params);
 }
+//// HandshakeTimeoutHandler.java
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+public class HandshakeTimeoutHandler extends ChannelInboundHandlerAdapter {
+    public HandshakeTimeoutHandler(long timeoutMillis);
+    public void handlerAdded(ChannelHandlerContext ctx);
+    public void channelActive(ChannelHandlerContext ctx) throws Exception;
+    public void channelInactive(ChannelHandlerContext ctx) throws Exception;
+    public void handlerRemoved(ChannelHandlerContext ctx);
+    public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception;
+}
 //// IncomingRpcMethod.java
 import com.google.gson.JsonElement;
 import java.util.function.Function;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.server.jsonrpc.api.MethodInfo;
 import net.minecraft.server.jsonrpc.api.Schema;
 import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.server.jsonrpc.methods.ClientInfo;
 public interface IncomingRpcMethod<Params, Result> {
     MethodInfo<Params, Result> info();
-    Attributes attributes();
+    IncomingRpcMethod.Attributes attributes();
     JsonElement apply(MinecraftApi minecraftApi, JsonElement paramsJson, ClientInfo clientInfo);
-    static <Result> IncomingRpcMethodBuilder<Void, Result> method(ParameterlessRpcMethodFunction<Result> function);
-    static <Params, Result> IncomingRpcMethodBuilder<Params, Result> method(RpcMethodFunction<Params, Result> function);
-    static <Result> IncomingRpcMethodBuilder<Void, Result> method(Function<MinecraftApi, Result> supplier);
-    public static record Attributes(boolean runOnMainThread, boolean discoverable, boolean allowPreServerInit) {
+    static <Result> IncomingRpcMethod.IncomingRpcMethodBuilder<Void, Result> method(IncomingRpcMethod.ParameterlessRpcMethodFunction<Result> function);
+    static <Params, Result> IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> method(IncomingRpcMethod.RpcMethodFunction<Params, Result> function);
+    static <Result> IncomingRpcMethod.IncomingRpcMethodBuilder<Void, Result> method(Function<MinecraftApi, Result> supplier);
+    record Attributes(boolean runOnMainThread, boolean discoverable, boolean allowPreServerInit) {
     }
-    public static record ParameterlessMethod<Params, Result>(MethodInfo<Params, Result> info, Attributes attributes, ParameterlessRpcMethodFunction<Result> supplier) implements IncomingRpcMethod<Params, Result> {
-        public JsonElement apply(MinecraftApi minecraftApi, JsonElement paramsJson, ClientInfo clientInfo);
-    }
-    public static record Method<Params, Result>(MethodInfo<Params, Result> info, Attributes attributes, RpcMethodFunction<Params, Result> function) implements IncomingRpcMethod<Params, Result> {
-        public JsonElement apply(MinecraftApi minecraftApi, JsonElement paramsJson, ClientInfo clientInfo);
-    }
-    public static class IncomingRpcMethodBuilder<Params, Result> {
-        public IncomingRpcMethodBuilder(ParameterlessRpcMethodFunction<Result> function);
-        public IncomingRpcMethodBuilder(RpcMethodFunction<Params, Result> function);
+    class IncomingRpcMethodBuilder<Params, Result> {
+        public IncomingRpcMethodBuilder(IncomingRpcMethod.ParameterlessRpcMethodFunction<Result> function);
+        public IncomingRpcMethodBuilder(IncomingRpcMethod.RpcMethodFunction<Params, Result> function);
         public IncomingRpcMethodBuilder(Function<MinecraftApi, Result> supplier);
-        public IncomingRpcMethodBuilder<Params, Result> description(String description);
-        public IncomingRpcMethodBuilder<Params, Result> response(String resultName, Schema<Result> resultSchema);
-        public IncomingRpcMethodBuilder<Params, Result> param(String paramName, Schema<Params> paramSchema);
-        public IncomingRpcMethodBuilder<Params, Result> undiscoverable();
-        public IncomingRpcMethodBuilder<Params, Result> notOnMainThread();
-        public IncomingRpcMethodBuilder<Params, Result> allowPreServerInit();
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> description(String description);
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> response(String resultName, Schema<Result> resultSchema);
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> param(String paramName, Schema<Params> paramSchema);
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> undiscoverable();
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> notOnMainThread();
+        public IncomingRpcMethod.IncomingRpcMethodBuilder<Params, Result> allowPreServerInit();
         public IncomingRpcMethod<Params, Result> build();
-        public IncomingRpcMethod<?, ?> register(Registry<IncomingRpcMethod<?, ?>> methodRegistry, String key);
+        public IncomingRpcMethod<?, ?> register(WritableRegistry<IncomingRpcMethod<?, ?>> methodRegistry, String key);
     }
-    public interface ParameterlessRpcMethodFunction<Result> {
+    record Method<Params, Result>(MethodInfo<Params, Result> info, IncomingRpcMethod.Attributes attributes, IncomingRpcMethod.RpcMethodFunction<Params, Result> function) implements IncomingRpcMethod<Params, Result> {
+        public JsonElement apply(MinecraftApi minecraftApi, JsonElement paramsJson, ClientInfo clientInfo);
+    }
+    record ParameterlessMethod<Params, Result>(MethodInfo<Params, Result> info, IncomingRpcMethod.Attributes attributes, IncomingRpcMethod.ParameterlessRpcMethodFunction<Result> supplier) implements IncomingRpcMethod<Params, Result> {
+        public JsonElement apply(MinecraftApi minecraftApi, JsonElement paramsJson, ClientInfo clientInfo);
+    }
+    interface ParameterlessRpcMethodFunction<Result> {
         Result apply(MinecraftApi api, ClientInfo clientInfo);
     }
-    public interface RpcMethodFunction<Params, Result> {
+    interface RpcMethodFunction<Params, Result> {
         Result apply(MinecraftApi api, Params params, ClientInfo clientInfo);
     }
 }
 //// IncomingRpcMethods.java
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class IncomingRpcMethods {
-    public static IncomingRpcMethod<?, ?> bootstrap(Registry<IncomingRpcMethod<?, ?>> methodRegistry);
+    public static void bootstrap(WritableRegistry<IncomingRpcMethod<?, ?>> methodRegistry);
 }
 //// JsonRPCErrors.java
 import com.google.gson.JsonElement;
@@ -149,6 +160,7 @@ import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.server.jsonrpc.security.AuthenticationHandler;
 import net.minecraft.server.notifications.NotificationManager;
 public class ManagementServer {
+    static final long HANDSHAKE_TIMEOUT_MILLIS;
     public ManagementServer(HostAndPort hostAndPort, AuthenticationHandler authenticationHandler);
     public ManagementServer(HostAndPort hostAndPort, AuthenticationHandler authenticationHandler, EventLoopGroup eventLoopGroup);
     public boolean scheduleHeartbeat(NotificationManager notificationManager, long period);
@@ -169,38 +181,38 @@ import net.minecraft.server.jsonrpc.api.Schema;
 public interface OutgoingRpcMethod<Params, Result> {
     String NOTIFICATION_PREFIX;
     MethodInfo<Params, Result> info();
-    Attributes attributes();
+    OutgoingRpcMethod.Attributes attributes();
     default JsonElement encodeParams(Params params);
     default Result decodeResult(JsonElement result);
-    static OutgoingRpcMethodBuilder<Void, Void> notification();
-    static <Params> OutgoingRpcMethodBuilder<Params, Void> notificationWithParams();
-    static <Result> OutgoingRpcMethodBuilder<Void, Result> request();
-    static <Params, Result> OutgoingRpcMethodBuilder<Params, Result> requestWithParams();
-    public static record Attributes(boolean discoverable, boolean allowPreServerInit) {
+    static OutgoingRpcMethod.OutgoingRpcMethodBuilder<Void, Void> notification();
+    static <Params> OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Void> notificationWithParams();
+    static <Result> OutgoingRpcMethod.OutgoingRpcMethodBuilder<Void, Result> request();
+    static <Params, Result> OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Result> requestWithParams();
+    record Attributes(boolean discoverable, boolean allowPreServerInit) {
     }
-    public static record ParmeterlessNotification(MethodInfo<Void, Void> info, Attributes attributes) implements OutgoingRpcMethod<Void, Void> {
+    interface Factory<Params, Result> {
+        OutgoingRpcMethod<Params, Result> create(MethodInfo<Params, Result> info, OutgoingRpcMethod.Attributes attributes);
     }
-    public static record Notification<Params>(MethodInfo<Params, Void> info, Attributes attributes) implements OutgoingRpcMethod<Params, Void> {
-        public JsonElement encodeParams(Params params);
-    }
-    public static record ParameterlessMethod<Result>(MethodInfo<Void, Result> info, Attributes attributes) implements OutgoingRpcMethod<Void, Result> {
-        public Result decodeResult(JsonElement result);
-    }
-    public static record Method<Params, Result>(MethodInfo<Params, Result> info, Attributes attributes) implements OutgoingRpcMethod<Params, Result> {
+    record Method<Params, Result>(MethodInfo<Params, Result> info, OutgoingRpcMethod.Attributes attributes) implements OutgoingRpcMethod<Params, Result> {
         public JsonElement encodeParams(Params params);
         public Result decodeResult(JsonElement result);
     }
-    public static class OutgoingRpcMethodBuilder<Params, Result> {
-        public static final Attributes DEFAULT_ATTRIBUTES;
-        public OutgoingRpcMethodBuilder(Factory<Params, Result> method);
-        public OutgoingRpcMethodBuilder<Params, Result> description(String description);
-        public OutgoingRpcMethodBuilder<Params, Result> response(String resultName, Schema<Result> resultSchema);
-        public OutgoingRpcMethodBuilder<Params, Result> param(String paramName, Schema<Params> paramSchema);
-        public OutgoingRpcMethodBuilder<Params, Result> allowPreServerInit();
+    record Notification<Params>(MethodInfo<Params, Void> info, OutgoingRpcMethod.Attributes attributes) implements OutgoingRpcMethod<Params, Void> {
+        public JsonElement encodeParams(Params params);
+    }
+    class OutgoingRpcMethodBuilder<Params, Result> {
+        public static final OutgoingRpcMethod.Attributes DEFAULT_ATTRIBUTES;
+        public OutgoingRpcMethodBuilder(OutgoingRpcMethod.Factory<Params, Result> method);
+        public OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Result> description(String description);
+        public OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Result> response(String resultName, Schema<Result> resultSchema);
+        public OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Result> param(String paramName, Schema<Params> paramSchema);
+        public OutgoingRpcMethod.OutgoingRpcMethodBuilder<Params, Result> allowPreServerInit();
         public Holder.Reference<OutgoingRpcMethod<Params, Result>> register(String key);
     }
-    public interface Factory<Params, Result> {
-        OutgoingRpcMethod<Params, Result> create(MethodInfo<Params, Result> info, Attributes attributes);
+    record ParameterlessMethod<Result>(MethodInfo<Void, Result> info, OutgoingRpcMethod.Attributes attributes) implements OutgoingRpcMethod<Void, Result> {
+        public Result decodeResult(JsonElement result);
+    }
+    record ParmeterlessNotification(MethodInfo<Void, Void> info, OutgoingRpcMethod.Attributes attributes) implements OutgoingRpcMethod<Void, Void> {
     }
 }
 //// OutgoingRpcMethods.java

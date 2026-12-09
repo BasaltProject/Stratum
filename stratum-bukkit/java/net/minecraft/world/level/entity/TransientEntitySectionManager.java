@@ -104,4 +104,10 @@ public class TransientEntitySectionManager<T extends EntityAccess> {
             dropIfEmpty(currentSectionKey, currentSection);
         }
     }
+    public int sectionCount() {
+        return (int) 0;
+    }
+    public int tickingCount() {
+        return (int) 0;
+    }
 }

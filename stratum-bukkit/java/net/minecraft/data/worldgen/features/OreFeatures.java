@@ -42,4 +42,20 @@ public class OreFeatures {
     private static ResourceKey<Feature> k(String n) {
         return FeatureUtils.createKey(n);
     }
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_COAL = FeatureUtils.createKey("ice_cave_ore_coal");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_COAL_BURIED = FeatureUtils.createKey("ice_cave_ore_coal_buried");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_COPPPER_SMALL = FeatureUtils.createKey("ice_cave_ore_copper_small");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_DIAMOND_SMALL = FeatureUtils.createKey("ice_cave_ore_diamond_small");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_DIAMOND_MEDIUM = FeatureUtils.createKey("ice_cave_ore_diamond_medium");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_DIAMOND_LARGE = FeatureUtils.createKey("ice_cave_ore_diamond_large");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_DIAMOND_BURIED = FeatureUtils.createKey("ice_cave_ore_diamond_buried");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_IRON = FeatureUtils.createKey("ice_cave_ore_iron");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_IRON_SMALL = FeatureUtils.createKey("ice_cave_ore_iron_small");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_GOLD_BURIED = FeatureUtils.createKey("ice_cave_ore_gold_buried");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_LAPIS = FeatureUtils.createKey("ice_cave_ore_lapis");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_LAPIS_BURIED = FeatureUtils.createKey("ice_cave_ore_lapis_buried");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_REDSTONE = FeatureUtils.createKey("ice_cave_ore_redstone");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_ANDESITE = FeatureUtils.createKey("ice_cave_ore_andesite");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_DIORITE = FeatureUtils.createKey("ice_cave_ore_diorite");
+    public static final ResourceKey<Feature> ICE_CAVE_ORE_GRAVEL = FeatureUtils.createKey("ice_cave_ore_gravel");
 }

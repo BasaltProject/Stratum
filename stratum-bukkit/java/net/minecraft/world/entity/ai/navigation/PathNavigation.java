@@ -274,4 +274,7 @@ public abstract class PathNavigation {
     public boolean isStuck() {
         return false;
     }
+    public int getStuckCountdown() {
+        return (int) 0;
+    }
 }

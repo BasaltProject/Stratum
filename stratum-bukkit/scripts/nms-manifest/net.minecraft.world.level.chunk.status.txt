@@ -19,7 +19,7 @@ public record ChunkPyramid(ImmutableList<ChunkStep> steps) {
     public ChunkStep getStepTo(ChunkStatus status);
     public static class Builder {
         public ChunkPyramid build();
-        public Builder step(ChunkStatus status, UnaryOperator<ChunkStep.Builder> operator);
+        public ChunkPyramid.Builder step(ChunkStatus status, UnaryOperator<ChunkStep.Builder> operator);
     }
 }
 //// ChunkStatus.java
@@ -33,6 +33,7 @@ public class ChunkStatus {
     public static final ChunkStatus EMPTY;
     public static final ChunkStatus STRUCTURE_STARTS;
     public static final ChunkStatus STRUCTURE_REFERENCES;
+    public static final ChunkStatus NOISE_BIOMES;
     public static final ChunkStatus BIOMES;
     public static final ChunkStatus TERRAIN;
     public static final ChunkStatus FEATURES;
@@ -55,6 +56,7 @@ public class ChunkStatus {
     public static ChunkStatus max(ChunkStatus a, ChunkStatus b);
     public String toString();
     public String getName();
+    public ChunkStatus getNext();
 }
 //// ChunkStatusTask.java
 import java.util.concurrent.CompletableFuture;
@@ -74,9 +76,11 @@ public class ChunkStatusTasks {
     public static CompletableFuture<ChunkAccess> generateStructureStarts(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> loadStructureStarts(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> generateStructureReferences(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
-    public static CompletableFuture<ChunkAccess> generateBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
+    public static CompletableFuture<ChunkAccess> generateNoiseBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
+    public static CompletableFuture<ChunkAccess> upscaleBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> buildTerrain(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> generateFeatures(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
+    public static CompletableFuture<ChunkAccess> dropNoiseBiomes(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> initializeLight(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> light(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
     public static CompletableFuture<ChunkAccess> generateSpawn(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> chunks, ChunkAccess chunk);
@@ -93,9 +97,9 @@ public record ChunkStep(ChunkStatus targetStatus, ChunkDependencies directDepend
     public static class Builder {
         protected Builder(ChunkStatus status);
         protected Builder(ChunkStatus status, ChunkStep parent);
-        public Builder addRequirement(ChunkStatus status, int radius);
-        public Builder blockStateWriteRadius(int radius);
-        public Builder setTask(ChunkStatusTask task);
+        public ChunkStep.Builder addRequirement(ChunkStatus status, int radius);
+        public ChunkStep.Builder blockStateWriteRadius(int radius);
+        public ChunkStep.Builder setTask(ChunkStatusTask task);
         public ChunkStep build();
     }
 }

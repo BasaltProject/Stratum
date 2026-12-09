@@ -45,19 +45,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.phys.Vec3;
-public record TeleportTransition(ServerLevel newLevel, Vec3 position, Vec3 deltaMovement, float yRot, float xRot, boolean missingRespawnBlock, boolean asPassenger, Set<Relative> relatives, PostTeleportTransition postTeleportTransition) {
-    public static final PostTeleportTransition DO_NOTHING;
-    public static final PostTeleportTransition PLAY_PORTAL_SOUND;
-    public static final PostTeleportTransition PLACE_PORTAL_TICKET;
-    public TeleportTransition(ServerLevel newLevel, Vec3 pos, Vec3 speed, float yRot, float xRot, PostTeleportTransition postTeleportTransition);
-    public TeleportTransition(ServerLevel newLevel, Vec3 pos, Vec3 speed, float yRot, float xRot, Set<Relative> relatives, PostTeleportTransition postTeleportTransition);
-    public static TeleportTransition createDefault(ServerPlayer player, PostTeleportTransition postTeleportTransition);
-    public static TeleportTransition missingRespawnBlock(ServerPlayer player, PostTeleportTransition postTeleportTransition);
+public record TeleportTransition(ServerLevel newLevel, Vec3 position, Vec3 deltaMovement, float yRot, float xRot, boolean missingRespawnBlock, boolean asPassenger, Set<Relative> relatives, TeleportTransition.PostTeleportTransition postTeleportTransition) {
+    public static final TeleportTransition.PostTeleportTransition DO_NOTHING;
+    public static final TeleportTransition.PostTeleportTransition PLAY_PORTAL_SOUND;
+    public static final TeleportTransition.PostTeleportTransition PLACE_PORTAL_TICKET;
+    public TeleportTransition(ServerLevel newLevel, Vec3 pos, Vec3 speed, float yRot, float xRot, TeleportTransition.PostTeleportTransition postTeleportTransition);
+    public TeleportTransition(ServerLevel newLevel, Vec3 pos, Vec3 speed, float yRot, float xRot, Set<Relative> relatives, TeleportTransition.PostTeleportTransition postTeleportTransition);
+    public static TeleportTransition createDefault(ServerPlayer player, TeleportTransition.PostTeleportTransition postTeleportTransition);
+    public static TeleportTransition missingRespawnBlock(ServerPlayer player, TeleportTransition.PostTeleportTransition postTeleportTransition);
     public TeleportTransition withRotation(float yRot, float xRot);
     public TeleportTransition withPosition(Vec3 position);
     public TeleportTransition transitionAsPassenger();
     public interface PostTeleportTransition {
         void onTransition(Entity entity);
-        default PostTeleportTransition then(PostTeleportTransition postTeleportTransition);
+        default TeleportTransition.PostTeleportTransition then(TeleportTransition.PostTeleportTransition postTeleportTransition);
     }
 }

@@ -45,9 +45,9 @@ public class PlaceholderLookupProvider implements HolderGetter.Provider {
     public RegistryContextSwapper createSwapper() {
         return new RegistryContextSwapper() {
             @Override
-            public <T> DataResult<T> swapTo(Codec<T> codec, T value, HolderLookup.Provider newContext) {
+            public <T> DataResult<T> swapTo(Codec<T> codec, T value, net.minecraft.core.HolderGetter.Provider newContext) {
                 return codec.encodeStart(createSerializationContext(JavaOps.INSTANCE), value)
-                    .flatMap(encoded -> codec.parse(newContext.createSerializationContext(JavaOps.INSTANCE), encoded));
+                    .flatMap(encoded -> codec.parse(((HolderLookup.Provider) newContext).createSerializationContext(JavaOps.INSTANCE), encoded));
             }
         };
     }

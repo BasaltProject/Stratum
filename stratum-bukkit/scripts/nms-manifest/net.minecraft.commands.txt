@@ -1,10 +1,17 @@
+//// ArgumentUtils.java
+import com.google.gson.JsonObject;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
+public class ArgumentUtils {
+    public static <S> JsonObject serializeNodeToJson(CommandDispatcher<S> dispatcher, CommandNode<S> node);
+}
 //// ArgumentVisitor.java
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedArgument;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 public class ArgumentVisitor {
-    public static <S> void visitArguments(ParseResults<S> command, Output<S> output, boolean rejectRootRedirects);
+    public static <S> void visitArguments(ParseResults<S> command, ArgumentVisitor.Output<S> output, boolean rejectRootRedirects);
     public interface Output<S> {
         <T> void accept(CommandContextBuilder<S> context, ArgumentCommandNode<S, T> argument, ParsedArgument<S, T> value);
     }
@@ -57,12 +64,57 @@ public class CacheableFunction {
     public boolean equals(Object obj);
     public int hashCode();
 }
+//// CommandBox.java
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.RedirectModifier;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.RootCommandNode;
+import java.lang.ScopedValue.CallableOp;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.server.permissions.PermissionSetSupplier;
+public class CommandBox<C extends ParseContext> {
+    protected final CommandDispatcher<C> dispatcher;
+    protected CommandBox(CommandDispatcher<C> dispatcher);
+    protected static boolean canNodeRun(CommandNode<? extends PermissionSetSupplier> node, PermissionSetSupplier context);
+    protected static <T extends PermissionSetSupplier> Predicate<T> convertNodePermissionCheck(Predicate<? extends PermissionSetSupplier> original);
+    protected static <T> T runWithParseContext(CallableOp<T, RuntimeException> action, ParseContext context);
+    protected static void runWithParseContext(Runnable action, ParseContext context);
+    public static ParseContext grabParseContext();
+    protected ParseResults<C> parseWithContext(String commandString, C context);
+    protected ParseResults<C> parseWithContext(StringReader commandString, C context);
+    public Map<CommandNode<C>, String> getSmartUsage(CommandNode<? extends C> node, C context);
+    public static abstract class NodeConverter<I extends PermissionSetSupplier, O extends PermissionSetSupplier> {
+        public CommandDispatcher<O> convert(CommandDispatcher<I> input);
+        public RootCommandNode<O> convert(RootCommandNode<I> input);
+        protected abstract Predicate<O> convert(Predicate<I> requirement);
+        protected abstract Command<O> convert(Command<I> command);
+        protected abstract RedirectModifier<O> convert(RedirectModifier<I> redirectModifier);
+        protected abstract SuggestionProvider<O> convert(SuggestionProvider<I> customSuggestions);
+        protected ArgumentType<?> convert(ArgumentType<?> type);
+        protected static Command<?> loosen(Command<?> input);
+        protected static RedirectModifier<?> loosen(RedirectModifier<?> input);
+    }
+}
 //// CommandBuildContext.java
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.flag.FeatureFlagSet;
-public interface CommandBuildContext extends HolderLookup.Provider {
-    static CommandBuildContext simple(HolderLookup.Provider access, FeatureFlagSet enabledFeatures);
+public interface CommandBuildContext {
+    static CommandBuildContext simple(FeatureFlagSet enabledFeatures);
     FeatureFlagSet enabledFeatures();
+}
+//// CommandPermissionLevels.java
+import net.minecraft.server.permissions.PermissionCheck;
+public class CommandPermissionLevels {
+    public static final PermissionCheck LEVEL_ALL;
+    public static final PermissionCheck LEVEL_MODERATORS;
+    public static final PermissionCheck LEVEL_GAMEMASTERS;
+    public static final PermissionCheck LEVEL_ADMINS;
+    public static final PermissionCheck LEVEL_OWNERS;
 }
 //// CommandResultCallback.java
 public interface CommandResultCallback {
@@ -78,7 +130,7 @@ import net.minecraft.network.chat.PlayerChatMessage;
 public interface CommandSigningContext {
     CommandSigningContext ANONYMOUS;
     PlayerChatMessage getArgument(String name);
-    public static record SignedArguments(Map<String, PlayerChatMessage> arguments) implements CommandSigningContext {
+    record SignedArguments(Map<String, PlayerChatMessage> arguments) implements CommandSigningContext {
         public PlayerChatMessage getArgument(String name);
     }
 }
@@ -93,47 +145,39 @@ public interface CommandSource {
     default boolean alwaysAccepts();
 }
 //// CommandSourceStack.java
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.Message;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandExceptionType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import java.util.Collection;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.BinaryOperator;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.commands.execution.TraceCallbacks;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.OutgoingChatMessage;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.minecraft.util.TaskChainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack> {
+public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSetSupplier {
     public static final SimpleCommandExceptionType ERROR_NOT_PLAYER;
     public static final SimpleCommandExceptionType ERROR_NOT_ENTITY;
     public CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, MinecraftServer server, Entity entity);
     public CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, Component name, MinecraftServer server);
-    private CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, NamesProvider namesProvider, MinecraftServer server, Entity entity);
-    private CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, NamesProvider namesProvider, MinecraftServer server, Entity entity, boolean silent, CommandResultCallback resultCallback, EntityAnchorArgument.Anchor anchor, CommandSigningContext signingContext, TaskChainer chatMessageChainer);
+    private CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, CommandSourceStack.NamesProvider namesProvider, MinecraftServer server, Entity entity);
+    private CommandSourceStack(CommandSource source, Vec3 position, Vec2 rotation, ServerLevel level, PermissionSet permissions, CommandSourceStack.NamesProvider namesProvider, MinecraftServer server, Entity entity, boolean silent, CommandResultCallback resultCallback, EntityAnchorArgument.Anchor anchor, CommandSigningContext signingContext, TaskChainer chatMessageChainer);
     public CommandSourceStack withSource(CommandSource source);
     public CommandSourceStack withEntity(Entity entity);
     public CommandSourceStack withPosition(Vec3 pos);
@@ -167,25 +211,21 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
     public void sendChatMessage(OutgoingChatMessage message, boolean filtered, ChatType.Bound chatType);
     public void sendSystemMessage(Component message);
     public void sendSuccess(Supplier<Component> messageSupplier, boolean broadcast);
+    public static void sendSuccessAsServer(MinecraftServer server, Supplier<Component> messageSupplier, boolean broadcast);
+    public static void sendSuccess(MinecraftServer server, CommandSource source, boolean silent, Supplier<Component> nameSupplier, Supplier<Component> messageSupplier, boolean broadcast);
     public void sendFailure(Component message);
     public CommandResultCallback callback();
-    public Collection<String> getOnlinePlayerNames();
-    public Collection<String> getAllTeams();
-    public Stream<Identifier> getAvailableSounds();
-    public Stream<Identifier> getAvailablePostEffects();
-    public CompletableFuture<Suggestions> customSuggestion(CommandContext<?> context);
-    public <E> CompletableFuture<Suggestions> suggestRegistryElements(ResourceKey<? extends Registry<E>> key, SharedSuggestionProvider.ElementSuggestionType elements, SuggestionsBuilder builder, CommandContext<?> context, Predicate<E> filter);
     public Set<ResourceKey<Level>> levels();
-    public RegistryAccess registryAccess();
+    public HolderGetter.Provider holderGetters();
+    public HolderLookup.Provider holderLookups();
     public FeatureFlagSet enabledFeatures();
-    public CommandDispatcher<CommandSourceStack> dispatcher();
     public void handleError(CommandExceptionType type, Message message, boolean forked, TraceCallbacks tracer);
     public boolean isSilent();
     public interface NamesProvider {
-        NamesProvider FOR_ENTITY;
+        CommandSourceStack.NamesProvider FOR_ENTITY;
         Component displayName(Entity entity);
         String textName(Entity entity);
-        static NamesProvider constant(Component value);
+        static CommandSourceStack.NamesProvider constant(Component value);
     }
 }
 //// Commands.java
@@ -198,39 +238,32 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import net.minecraft.commands.execution.ExecutionContext;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionProviderCheck;
-import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.PermissionSetSupplier;
 public class Commands {
     public static final String COMMAND_PREFIX = "/";
-    public static final PermissionCheck LEVEL_ALL;
-    public static final PermissionCheck LEVEL_MODERATORS;
-    public static final PermissionCheck LEVEL_GAMEMASTERS;
-    public static final PermissionCheck LEVEL_ADMINS;
-    public static final PermissionCheck LEVEL_OWNERS;
-    public Commands(CommandSelection commandSelection, CommandBuildContext context);
-    public static <S> ParseResults<S> mapSource(ParseResults<S> parse, UnaryOperator<S> sourceOperator);
+    public Commands(Consumer<CommandDispatcher<CommandSourceStack>> commandRegistration);
+    public static Commands createVanilla(Commands.CommandSelection commandSelection, CommandBuildContext context);
+    public static void registerVanillaCommands(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection commandSelection, CommandBuildContext context);
     public void performPrefixedCommand(CommandSourceStack sender, String command);
     public static String trimOptionalPrefix(String command);
-    public void performCommand(ParseResults<CommandSourceStack> command, String commandString);
+    public static void performCommand(CommandSourceStack executionContext, ParseBox.Result command, String commandString);
     public static void executeCommandInContext(CommandSourceStack context, Consumer<ExecutionContext<CommandSourceStack>> config);
     public void sendCommands(ServerPlayer player);
     public static LiteralArgumentBuilder<CommandSourceStack> literal(String literal);
     public static <T> RequiredArgumentBuilder<CommandSourceStack, T> argument(String name, ArgumentType<T> type);
-    public static Predicate<String> createValidator(ParseFunction parser);
-    public CommandDispatcher<CommandSourceStack> getDispatcher();
-    public static <S> void validateParseResults(ParseResults<S> command) throws CommandSyntaxException;
-    public static <S> CommandSyntaxException getParseException(ParseResults<S> parse);
-    public static CommandBuildContext createValidationContext(HolderLookup.Provider registries);
+    public static Predicate<String> createValidator(Commands.ParseFunction parser);
+    public SuggestionBox suggestionBox();
+    public ParseBox parseBox();
+    public static void validateParseResults(ParseResults<?> command) throws CommandSyntaxException;
+    public static CommandSyntaxException getParseException(ParseResults<?> parse);
+    public static CommandBuildContext createValidationContext();
     public static void validate();
     public static <T extends PermissionSetSupplier> PermissionProviderCheck<T> hasPermission(PermissionCheck permission);
-    public static CommandSourceStack createCompilationContext(PermissionSet compilationPermissions);
-    public static enum CommandSelection {
+    public enum CommandSelection {
         ALL, DEDICATED, INTEGRATED;
     }
     public interface ParseFunction {
@@ -238,18 +271,15 @@ public class Commands {
     }
 }
 //// ExecutionCommandSource.java
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.ResultConsumer;
 import com.mojang.brigadier.exceptions.CommandExceptionType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.execution.TraceCallbacks;
-import net.minecraft.server.permissions.PermissionSetSupplier;
-public interface ExecutionCommandSource<T extends ExecutionCommandSource<T>> extends PermissionSetSupplier {
+public interface ExecutionCommandSource<T extends ExecutionCommandSource<T>> {
     T withCallback(CommandResultCallback resultCallback);
     CommandResultCallback callback();
     default T clearCallbacks();
-    CommandDispatcher<T> dispatcher();
     void handleError(CommandExceptionType type, Message message, boolean forked, TraceCallbacks tracer);
     boolean isSilent();
     default void handleError(CommandSyntaxException e, boolean forked, TraceCallbacks tracer);
@@ -261,77 +291,194 @@ public class FunctionInstantiationException extends Exception {
     public FunctionInstantiationException(Component messageComponent);
     public Component messageComponent();
 }
+//// ParseBox.java
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.RedirectModifier;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.ContextChain;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.CommandNode;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.network.chat.SignableCommand;
+public class ParseBox extends CommandBox<ParseContext> {
+    private ParseBox(CommandDispatcher<ParseContext> dispatcher);
+    public static ParseBox fromFullTree(CommandDispatcher<CommandSourceStack> dispatcher);
+    public void findAmbiguities(ParseContext context);
+    public ParseBox.Result parse(String commandString, ParseContext context);
+    public ParseBox.Result parse(StringReader commandReader, ParseContext context);
+    public Map<CommandNode<ParseContext>, String> getSmartUsage(ParseBox.Result result, ParseContext parseContext);
+    static class ParseNodeConverter extends CommandBox.NodeConverter<CommandSourceStack, ParseContext> {
+        protected Predicate<ParseContext> convert(Predicate<CommandSourceStack> requirement);
+        protected Command<ParseContext> convert(Command<CommandSourceStack> command);
+        protected RedirectModifier<ParseContext> convert(RedirectModifier<CommandSourceStack> redirectModifier);
+        protected SuggestionProvider<ParseContext> convert(SuggestionProvider<CommandSourceStack> customSuggestions);
+    }
+    public static class Result {
+        public Result(String commandString, ParseResults<ParseContext> parseResults);
+        public String commandString();
+        public ContextChain<CommandSourceStack> unpack() throws CommandSyntaxException;
+        public SignableCommand<?> signables();
+        public boolean isEmpty();
+    }
+}
+//// ParseContext.java
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.ValidationWrapper;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.PermissionSetSupplier;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.storage.loot.Validatable;
+public interface ParseContext extends PermissionSetSupplier {
+    default boolean allowsSelectors();
+    HolderGetter.Provider holderGetters();
+    FeatureFlagSet enabledFeatures();
+    <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(Holder<T> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+    static ParseContext of(CommandSourceStack sender);
+    static ParseContext of(ServerPlayer sender);
+    record Simple(PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider) implements ParseContext {
+        public <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(Holder<T> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+    }
+}
 //// ParserUtils.java
 import com.mojang.brigadier.StringReader;
 import net.minecraft.CharPredicate;
 public class ParserUtils {
     public static String readWhile(StringReader reader, CharPredicate predicate);
 }
-//// SharedSuggestionProvider.java
-import com.google.common.base.CharMatcher;
-import com.mojang.brigadier.Message;
+//// PlaceholderRegistries.java
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderOwner;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+public class PlaceholderRegistries implements HolderGetter.Provider {
+    private PlaceholderRegistries(Map<ResourceKey<? extends Registry<?>>, HolderGetter<?>> registries);
+    public static HolderGetter.Provider create(Stream<ResourceKey<? extends Registry<?>>> keys, PlaceholderRegistries.PlaceholderBehavior behavior);
+    public <T> Optional<? extends HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> key);
+    static class EmptyRegistry<T> implements HolderGetter<T> {
+        public Optional<Holder.Reference<T>> get(ResourceKey<T> id);
+        public Optional<HolderSet.Named<T>> get(TagKey<T> id);
+    }
+    public enum PlaceholderBehavior {
+        REJECT_ALL, ACCEPT_ALL;
+    }
+    static class PlaceholderElement<T> extends Holder.Reference<T> {
+        protected PlaceholderElement(HolderOwner<T> owner, ResourceKey<T> key);
+        public T value();
+    }
+    static class PlaceholderRegistry<T> implements HolderGetter<T> {
+        public Holder.Reference<T> getOrThrow(ResourceKey<T> id);
+        public Optional<Holder.Reference<T>> get(ResourceKey<T> id);
+        public HolderSet.Named<T> getOrThrow(TagKey<T> id);
+        public Optional<HolderSet.Named<T>> get(TagKey<T> id);
+    }
+    static class PlaceholderTag<T> extends HolderSet.Named<T> {
+        public PlaceholderTag(HolderOwner<T> owner, TagKey<T> key);
+        protected List<Holder<T>> contents();
+    }
+}
+//// ServerPlayerSuggestionContext.java
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.permissions.PermissionSetSupplier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
-public interface SharedSuggestionProvider extends PermissionSetSupplier {
-    CharMatcher MATCH_SPLITTER;
-    Collection<String> getOnlinePlayerNames();
-    default Collection<String> getCustomTabSuggestions();
-    default Collection<String> getSelectedEntities();
-    Collection<String> getAllTeams();
-    Stream<Identifier> getAvailableSounds();
-    Stream<Identifier> getAvailablePostEffects();
-    CompletableFuture<Suggestions> customSuggestion(CommandContext<?> context);
-    default Collection<TextCoordinates> getRelevantCoordinates();
-    default Collection<TextCoordinates> getAbsoluteCoordinates();
-    Set<ResourceKey<Level>> levels();
-    RegistryAccess registryAccess();
-    FeatureFlagSet enabledFeatures();
-    default <E> void suggestRegistryElements(HolderLookup<E> registry, ElementSuggestionType elements, SuggestionsBuilder builder, Predicate<E> filter);
-    static <S, E> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder, ResourceKey<? extends Registry<E>> registryKey, ElementSuggestionType type);
-    static <S, E> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder, ResourceKey<? extends Registry<E>> registryKey, ElementSuggestionType type, Predicate<E> filter);
-    <E> CompletableFuture<Suggestions> suggestRegistryElements(ResourceKey<? extends Registry<E>> key, ElementSuggestionType elements, SuggestionsBuilder builder, CommandContext<?> context, Predicate<E> filter);
-    static <T> void filterResources(Iterable<T> values, String contents, Function<T, Identifier> converter, Consumer<T> consumer);
-    static <T> void filterResources(Iterable<T> values, String contents, String prefix, Function<T, Identifier> converter, Consumer<T> consumer);
-    static CompletableFuture<Suggestions> suggestResource(Iterable<Identifier> values, SuggestionsBuilder builder, String prefix);
-    static CompletableFuture<Suggestions> suggestResource(Stream<Identifier> values, SuggestionsBuilder builder, String prefix);
-    static CompletableFuture<Suggestions> suggestResource(Iterable<Identifier> values, SuggestionsBuilder builder);
-    static <T> CompletableFuture<Suggestions> suggestResource(Iterable<T> values, SuggestionsBuilder builder, Function<T, Identifier> id, Function<T, Message> tooltip);
-    static CompletableFuture<Suggestions> suggestResource(Stream<Identifier> values, SuggestionsBuilder builder);
-    static <T> CompletableFuture<Suggestions> suggestResource(Stream<T> values, SuggestionsBuilder builder, Function<T, Identifier> id, Function<T, Message> tooltip);
-    static CompletableFuture<Suggestions> suggestCoordinates(String currentInput, Collection<TextCoordinates> allSuggestions, SuggestionsBuilder builder, Predicate<String> validator);
-    static CompletableFuture<Suggestions> suggest2DCoordinates(String currentInput, Collection<TextCoordinates> allSuggestions, SuggestionsBuilder builder, Predicate<String> validator);
-    static CompletableFuture<Suggestions> suggest(Iterable<String> values, SuggestionsBuilder builder);
-    static CompletableFuture<Suggestions> suggest(Stream<String> values, SuggestionsBuilder builder);
-    static CompletableFuture<Suggestions> suggest(String[] values, SuggestionsBuilder builder);
-    static <T> CompletableFuture<Suggestions> suggest(Iterable<T> values, SuggestionsBuilder builder, Function<T, String> toString, Function<T, Message> tooltip);
-    static boolean matchesSubStr(String pattern, String input);
-    public static class TextCoordinates {
-        public static final TextCoordinates DEFAULT_LOCAL;
-        public static final TextCoordinates DEFAULT_GLOBAL;
-        public final String x;
-        public final String y;
-        public final String z;
-        public TextCoordinates(String x, String y, String z);
+import net.minecraft.world.phys.Vec3;
+public class ServerPlayerSuggestionContext implements SuggestionContext {
+    public ServerPlayerSuggestionContext(ServerPlayer serverPlayer);
+    public PermissionSet permissions();
+    public Vec3 position();
+    public ServerLevel level();
+    public FeatureFlagSet enabledFeatures();
+    public Entity entity();
+    public MinecraftServer server();
+    public Collection<String> onlinePlayerNames();
+    public Collection<String> allTeams();
+    public Stream<Identifier> availableSounds();
+    public Stream<Identifier> availablePostEffects();
+    public CompletableFuture<Suggestions> suggestObjectiveNames(CommandContext<?> context, SuggestionsBuilder builder);
+    public CompletableFuture<Suggestions> customSuggestion(CommandContext<?> context);
+    public <E> CompletableFuture<Suggestions> suggestRegistryElements(CommandContext<?> context, ResourceKey<? extends Registry<? extends E>> key, SuggestionContext.ElementSuggestionType elements, SuggestionsBuilder builder, Predicate<E> filter);
+    public Set<ResourceKey<Level>> levels();
+    public HolderLookup.Provider holderLookups();
+}
+//// SuggestionBox.java
+import com.google.gson.JsonElement;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.RedirectModifier;
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.network.chat.SignableCommand;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionSet;
+public class SuggestionBox extends CommandBox<SuggestionContext> {
+    public static final Permission RESTRICTED_COMMAND;
+    public static final PermissionCheck RESTRICTED_COMMAND_CHECK;
+    public static final PermissionSet ALLOW_RESTRICTED_COMMANDS;
+    public static final SuggestionBox EMPTY;
+    private SuggestionBox(CommandDispatcher<SuggestionContext> dispatcher);
+    public static SuggestionBox fromFullTree(CommandDispatcher<CommandSourceStack> dispatcher);
+    public static SuggestionBox fromPacket(ClientboundCommandsPacket packet);
+    public ClientboundCommandsPacket toPacket(ServerPlayer player);
+    public SuggestionBox.Result parse(StringReader commandReader, SuggestionContext context);
+    public SuggestionBox.Result parse(String commandString, SuggestionContext context);
+    public SuggestionBox.CommandCheckResult verifyCommand(String command, SuggestionContext normalContext, SuggestionContext restrictedContext);
+    public JsonElement dumpReport();
+    public enum CommandCheckResult {
+        NO_ISSUES, PARSE_ERRORS, SIGNATURE_REQUIRED, PERMISSIONS_REQUIRED;
     }
-    public static enum ElementSuggestionType {
-        TAGS, ELEMENTS, ALL;
-        public boolean shouldSuggestTags();
-        public boolean shouldSuggestElements();
+    public class Result {
+        private Result(ParseResults<SuggestionContext> parseResults);
+        public boolean hasMessageArguments();
+        public CompletableFuture<Suggestions> computeSuggestions(int cursorPosition);
+        public CompletableFuture<Suggestions> computeSuggestions();
+        public ParseResults<SuggestionContext> parseResults();
+        public SignableCommand<?> signables();
+    }
+    static class SuggestionNodeConverter extends CommandBox.NodeConverter<CommandSourceStack, SuggestionContext> {
+        protected Predicate<SuggestionContext> convert(Predicate<CommandSourceStack> requirement);
+        protected Command<SuggestionContext> convert(Command<CommandSourceStack> command);
+        protected RedirectModifier<SuggestionContext> convert(RedirectModifier<CommandSourceStack> redirectModifier);
+        protected SuggestionProvider<SuggestionContext> convert(SuggestionProvider<CommandSourceStack> customSuggestions);
+        protected ArgumentType<?> convert(ArgumentType<?> type);
     }
 }

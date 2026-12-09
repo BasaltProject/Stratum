@@ -194,7 +194,7 @@ public class CreativeModeTab {
         }
     }
 
-    static class ItemDisplayBuilder implements Output {
+    static class ItemDisplayBuilder implements CreativeModeTab.Output {
         public final Collection<ItemStack> tabContents = new LinkedHashSet<>();
         public final Set<ItemStack> searchTabContents = new LinkedHashSet<>();
         private final CreativeModeTab tab;

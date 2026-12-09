@@ -10,6 +10,7 @@ import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetFireworksFunction extends LootItemConditionalFunction {
     private final Optional<ListOperation.StandAlone<FireworkExplosion>> explosions;
     private final Optional<Integer> flightDuration;
@@ -29,5 +30,8 @@ public class SetFireworksFunction extends LootItemConditionalFunction {
     }
     public MapCodec<SetFireworksFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

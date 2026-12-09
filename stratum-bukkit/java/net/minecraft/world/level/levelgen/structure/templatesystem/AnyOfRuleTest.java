@@ -22,4 +22,7 @@ public class AnyOfRuleTest extends RuleTest {
     protected RuleTestType<?> getType() {
         return RuleTestType.ANY_OF_TEST;
     }
+    public MapCodec<AnyOfRuleTest> codec() {
+        return CODEC;
+    }
 }

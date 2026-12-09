@@ -32,6 +32,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.providers.EnchantmentProvider;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 public class EnchantmentHelper {
     public static int getItemEnchantmentLevel(Holder<Enchantment> enchantment, ItemInstance piece) {
         return piece.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(enchantment);
@@ -446,5 +448,10 @@ public class EnchantmentHelper {
     private static net.minecraft.core.component.DataComponentType<ItemEnchantments> enchantmentComponent(ItemStack itemStack) {
         return itemStack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)
             ? net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS : net.minecraft.core.component.DataComponents.ENCHANTMENTS;
+    }
+    public static ItemStack enchantItem(RandomSource random, ItemStack itemStack, int enchantmentCost, HolderLookup.Provider registryAccess, Optional<? extends HolderSet<Enchantment>> set) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.enchantment.EnchantmentHelper#enchantItem");
+    }
+    public static void enchantItemFromProvider(ItemStack itemStack, HolderGetter.Provider registryAccess, ResourceKey<EnchantmentProvider> providerKey, DifficultyInstance difficulty, RandomSource random) {
     }
 }

@@ -28,13 +28,13 @@ public record BlockPredicate(Optional<HolderSet<Block>> blocks, Optional<StatePr
     public boolean requiresNbt();
     public static class Builder {
         private Builder();
-        public static Builder block();
-        public Builder of(HolderGetter<Block> lookup, Block... blocks);
-        public Builder of(HolderGetter<Block> lookup, Collection<Block> blocks);
-        public Builder of(HolderGetter<Block> lookup, TagKey<Block> tag);
-        public Builder hasNbt(CompoundTag nbt);
-        public Builder setProperties(StatePropertiesPredicate.Builder properties);
-        public Builder components(DataComponentMatchers components);
+        public static BlockPredicate.Builder block();
+        public BlockPredicate.Builder of(HolderGetter<Block> lookup, Block... blocks);
+        public BlockPredicate.Builder of(HolderGetter<Block> lookup, Collection<Block> blocks);
+        public BlockPredicate.Builder of(HolderGetter<Block> lookup, TagKey<Block> tag);
+        public BlockPredicate.Builder hasNbt(CompoundTag nbt);
+        public BlockPredicate.Builder setProperties(StatePropertiesPredicate.Builder properties);
+        public BlockPredicate.Builder components(DataComponentMatchers components);
         public BlockPredicate build();
     }
 }
@@ -47,15 +47,15 @@ public interface CollectionContentsPredicate<T, P extends Predicate<T>> extends 
     static <T, P extends Predicate<T>> Codec<CollectionContentsPredicate<T, P>> codec(Codec<P> elementCodec);
     static <T, P extends Predicate<T>> CollectionContentsPredicate<T, P> of(P... predicates);
     static <T, P extends Predicate<T>> CollectionContentsPredicate<T, P> of(List<P> predicates);
-    public static class Zero<T, P extends Predicate<T>> implements CollectionContentsPredicate<T, P> {
+    record Multiple<T, P extends Predicate<T>>(List<P> tests) implements CollectionContentsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
         public List<P> unpack();
     }
-    public static record Single<T, P extends Predicate<T>>(P test) implements CollectionContentsPredicate<T, P> {
+    record Single<T, P extends Predicate<T>>(P test) implements CollectionContentsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
         public List<P> unpack();
     }
-    public static record Multiple<T, P extends Predicate<T>>(List<P> tests) implements CollectionContentsPredicate<T, P> {
+    class Zero<T, P extends Predicate<T>> implements CollectionContentsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
         public List<P> unpack();
     }
@@ -65,25 +65,25 @@ import com.mojang.serialization.Codec;
 import java.util.List;
 import java.util.function.Predicate;
 public interface CollectionCountsPredicate<T, P extends Predicate<T>> extends Predicate<Iterable<? extends T>> {
-    List<Entry<T, P>> unpack();
+    List<CollectionCountsPredicate.Entry<T, P>> unpack();
     static <T, P extends Predicate<T>> Codec<CollectionCountsPredicate<T, P>> codec(Codec<P> elementCodec);
-    static <T, P extends Predicate<T>> CollectionCountsPredicate<T, P> of(Entry<T, P>... predicates);
-    static <T, P extends Predicate<T>> CollectionCountsPredicate<T, P> of(List<Entry<T, P>> predicates);
-    public static class Zero<T, P extends Predicate<T>> implements CollectionCountsPredicate<T, P> {
+    static <T, P extends Predicate<T>> CollectionCountsPredicate<T, P> of(CollectionCountsPredicate.Entry<T, P>... predicates);
+    static <T, P extends Predicate<T>> CollectionCountsPredicate<T, P> of(List<CollectionCountsPredicate.Entry<T, P>> predicates);
+    record Entry<T, P extends Predicate<T>>(P test, MinMaxBounds.Ints count) {
+        public static <T, P extends Predicate<T>> Codec<CollectionCountsPredicate.Entry<T, P>> codec(Codec<P> elementCodec);
         public boolean test(Iterable<? extends T> values);
-        public List<Entry<T, P>> unpack();
     }
-    public static record Single<T, P extends Predicate<T>>(Entry<T, P> entry) implements CollectionCountsPredicate<T, P> {
+    record Multiple<T, P extends Predicate<T>>(List<CollectionCountsPredicate.Entry<T, P>> entries) implements CollectionCountsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
-        public List<Entry<T, P>> unpack();
+        public List<CollectionCountsPredicate.Entry<T, P>> unpack();
     }
-    public static record Multiple<T, P extends Predicate<T>>(List<Entry<T, P>> entries) implements CollectionCountsPredicate<T, P> {
+    record Single<T, P extends Predicate<T>>(CollectionCountsPredicate.Entry<T, P> entry) implements CollectionCountsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
-        public List<Entry<T, P>> unpack();
+        public List<CollectionCountsPredicate.Entry<T, P>> unpack();
     }
-    public static record Entry<T, P extends Predicate<T>>(P test, MinMaxBounds.Ints count) {
-        public static <T, P extends Predicate<T>> Codec<Entry<T, P>> codec(Codec<P> elementCodec);
+    class Zero<T, P extends Predicate<T>> implements CollectionCountsPredicate<T, P> {
         public boolean test(Iterable<? extends T> values);
+        public List<CollectionCountsPredicate.Entry<T, P>> unpack();
     }
 }
 //// CollectionPredicate.java
@@ -104,14 +104,13 @@ public record DamagePredicate(MinMaxBounds.Doubles dealtDamage, MinMaxBounds.Dou
     public static final Codec<DamagePredicate> CODEC;
     public boolean matches(ServerPlayer player, DamageSource source, float originalDamage, float actualDamage, boolean blocked);
     public static class Builder {
-        public Builder();
-        public static Builder damageInstance();
-        public Builder dealtDamage(MinMaxBounds.Doubles dealtDamage);
-        public Builder takenDamage(MinMaxBounds.Doubles takenDamage);
-        public Builder sourceEntity(EntityPredicate sourceEntity);
-        public Builder blocked(Boolean blocked);
-        public Builder type(DamageSourcePredicate type);
-        public Builder type(DamageSourcePredicate.Builder type);
+        public static DamagePredicate.Builder damageInstance();
+        public DamagePredicate.Builder dealtDamage(MinMaxBounds.Doubles dealtDamage);
+        public DamagePredicate.Builder takenDamage(MinMaxBounds.Doubles takenDamage);
+        public DamagePredicate.Builder sourceEntity(EntityPredicate sourceEntity);
+        public DamagePredicate.Builder blocked(Boolean blocked);
+        public DamagePredicate.Builder type(DamageSourcePredicate type);
+        public DamagePredicate.Builder type(DamageSourcePredicate.Builder type);
         public DamagePredicate build();
     }
 }
@@ -130,11 +129,11 @@ public record DamageSourcePredicate(List<TagPredicate<DamageType>> tags, Optiona
     public boolean matches(ServerPlayer player, DamageSource source);
     public boolean matches(ServerLevel level, Vec3 position, DamageSource source);
     public static class Builder {
-        public static Builder damageType();
-        public Builder tag(TagPredicate<DamageType> tag);
-        public Builder direct(EntityPredicate.Builder directEntity);
-        public Builder source(EntityPredicate.Builder sourceEntity);
-        public Builder isDirect(boolean direct);
+        public static DamageSourcePredicate.Builder damageType();
+        public DamageSourcePredicate.Builder tag(TagPredicate<DamageType> tag);
+        public DamageSourcePredicate.Builder direct(EntityPredicate.Builder directEntity);
+        public DamageSourcePredicate.Builder source(EntityPredicate.Builder sourceEntity);
+        public DamageSourcePredicate.Builder isDirect(boolean direct);
         public DamageSourcePredicate build();
     }
 }
@@ -156,10 +155,10 @@ public record DataComponentMatchers(DataComponentExactPredicate exact, Map<DataC
     public boolean isEmpty();
     public static class Builder {
         private Builder();
-        public static Builder components();
-        public <T extends DataComponentType<?>> Builder any(DataComponentType<?> type);
-        public <T extends DataComponentPredicate> Builder partial(DataComponentPredicate.Type<T> type, T predicate);
-        public Builder exact(DataComponentExactPredicate exact);
+        public static DataComponentMatchers.Builder components();
+        public <T extends DataComponentType<?>> DataComponentMatchers.Builder any(DataComponentType<?> type);
+        public <T extends DataComponentPredicate> DataComponentMatchers.Builder partial(DataComponentPredicate.Type<T> type, T predicate);
+        public DataComponentMatchers.Builder exact(DataComponentExactPredicate exact);
         public DataComponentMatchers build();
     }
 }
@@ -197,10 +196,10 @@ public record FluidPredicate(Optional<HolderSet<Fluid>> fluids, Optional<StatePr
     public boolean matches(ServerLevel level, BlockPos pos);
     public static class Builder {
         private Builder();
-        public static Builder fluid();
-        public Builder of(Fluid fluid);
-        public Builder of(HolderSet<Fluid> fluids);
-        public Builder setProperties(StatePropertiesPredicate properties);
+        public static FluidPredicate.Builder fluid();
+        public FluidPredicate.Builder of(Fluid fluid);
+        public FluidPredicate.Builder of(HolderSet<Fluid> fluids);
+        public FluidPredicate.Builder setProperties(StatePropertiesPredicate properties);
         public FluidPredicate build();
     }
 }
@@ -212,10 +211,9 @@ public record FoodPredicate(MinMaxBounds.Ints level, MinMaxBounds.Doubles satura
     public static final Codec<FoodPredicate> CODEC;
     public boolean matches(FoodData food);
     public static class Builder {
-        public Builder();
-        public Builder withLevel(MinMaxBounds.Ints level);
-        public Builder withSaturation(MinMaxBounds.Doubles saturation);
-        public static Builder food();
+        public FoodPredicate.Builder withLevel(MinMaxBounds.Ints level);
+        public FoodPredicate.Builder withSaturation(MinMaxBounds.Doubles saturation);
+        public static FoodPredicate.Builder food();
         public FoodPredicate build();
     }
 }
@@ -252,12 +250,12 @@ public record ItemPredicate(Optional<HolderSet<Item>> items, MinMaxBounds.Ints c
     public static final Codec<ItemPredicate> CODEC;
     public boolean test(ItemInstance itemStack);
     public static class Builder {
-        public Builder();
-        public static Builder item();
-        public Builder of(HolderGetter<Item> lookup, ItemLike... items);
-        public Builder of(HolderGetter<Item> lookup, TagKey<Item> tag);
-        public Builder withCount(MinMaxBounds.Ints count);
-        public Builder withComponents(DataComponentMatchers components);
+        public static ItemPredicate.Builder item();
+        public ItemPredicate.Builder of(HolderGetter<Item> lookup, ItemLike... items);
+        public ItemPredicate.Builder of(HolderSet<Item> items);
+        public ItemPredicate.Builder of(HolderGetter<Item> lookup, TagKey<Item> tag);
+        public ItemPredicate.Builder withCount(MinMaxBounds.Ints count);
+        public ItemPredicate.Builder withComponents(DataComponentMatchers components);
         public ItemPredicate build();
     }
 }
@@ -269,9 +267,8 @@ public record LightPredicate(MinMaxBounds.Ints composite) {
     public static final Codec<LightPredicate> CODEC;
     public boolean matches(ServerLevel level, BlockPos pos);
     public static class Builder {
-        public Builder();
-        public static Builder light();
-        public Builder setComposite(MinMaxBounds.Ints composite);
+        public static LightPredicate.Builder light();
+        public LightPredicate.Builder setComposite(MinMaxBounds.Ints composite);
         public LightPredicate build();
     }
 }
@@ -285,32 +282,31 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
-public record LocationPredicate(Optional<PositionPredicate> position, Optional<HolderSet<Biome>> biomes, Optional<HolderSet<Structure>> structures, Optional<ResourceKey<Level>> dimension, Optional<Boolean> smokey, Optional<LightPredicate> light, Optional<BlockPredicate> block, Optional<FluidPredicate> fluid, Optional<Boolean> canSeeSky) {
+public record LocationPredicate(Optional<LocationPredicate.PositionPredicate> position, Optional<HolderSet<Biome>> biomes, Optional<HolderSet<Structure>> structures, Optional<ResourceKey<Level>> dimension, Optional<Boolean> smokey, Optional<LightPredicate> light, Optional<BlockPredicate> block, Optional<FluidPredicate> fluid, Optional<Boolean> canSeeSky) {
     public static final Codec<LocationPredicate> CODEC;
     public boolean matches(ServerLevel level, double x, double y, double z);
-    static record PositionPredicate(MinMaxBounds.Doubles x, MinMaxBounds.Doubles y, MinMaxBounds.Doubles z) {
-        public static final Codec<PositionPredicate> CODEC;
-        public boolean matches(double x, double y, double z);
-    }
     public static class Builder {
-        public Builder();
-        public static Builder location();
-        public static Builder inBiome(Holder<Biome> biome);
-        public static Builder inDimension(ResourceKey<Level> dimension);
-        public static Builder inStructure(Holder<Structure> structure);
-        public static Builder atYLocation(MinMaxBounds.Doubles yLocation);
-        public Builder setX(MinMaxBounds.Doubles x);
-        public Builder setY(MinMaxBounds.Doubles y);
-        public Builder setZ(MinMaxBounds.Doubles z);
-        public Builder setBiomes(HolderSet<Biome> biomes);
-        public Builder setStructures(HolderSet<Structure> structures);
-        public Builder setDimension(ResourceKey<Level> dimension);
-        public Builder setLight(LightPredicate.Builder light);
-        public Builder setBlock(BlockPredicate.Builder block);
-        public Builder setFluid(FluidPredicate.Builder fluid);
-        public Builder setSmokey(boolean smokey);
-        public Builder setCanSeeSky(boolean canSeeSky);
+        public static LocationPredicate.Builder location();
+        public static LocationPredicate.Builder inBiome(Holder<Biome> biome);
+        public static LocationPredicate.Builder inDimension(ResourceKey<Level> dimension);
+        public static LocationPredicate.Builder inStructure(Holder<Structure> structure);
+        public static LocationPredicate.Builder atYLocation(MinMaxBounds.Doubles yLocation);
+        public LocationPredicate.Builder setX(MinMaxBounds.Doubles x);
+        public LocationPredicate.Builder setY(MinMaxBounds.Doubles y);
+        public LocationPredicate.Builder setZ(MinMaxBounds.Doubles z);
+        public LocationPredicate.Builder setBiomes(HolderSet<Biome> biomes);
+        public LocationPredicate.Builder setStructures(HolderSet<Structure> structures);
+        public LocationPredicate.Builder setDimension(ResourceKey<Level> dimension);
+        public LocationPredicate.Builder setLight(LightPredicate.Builder light);
+        public LocationPredicate.Builder setBlock(BlockPredicate.Builder block);
+        public LocationPredicate.Builder setFluid(FluidPredicate.Builder fluid);
+        public LocationPredicate.Builder setSmokey(boolean smokey);
+        public LocationPredicate.Builder setCanSeeSky(boolean canSeeSky);
         public LocationPredicate build();
+    }
+    record PositionPredicate(MinMaxBounds.Doubles x, MinMaxBounds.Doubles y, MinMaxBounds.Doubles z) {
+        public static final Codec<LocationPredicate.PositionPredicate> CODEC;
+        public boolean matches(double x, double y, double z);
     }
 }
 //// MinMaxBounds.java
@@ -321,66 +317,68 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.network.codec.StreamCodec;
-public interface MinMaxBounds<T extends Number & Comparable<T>> {
+public interface MinMaxBounds<T extends Comparable<T>> {
     SimpleCommandExceptionType ERROR_EMPTY;
     SimpleCommandExceptionType ERROR_SWAPPED;
-    Bounds<T> bounds();
+    MinMaxBounds.Bounds<T> bounds();
     default Optional<T> min();
     default Optional<T> max();
     default boolean isAny();
-    static <V extends Number & Comparable<V>, B extends MinMaxBounds<V>> Function<B, DataResult<B>> validateContainedInRange(MinMaxBounds<V> allowed);
-    public static record Ints(Bounds<Integer> bounds, Bounds<Long> boundsSqr) implements MinMaxBounds<Integer> {
-        public static final Ints ANY;
-        public static final Codec<Ints> CODEC;
-        public static final StreamCodec<ByteBuf, Ints> STREAM_CODEC;
-        private Ints(Bounds<Integer> bounds);
-        public static Ints exactly(int value);
-        public static Ints between(int min, int max);
-        public static Ints atLeast(int value);
-        public static Ints atMost(int value);
-        public boolean matches(int value);
-        public boolean matchesSqr(long valueSqr);
-        public static Ints fromReader(StringReader reader) throws CommandSyntaxException;
-    }
-    public static record Doubles(Bounds<Double> bounds, Bounds<Double> boundsSqr) implements MinMaxBounds<Double> {
-        public static final Doubles ANY;
-        public static final Codec<Doubles> CODEC;
-        public static final StreamCodec<ByteBuf, Doubles> STREAM_CODEC;
-        private Doubles(Bounds<Double> bounds);
-        public static Doubles exactly(double value);
-        public static Doubles between(double min, double max);
-        public static Doubles atLeast(double value);
-        public static Doubles atMost(double value);
-        public boolean matches(double value);
-        public boolean matchesSqr(double valueSqr);
-        public static Doubles fromReader(StringReader reader) throws CommandSyntaxException;
-    }
-    public static record FloatDegrees(Bounds<Float> bounds) implements MinMaxBounds<Float> {
-        public static final FloatDegrees ANY;
-        public static final Codec<FloatDegrees> CODEC;
-        public static final StreamCodec<ByteBuf, FloatDegrees> STREAM_CODEC;
-        public static FloatDegrees fromReader(StringReader reader) throws CommandSyntaxException;
-    }
-    public static record Bounds<T extends Number & Comparable<T>>(Optional<T> min, Optional<T> max) {
+    static <V extends Comparable<V>, B extends MinMaxBounds<V>> Function<B, DataResult<B>> validateContainedInRange(MinMaxBounds<V> allowed);
+    record Bounds<T extends Comparable<T>>(Optional<T> min, Optional<T> max) {
         public boolean isAny();
-        public DataResult<Bounds<T>> validateSwappedBoundsInCodec();
+        public DataResult<MinMaxBounds.Bounds<T>> validateSwappedBoundsInCodec();
         public boolean areSwapped();
         public Range<T> asRange();
         public Optional<T> asPoint();
-        public static <T extends Number & Comparable<T>> Bounds<T> any();
-        public static <T extends Number & Comparable<T>> Bounds<T> exactly(T value);
-        public static <T extends Number & Comparable<T>> Bounds<T> between(T min, T max);
-        public static <T extends Number & Comparable<T>> Bounds<T> atLeast(T value);
-        public static <T extends Number & Comparable<T>> Bounds<T> atMost(T value);
-        public <U extends Number & Comparable<U>> Bounds<U> map(Function<T, U> mapper);
-        public static <T extends Number & Comparable<T>> Codec<Bounds<T>> createCodec(Codec<T> numberCodec);
-        public static <B extends ByteBuf, T extends Number & Comparable<T>> StreamCodec<B, Bounds<T>> createStreamCodec(StreamCodec<B, T> numberCodec);
-        public static <T extends Number & Comparable<T>> Bounds<T> fromReader(StringReader reader, Function<String, T> converter, Supplier<DynamicCommandExceptionType> parseExc) throws CommandSyntaxException;
+        public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> any();
+        public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> exactly(T value);
+        public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> between(T min, T max);
+        public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> atLeast(T value);
+        public static <T extends Comparable<T>> MinMaxBounds.Bounds<T> atMost(T value);
+        public <U extends Comparable<U>> MinMaxBounds.Bounds<U> map(Function<T, U> mapper);
+        public static <T extends Comparable<T>> Codec<MinMaxBounds.Bounds<T>> createCodec(Codec<T> elementCodec);
+        public static <T extends Comparable<T>> MapCodec<MinMaxBounds.Bounds<T>> createMapCodec(Codec<T> elementCodec);
+        public static <B extends ByteBuf, T extends Comparable<T>> StreamCodec<B, MinMaxBounds.Bounds<T>> createStreamCodec(StreamCodec<B, T> elementCodec);
+        public static <T extends Number & Comparable<T>> MinMaxBounds.Bounds<T> fromNumberReader(StringReader reader, Function<String, T> converter, Supplier<DynamicCommandExceptionType> parseExc) throws CommandSyntaxException;
+    }
+    record Doubles(MinMaxBounds.Bounds<Double> bounds, MinMaxBounds.Bounds<Double> boundsSqr) implements MinMaxBounds<Double> {
+        public static final MinMaxBounds.Doubles ANY;
+        public static final Codec<MinMaxBounds.Doubles> CODEC;
+        public static final StreamCodec<ByteBuf, MinMaxBounds.Doubles> STREAM_CODEC;
+        private Doubles(MinMaxBounds.Bounds<Double> bounds);
+        public static MinMaxBounds.Doubles exactly(double value);
+        public static MinMaxBounds.Doubles between(double min, double max);
+        public static MinMaxBounds.Doubles atLeast(double value);
+        public static MinMaxBounds.Doubles atMost(double value);
+        public boolean matches(double value);
+        public boolean matchesSqr(double valueSqr);
+        public static MinMaxBounds.Doubles fromReader(StringReader reader) throws CommandSyntaxException;
+    }
+    record FloatDegrees(MinMaxBounds.Bounds<Float> bounds) implements MinMaxBounds<Float> {
+        public static final MinMaxBounds.FloatDegrees ANY;
+        public static final Codec<MinMaxBounds.FloatDegrees> CODEC;
+        public static final StreamCodec<ByteBuf, MinMaxBounds.FloatDegrees> STREAM_CODEC;
+        public static MinMaxBounds.FloatDegrees fromReader(StringReader reader) throws CommandSyntaxException;
+    }
+    record Ints(MinMaxBounds.Bounds<Integer> bounds, MinMaxBounds.Bounds<Long> boundsSqr) implements MinMaxBounds<Integer> {
+        public static final MinMaxBounds.Ints ANY;
+        public static final Codec<MinMaxBounds.Ints> CODEC;
+        public static final StreamCodec<ByteBuf, MinMaxBounds.Ints> STREAM_CODEC;
+        private Ints(MinMaxBounds.Bounds<Integer> bounds);
+        public static MinMaxBounds.Ints exactly(int value);
+        public static MinMaxBounds.Ints between(int min, int max);
+        public static MinMaxBounds.Ints atLeast(int value);
+        public static MinMaxBounds.Ints atMost(int value);
+        public boolean matches(int value);
+        public boolean matchesSqr(long valueSqr);
+        public static MinMaxBounds.Ints fromReader(StringReader reader) throws CommandSyntaxException;
     }
 }
 //// MobEffectsPredicate.java
@@ -395,7 +393,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-public record MobEffectsPredicate(Map<Holder<MobEffect>, MobEffectInstancePredicate> effectMap) implements Predicate<MobEffectInstance> {
+public record MobEffectsPredicate(Map<Holder<MobEffect>, MobEffectsPredicate.MobEffectInstancePredicate> effectMap) implements Predicate<MobEffectInstance> {
     public static final Codec<MobEffectsPredicate> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, MobEffectsPredicate> STREAM_CODEC;
     public boolean matches(Entity entity);
@@ -403,15 +401,15 @@ public record MobEffectsPredicate(Map<Holder<MobEffect>, MobEffectInstancePredic
     public boolean matches(Map<Holder<MobEffect>, MobEffectInstance> effects);
     public boolean test(MobEffectInstance mobEffect);
     public static class Builder {
-        public static Builder effects();
-        public Builder and(Holder<MobEffect> effect);
-        public Builder and(Holder<MobEffect> effect, MobEffectInstancePredicate predicate);
+        public static MobEffectsPredicate.Builder effects();
+        public MobEffectsPredicate.Builder and(Holder<MobEffect> effect);
+        public MobEffectsPredicate.Builder and(Holder<MobEffect> effect, MobEffectsPredicate.MobEffectInstancePredicate predicate);
         public MobEffectsPredicate build();
     }
-    public static record MobEffectInstancePredicate(MinMaxBounds.Ints amplifier, MinMaxBounds.Ints duration, Optional<Boolean> ambient, Optional<Boolean> visible) {
-        public static final Codec<MobEffectInstancePredicate> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, MobEffectInstancePredicate> STREAM_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, Map<Holder<MobEffect>, MobEffectInstancePredicate>> MAP_STREAM_CODEC;
+    public record MobEffectInstancePredicate(MinMaxBounds.Ints amplifier, MinMaxBounds.Ints duration, Optional<Boolean> ambient, Optional<Boolean> visible) {
+        public static final Codec<MobEffectsPredicate.MobEffectInstancePredicate> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, MobEffectsPredicate.MobEffectInstancePredicate> STREAM_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, Map<Holder<MobEffect>, MobEffectsPredicate.MobEffectInstancePredicate>> MAP_STREAM_CODEC;
         public MobEffectInstancePredicate();
         public boolean matches(MobEffectInstance instance);
     }
@@ -463,41 +461,42 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
-public record StatePropertiesPredicate(List<PropertyMatcher> properties) {
+public record StatePropertiesPredicate(List<StatePropertiesPredicate.PropertyMatcher> properties) {
     public static final Codec<StatePropertiesPredicate> CODEC;
     public static final StreamCodec<ByteBuf, StatePropertiesPredicate> STREAM_CODEC;
+    public static final StatePropertiesPredicate EMPTY;
     public <S extends StateHolder<?, S>> boolean matches(StateDefinition<?, S> definition, S state);
     public boolean matches(BlockState state);
     public boolean matches(FluidState state);
     public Optional<String> checkState(StateDefinition<?, ?> states);
-    static record PropertyMatcher(String name, ValueMatcher valueMatcher) {
-        public static final StreamCodec<ByteBuf, PropertyMatcher> STREAM_CODEC;
+    public static class Builder {
+        private Builder();
+        public static StatePropertiesPredicate.Builder properties();
+        public StatePropertiesPredicate.Builder hasProperty(Property<?> property, String value);
+        public StatePropertiesPredicate.Builder hasProperty(Property<Integer> property, int value);
+        public StatePropertiesPredicate.Builder hasProperty(Property<Boolean> property, boolean value);
+        public <T extends Comparable<T> & StringRepresentable> StatePropertiesPredicate.Builder hasProperty(Property<T> property, T value);
+        public StatePropertiesPredicate build();
+    }
+    record ExactMatcher(String value) implements StatePropertiesPredicate.ValueMatcher {
+        public static final Codec<StatePropertiesPredicate.ExactMatcher> CODEC;
+        public static final StreamCodec<ByteBuf, StatePropertiesPredicate.ExactMatcher> STREAM_CODEC;
+        public <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
+    }
+    record PropertyMatcher(String name, StatePropertiesPredicate.ValueMatcher valueMatcher) {
+        public static final StreamCodec<ByteBuf, StatePropertiesPredicate.PropertyMatcher> STREAM_CODEC;
         public <S extends StateHolder<?, S>> boolean match(StateDefinition<?, S> definition, S state);
         public Optional<String> checkState(StateDefinition<?, ?> states);
     }
+    record RangedMatcher(Optional<String> minValue, Optional<String> maxValue) implements StatePropertiesPredicate.ValueMatcher {
+        public static final Codec<StatePropertiesPredicate.RangedMatcher> CODEC;
+        public static final StreamCodec<ByteBuf, StatePropertiesPredicate.RangedMatcher> STREAM_CODEC;
+        public <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
+    }
     interface ValueMatcher {
-        Codec<ValueMatcher> CODEC;
-        StreamCodec<ByteBuf, ValueMatcher> STREAM_CODEC;
+        Codec<StatePropertiesPredicate.ValueMatcher> CODEC;
+        StreamCodec<ByteBuf, StatePropertiesPredicate.ValueMatcher> STREAM_CODEC;
         <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
-    }
-    static record ExactMatcher(String value) implements ValueMatcher {
-        public static final Codec<ExactMatcher> CODEC;
-        public static final StreamCodec<ByteBuf, ExactMatcher> STREAM_CODEC;
-        public <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
-    }
-    static record RangedMatcher(Optional<String> minValue, Optional<String> maxValue) implements ValueMatcher {
-        public static final Codec<RangedMatcher> CODEC;
-        public static final StreamCodec<ByteBuf, RangedMatcher> STREAM_CODEC;
-        public <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
-    }
-    public static class Builder {
-        private Builder();
-        public static Builder properties();
-        public Builder hasProperty(Property<?> property, String value);
-        public Builder hasProperty(Property<Integer> property, int value);
-        public Builder hasProperty(Property<Boolean> property, boolean value);
-        public <T extends Comparable<T> & StringRepresentable> Builder hasProperty(Property<T> property, T value);
-        public Optional<StatePropertiesPredicate> build();
     }
 }
 //// TagPredicate.java

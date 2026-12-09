@@ -260,4 +260,9 @@ public class LevelChunkSection {
     public LevelChunkSection copy() {
         return new LevelChunkSection(this);
     }
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.LevelChunkSection#getBiome");
+    }
+    public void fillBiome(BiomeResolver biomeResolver, int minX, int minY, int minZ) {
+    }
 }

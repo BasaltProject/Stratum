@@ -86,7 +86,7 @@ public record StatePropertiesPredicate(List<PropertyMatcher> properties) {
         <T extends Comparable<T>> boolean match(StateHolder<?, ?> state, Property<T> property);
     }
 
-    static record ExactMatcher(String value) implements ValueMatcher {
+    static record ExactMatcher(String value) implements StatePropertiesPredicate.ValueMatcher {
         public static final Codec<ExactMatcher> CODEC = Codec.STRING.xmap(ExactMatcher::new, ExactMatcher::value);
         public static final StreamCodec<ByteBuf, ExactMatcher> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(ExactMatcher::new, ExactMatcher::value);
 
@@ -97,7 +97,7 @@ public record StatePropertiesPredicate(List<PropertyMatcher> properties) {
         }
     }
 
-    static record RangedMatcher(Optional<String> minValue, Optional<String> maxValue) implements ValueMatcher {
+    static record RangedMatcher(Optional<String> minValue, Optional<String> maxValue) implements StatePropertiesPredicate.ValueMatcher {
         public static final Codec<RangedMatcher> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.optionalFieldOf("min").forGetter(RangedMatcher::minValue),
             Codec.STRING.optionalFieldOf("max").forGetter(RangedMatcher::maxValue)).apply(i, RangedMatcher::new));
@@ -152,4 +152,5 @@ public record StatePropertiesPredicate(List<PropertyMatcher> properties) {
             return Optional.of(new StatePropertiesPredicate(List.copyOf(matchers)));
         }
     }
+    public static final StatePropertiesPredicate EMPTY = null;
 }

@@ -45,7 +45,7 @@ public class Bat extends AmbientCreature {
     public void tick();
     protected void customServerAiStep(ServerLevel level);
     protected Entity.MovementEmission getMovementEmission();
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean isIgnoringBlockTriggers();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     protected void readAdditionalSaveData(ValueInput input);

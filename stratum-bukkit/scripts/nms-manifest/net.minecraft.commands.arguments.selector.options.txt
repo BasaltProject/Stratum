@@ -16,18 +16,17 @@ public class EntitySelectorOptions {
     public static final DynamicCommandExceptionType ERROR_GAME_MODE_INVALID;
     public static final DynamicCommandExceptionType ERROR_ENTITY_TYPE_INVALID;
     public static void bootStrap();
-    public static Modifier get(EntitySelectorParser parser, String key, int start) throws CommandSyntaxException;
+    public static EntitySelectorOptions.Modifier get(EntitySelectorParser parser, String key, int start) throws CommandSyntaxException;
     public static void suggestNames(EntitySelectorParser parser, SuggestionsBuilder builder);
-    static record Option(Modifier modifier, Predicate<EntitySelectorParser> canUse, Component description) {
-    }
     public interface Modifier {
         void handle(EntitySelectorParser parser) throws CommandSyntaxException;
+    }
+    record Option(EntitySelectorOptions.Modifier modifier, Predicate<EntitySelectorParser> canUse, Component description) {
     }
 }
 //// InvertableSetOptionState.java
 import net.minecraft.resources.Identifier;
 public class InvertableSetOptionState {
-    public InvertableSetOptionState();
     public boolean canParsePositiveElement();
     public boolean canParseNegativeElement();
     public boolean canParseAnyTag();
@@ -38,7 +37,7 @@ public class InvertableSetOptionState {
     public void markParsedNegativeElement();
     public void markParsedTag(Identifier tag);
     public void markParsedElement(boolean inverted);
-    static enum Limitation {
+    enum Limitation {
         NONE, SINGLE, MULTIPLE;
     }
 }

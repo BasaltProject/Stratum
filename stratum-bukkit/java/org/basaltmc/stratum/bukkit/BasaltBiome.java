@@ -4,6 +4,21 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.Biome;
 
 public final class BasaltBiome implements Biome {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.block.Biome> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.block.Biome> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private final NamespacedKey key;
     private final int ordinal;
 

@@ -339,4 +339,6 @@ public class PlayerList {
     }
     public void reloadResources() {
     }
+    public void removeAllForShutdown() {
+    }
 }

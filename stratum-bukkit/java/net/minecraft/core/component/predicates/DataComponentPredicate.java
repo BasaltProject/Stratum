@@ -97,7 +97,7 @@ public interface DataComponentPredicate {
         StreamCodec<RegistryFriendlyByteBuf, Single<T>> singleStreamCodec();
     }
 
-    public static abstract class TypeBase<T extends DataComponentPredicate> implements Type<T> {
+    public static abstract class TypeBase<T extends DataComponentPredicate> implements DataComponentPredicate.Type<T> {
         private final Codec<T> codec;
         private final MapCodec<Single<T>> wrapped;
 

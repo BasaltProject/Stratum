@@ -30,6 +30,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
+import java.util.List;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 public class DispenserBlock extends BaseEntityBlock {
     public static final BooleanProperty TRIGGERED = BlockStateProperties.TRIGGERED;
 
@@ -104,5 +108,11 @@ public class DispenserBlock extends BaseEntityBlock {
     }
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
+    }
+    protected List<DispenseBehavior> getDispenseMethods(ServerLevel level, ItemStack itemStack) {
+        return java.util.List.of();
+    }
+    protected BlockEntityType<? extends DispenserBlockEntity> getBlockEntityType() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.DispenserBlock#getBlockEntityType");
     }
 }

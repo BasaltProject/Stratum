@@ -15,6 +15,8 @@ import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect;
 import net.minecraft.world.item.enchantment.effects.EnchantmentValueEffect;
+import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.Validatable;
 public interface EnchantmentEffectComponents {
     private static <T> DataComponentType<T> register(String name) {
         DataComponentType<T> type = DataComponentType.<T>builder().build(name);
@@ -56,5 +58,8 @@ public interface EnchantmentEffectComponents {
     static DataComponentType<?> bootstrap(Registry<DataComponentType<?>> registry) {
         return DAMAGE_PROTECTION;
 
+    }
+    static <T extends Validatable> Codec<List<T>> validatedListCodec(Codec<T> elementCodec, ContextKeySet paramSet) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.enchantment.EnchantmentEffectComponents#validatedListCodec");
     }
 }

@@ -141,4 +141,10 @@ public class TranslatableContents implements ComponentContents {
     public MutableComponent resolve(ResolutionContext context, int recursionDepth) throws CommandSyntaxException {
         return ComponentContents.super.resolve(context, recursionDepth);
     }
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+        return java.util.Optional.empty();
+    }
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
 }

@@ -147,6 +147,11 @@ public final class DialogNbt {
             for (Dialog one : values.values()) {
                 out.add(dialogRef(one));
             }
+        } else if (set instanceof io.papermc.paper.registry.set.RegistryHolderSet<?, ?> holders) {
+            for (io.papermc.paper.registry.holder.RegistryHolder<?, ?> holder : holders.holders()) {
+                out.add(holder instanceof io.papermc.paper.registry.holder.RegistryHolder.Reference<?, ?> named
+                    ? named.key().key().asString() : dialogRef((Dialog) holder.value()));
+            }
         }
         return out;
     }

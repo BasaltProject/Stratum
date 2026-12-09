@@ -1,5 +1,5 @@
 //// CombatEntry.java
-public record CombatEntry(DamageSource source, float damage, FallLocation fallLocation, float fallDistance) {
+public record CombatEntry(DamageSource source, float damage, FellFromLocation fellFromLocation, float fallDistance) {
 }
 //// CombatRules.java
 import net.minecraft.world.entity.LivingEntity;
@@ -74,7 +74,7 @@ public class DamageSource {
     public Holder<DamageType> typeHolder();
 }
 //// DamageSources.java
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -85,7 +85,7 @@ import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
 public class DamageSources {
-    public DamageSources(RegistryAccess registries);
+    public DamageSources(HolderGetter.Provider registries);
     public DamageSource inFire();
     public DamageSource campfire();
     public DamageSource lightningBolt();
@@ -214,19 +214,17 @@ public enum DeathMessageType implements StringRepresentable {
     public static final Codec<DeathMessageType> CODEC;
     public String getSerializedName();
 }
-//// FallLocation.java
+//// FellFromLocation.java
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.state.BlockState;
-public record FallLocation(String id) {
-    public static final FallLocation GENERIC;
-    public static final FallLocation LADDER;
-    public static final FallLocation VINES;
-    public static final FallLocation WEEPING_VINES;
-    public static final FallLocation TWISTING_VINES;
-    public static final FallLocation SCAFFOLDING;
-    public static final FallLocation OTHER_CLIMBABLE;
-    public static final FallLocation WATER;
-    public static FallLocation blockToFallLocation(BlockState blockState);
-    public static FallLocation getCurrentFallLocation(LivingEntity mob);
+public record FellFromLocation(String id) {
+    public static final FellFromLocation GENERIC;
+    public static final FellFromLocation LADDER;
+    public static final FellFromLocation VINES;
+    public static final FellFromLocation WEEPING_VINES;
+    public static final FellFromLocation TWISTING_VINES;
+    public static final FellFromLocation SCAFFOLDING;
+    public static final FellFromLocation OTHER_CLIMBABLE;
+    public static final FellFromLocation WATER;
+    public static FellFromLocation getCurrentFellFromLocation(LivingEntity mob);
     public String languageKey();
 }

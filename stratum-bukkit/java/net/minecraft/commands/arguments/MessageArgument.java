@@ -10,6 +10,18 @@ import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
 public class MessageArgument implements SignedArgument<MessageArgument.Message> {
+    public static final SerializableArgument.Type<MessageArgument> TYPE = SerializableArgument.singletonType(new MessageArgument());
+
+    @Override
+    public SerializableArgument.Type<MessageArgument> type() {
+        return TYPE;
+    }
+
+    @Override
+    public Message parse(StringReader reader, net.minecraft.commands.ParseContext context) throws CommandSyntaxException {
+        return parse(reader);
+    }
+
     public static MessageArgument message() {
         return new MessageArgument();
     }

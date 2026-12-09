@@ -78,4 +78,5 @@ public class Noises {
     public static Noise instantiate(HolderGetter<NormalNoise> noises, PositionalRandomFactory context, ResourceKey<NormalNoise> name) {
         return org.basaltmc.stratum.bukkit.facade.NativeNoise.create(name.identifier().toString(), context.fromHashOf(name.identifier()), false);
     }
+    public static final ResourceKey<NormalNoise> ICE_CAVE_GRADIENT = null;
 }

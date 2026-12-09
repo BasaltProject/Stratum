@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.InclusiveRange;
 public record RandomlySelectedPlacement(List<PlacementModifier> placements) implements PlacementModifier {
     public static final MapCodec<RandomlySelectedPlacement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.placement.RandomlySelectedPlacement.class, "CODEC");
     public RandomlySelectedPlacement(PlacementModifier... placements) {
@@ -15,5 +16,8 @@ public record RandomlySelectedPlacement(List<PlacementModifier> placements) impl
     }
     public MapCodec<RandomlySelectedPlacement> codec() {
         return CODEC;
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.RandomlySelectedPlacement#modifyXzDomain");
     }
 }

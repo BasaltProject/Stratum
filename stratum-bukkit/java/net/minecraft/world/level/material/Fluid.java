@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import java.util.OptionalDouble;
+import net.minecraft.resources.ResourceKey;
 
 public abstract class Fluid {
     private final FluidState defaultState = new FluidState(this, true);
@@ -125,5 +127,79 @@ public abstract class Fluid {
     }
     public Holder.Reference<Fluid> builtInRegistryHolder() {
         return (Holder.Reference<Fluid>) net.minecraft.core.registries.BuiltInRegistries.FLUID.wrapAsHolder(this);
+    }
+    protected Fluid(Fluid.Properties properties) {
+        
+    }
+    protected FluidState makeDefaultState(FluidState state) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid#makeDefaultState");
+    }
+    public float getFallDistanceMultiplier() {
+        return (float) 0;
+    }
+    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
+        return false;
+    }
+    public double getFlowScale(Level level) {
+        return (double) 0;
+    }
+    public boolean isFalling(FluidState fluidState) {
+        return false;
+    }
+    public float getDrag() {
+        return (float) 0;
+    }
+    public FogType getFogType() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid#getFogType");
+    }
+    public boolean getUseCameraPositionForFogDetection() {
+        return false;
+    }
+    public OptionalDouble dripstoneTransferProbability() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid#dripstoneTransferProbability");
+    }
+    public boolean isPathfindable() {
+        return false;
+    }
+    public static class Properties {
+        private Properties() {
+            
+        }
+        public static Fluid.Properties of() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#of");
+        }
+        public Fluid.Properties bucketItem(ResourceKey<Item> bucketItem) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#bucketItem");
+        }
+        public Fluid.Properties soundEvent(SoundEvent pickupSound) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#soundEvent");
+        }
+        public Fluid.Properties dripParticle(ParticleOptions dripParticle) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#dripParticle");
+        }
+        public Fluid.Properties explosionResistance(float explosionResistance) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#explosionResistance");
+        }
+        public Fluid.Properties randomTicking() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#randomTicking");
+        }
+        public Fluid.Properties drag(float drag) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#drag");
+        }
+        public Fluid.Properties fogType(FogType fogType) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#fogType");
+        }
+        public Fluid.Properties useCameraPositionForFogDetection() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#useCameraPositionForFogDetection");
+        }
+        public Fluid.Properties fallDistanceMultiplier(float fallDistanceMultiplier) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#fallDistanceMultiplier");
+        }
+        public Fluid.Properties dripstoneTransferProbability(double dripstoneTransferProbability) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#dripstoneTransferProbability");
+        }
+        public Fluid.Properties pathfindable() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.material.Fluid.Properties#pathfindable");
+        }
     }
 }

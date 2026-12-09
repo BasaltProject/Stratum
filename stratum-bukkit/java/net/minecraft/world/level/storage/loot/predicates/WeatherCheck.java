@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record WeatherCheck(Optional<Boolean> isRaining, Optional<Boolean> isThundering) implements LootItemCondition {
     public static final MapCodec<WeatherCheck> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.WeatherCheck.class, "MAP_CODEC");
     public MapCodec<WeatherCheck> codec() {
@@ -33,5 +34,10 @@ public record WeatherCheck(Optional<Boolean> isRaining, Optional<Boolean> isThun
         public WeatherCheck build() {
             return new WeatherCheck(isRaining, isThundering);
         }
+    }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.WeatherCheck#constantValue");
+    }
+    public void validate(ValidationContext context) {
     }
 }

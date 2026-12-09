@@ -14,6 +14,8 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 
 /** World upgrades run natively in Metamorph, so this reports an already finished job. */
 public class WorldUpgrader implements AutoCloseable {
@@ -86,5 +88,11 @@ public class WorldUpgrader implements AutoCloseable {
 
     @Override
     public void close() {
+    }
+    public WorldUpgrader(LevelStorageSource.LevelStorageAccess levelSource, DataFixer dataFixer, HolderLookup.Provider registryAccess, boolean eraseCache, boolean recreateRegionFiles) {
+        
+    }
+    public static CompoundTag getDataFixContextTag(HolderGetter<LevelStem> dimensions, ResourceKey<Level> dimension) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.worldupdate.WorldUpgrader#getDataFixContextTag");
     }
 }

@@ -21,6 +21,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
 public record SpeleothemClusterFeature(BlockState baseBlock, BlockState pointedBlock, HolderSet<Block> replaceableBlocks, int floorToCeilingSearchRange, IntProvider height, IntProvider radius, int maxStalagmiteStalactiteHeightDiff, int heightDeviation, IntProvider speleothemBlockLayerThickness, FloatProvider density, FloatProvider wetness, float chanceOfSpeleothemAtMaxDistanceFromCenter, int maxDistanceFromEdgeAffectingChanceOfSpeleothem, int maxDistanceFromCenterAffectingHeightBias) implements Feature {
     private void tendColumn(WorldGenLevel level, RandomSource random, BlockPos pos, int dx, int dz, float poolOdds, double tipOdds, int clusterHeight, float dense) {
         Optional<Column> scanned = Column.scan(level, pos, floorToCeilingSearchRange, SpeleothemUtils::isEmptyOrWater, SpeleothemUtils::isNeitherEmptyNorWater);
@@ -140,5 +142,22 @@ public record SpeleothemClusterFeature(BlockState baseBlock, BlockState pointedB
             }
         }
         return true;
+    }
+    Column filterPlacementColumn(Column scannedColumn) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.feature.SpeleothemClusterFeature#filterPlacementColumn");
+    }
+    int getMaxHeightForThisColumn(Column scannedColumn, int clusterHeight) {
+        return (int) 0;
+    }
+    public enum PlacementMode implements StringRepresentable {
+        FLOOR_AND_CEILING, FLOOR_ONLY, CEILING_ONLY;
+        public static final Codec<SpeleothemClusterFeature.PlacementMode> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.feature.SpeleothemClusterFeature.PlacementMode.class, "CODEC");
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+    public record PlacementOptions(SpeleothemClusterFeature.PlacementMode placementMode, SpeleothemUtils.BaseBlockTransformer baseBlockTransformer, boolean allowWaterPlacement) {
+        public static final SpeleothemClusterFeature.PlacementOptions DEFAULT = null;
+        public static final Codec<SpeleothemClusterFeature.PlacementOptions> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.feature.SpeleothemClusterFeature.PlacementOptions.class, "CODEC");
     }
 }

@@ -4,6 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class LootPoolEntries {
     public static final Codec<LootPoolEntryContainer> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.entries.LootPoolEntries.class, "CODEC");
     public static MapCodec<? extends LootPoolEntryContainer> bootstrap(Registry<MapCodec<? extends LootPoolEntryContainer>> registry) {
@@ -16,5 +17,7 @@ public class LootPoolEntries {
         Registry.register(registry, "alternatives", AlternativesEntry.MAP_CODEC);
         Registry.register(registry, "sequence", SequentialEntry.MAP_CODEC);
         return Registry.register(registry, "group", EntryGroup.MAP_CODEC);
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends LootPoolEntryContainer>> registry) {
     }
 }

@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
+import net.minecraft.server.level.ServerLevel;
 public class StructureTemplate {
     private CompoundTag data = new CompoundTag();
     private String author = "?";
@@ -361,5 +362,9 @@ public class StructureTemplate {
         public List<StructureBlockInfo> blocks(Block filter) {
             return blocks.stream().filter(info -> info.state().is(filter)).toList();
         }
+    }
+    public static final StructureTemplate EMPTY = null;
+    public static StructureTemplate createFromWorld(ServerLevel level, BlockPos pos, Vec3i structureSize, String author, boolean includeEntities, List<Block> ignoreBlocks) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate#createFromWorld");
     }
 }

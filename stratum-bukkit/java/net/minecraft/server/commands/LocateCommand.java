@@ -37,4 +37,6 @@ public class LocateCommand {
         String label = name.unwrap().map(element -> element.identifier().toString(), tag -> "#" + tag.location() + " (" + found.getSecond().getRegisteredName() + ")");
         return report(source, sourcePos, found.getFirst(), successMessageKey, includeY, label);
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

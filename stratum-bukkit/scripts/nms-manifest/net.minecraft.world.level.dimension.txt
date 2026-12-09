@@ -51,7 +51,7 @@ import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.timeline.Timeline;
-public record DimensionType(boolean hasFixedTime, boolean hasSkyLight, boolean hasCeiling, boolean hasEnderDragonFight, double coordinateScale, int minY, int height, int logicalHeight, HolderSet<Block> infiniburn, float ambientLight, MonsterSettings monsterSettings, Skybox skybox, CardinalLighting.Type cardinalLightType, EnvironmentAttributeMap attributes, HolderSet<Timeline> timelines, Optional<Holder<WorldClock>> defaultClock) {
+public record DimensionType(boolean hasFixedTime, boolean hasSkyLight, boolean hasCeiling, boolean hasEnderDragonFight, double coordinateScale, int minY, int height, int logicalHeight, HolderSet<Block> infiniburn, float ambientLight, DimensionType.MonsterSettings monsterSettings, DimensionType.Skybox skybox, CardinalLighting.Type cardinalLightType, EnvironmentAttributeMap attributes, HolderSet<Timeline> timelines, Optional<Holder<WorldClock>> defaultClock) {
     public static final int BITS_FOR_Y;
     public static final int MIN_HEIGHT = 16;
     public static final int Y_SIZE;
@@ -69,12 +69,12 @@ public record DimensionType(boolean hasFixedTime, boolean hasSkyLight, boolean h
     public IntProvider monsterSpawnLightTest();
     public int monsterSpawnBlockLightLimit();
     public boolean hasEndFlashes();
-    public static record MonsterSettings(IntProvider monsterSpawnLightTest, int monsterSpawnBlockLightLimit) {
-        public static final MapCodec<MonsterSettings> CODEC;
+    public record MonsterSettings(IntProvider monsterSpawnLightTest, int monsterSpawnBlockLightLimit) {
+        public static final MapCodec<DimensionType.MonsterSettings> CODEC;
     }
-    public static enum Skybox implements StringRepresentable {
+    public enum Skybox implements StringRepresentable {
         NONE, OVERWORLD, END;
-        public static final Codec<Skybox> CODEC;
+        public static final Codec<DimensionType.Skybox> CODEC;
         public String getSerializedName();
     }
 }

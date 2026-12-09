@@ -18,6 +18,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.ScopedDensityBuffer;
+import net.minecraft.world.level.levelgen.densityfunction.DfRewriteRule;
 
 public interface Aquifer {
     static Aquifer createDisabled(FluidPicker fluidRule) {
@@ -45,7 +46,10 @@ public interface Aquifer {
             DensityVolume volume, FluidPicker fluidRule) {
             return new NoiseBasedAquifer(cachingSamplers, this, positionalRandomFactory, volume, fluidRule);
         }
-    }
+            public Aquifer.Config rewrite(DfRewriteRule rule) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.Aquifer.Config#rewrite");
+        }
+}
 
     public static class NoiseBasedAquifer implements Aquifer {
         private static final int kCellHeight = 12;

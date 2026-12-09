@@ -37,6 +37,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 public abstract class Structure {
     protected Structure() {
     }
@@ -201,5 +204,8 @@ public abstract class Structure {
                 return fresh;
             }, existing -> existing);
         }
+    }
+    public StructureStart generate(Holder<Structure> selected, ResourceKey<Level> dimension, HolderGetter.Provider registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos sourceChunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.Structure#generate");
     }
 }

@@ -68,7 +68,7 @@ public interface JvmProfiler {
     ProfiledDuration onWorldLoadedStarted();
     ProfiledDuration onChunkGenerate(ChunkPos pos, ResourceKey<Level> dimension, String name);
     ProfiledDuration onStructureGenerate(ChunkPos sourceChunkPos, ResourceKey<Level> dimension, Holder<Structure> structure);
-    public static class NoOpProfiler implements JvmProfiler {
+    class NoOpProfiler implements JvmProfiler {
         public boolean start(Environment environment);
         public Path stop();
         public boolean isRunning();
@@ -85,10 +85,10 @@ public interface JvmProfiler {
     }
 }
 //// Percentiles.java
-import com.google.common.math.Quantiles;
+import com.google.common.math.Quantiles.ScaleAndIndexes;
 import java.util.Map;
 public class Percentiles {
-    public static final Quantiles.ScaleAndIndexes DEFAULT_INDEXES;
+    public static final ScaleAndIndexes DEFAULT_INDEXES;
     private Percentiles();
     public static Map<Integer, Double> evaluate(long[] dataset);
     public static Map<Integer, Double> evaluate(int[] dataset);

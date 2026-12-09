@@ -301,11 +301,6 @@ public final class BasaltBlock extends BlockBase {
     }
 
     @Override
-    public com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup() {
-        return BlockDataSpecials.soundsOf(state());
-    }
-
-    @Override
     public float getBreakSpeed(org.bukkit.entity.Player player) {
         return (float) WorldEnvNatives.breakSpeed(world.getName(), player.getUniqueId().toString(), x, y, z);
     }

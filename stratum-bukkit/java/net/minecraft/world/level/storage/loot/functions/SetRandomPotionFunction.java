@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetRandomPotionFunction extends LootItemConditionalFunction {
     private final Optional<HolderSet<Potion>> options;
     public static final MapCodec<SetRandomPotionFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetRandomPotionFunction.class, "MAP_CODEC");
@@ -29,5 +30,8 @@ public class SetRandomPotionFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> fromTagKey(HolderSet<Potion> tagKey) {
         return simpleBuilder(conditions -> new SetRandomPotionFunction(conditions, Optional.of(tagKey)));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

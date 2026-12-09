@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.util.context.ContextKeySet;
 public class LootContextSources {
     public static <T extends ArgumentBuilder<CommandSourceStack, T>> T addContextSources(T node, NodeVisitor factory) {
         return node.then(withContext(net.minecraft.commands.Commands.literal("default"), factory, (context, params) -> params.create(LootContextParamSets.COMMAND_COMPUTE_DEFAULT)))
@@ -42,5 +43,7 @@ public class LootContextSources {
     }
     public interface NodeVisitor {
         void visit(ContextDecorator contextDecorator, Consumer<ArgumentBuilder<CommandSourceStack, ?>> output);
-    }
+            default void visit(LootContextSources.ContextDecorator contextDecorator, ContextKeySet contextKeySet, Consumer<ArgumentBuilder<CommandSourceStack, ?>> output) {
+        }
+}
 }

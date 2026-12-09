@@ -9,7 +9,7 @@ public class ChaseClient {
     public void start();
     public void stop();
     public void run();
-    static record TeleportTarget(ResourceKey<Level> level, Vec3 pos, Vec2 rot) {
+    record TeleportTarget(ResourceKey<Level> level, Vec3 pos, Vec2 rot) {
     }
 }
 //// ChaseServer.java
@@ -19,6 +19,6 @@ public class ChaseServer {
     public ChaseServer(String serverBindAddress, int serverPort, PlayerList playerList, int broadcastIntervalMs);
     public void start() throws IOException;
     public void stop();
-    static record PlayerPosition(String dimensionName, double x, double y, double z, float yRot, float xRot) {
+    record PlayerPosition(String dimensionName, double x, double y, double z, float yRot, float xRot) {
     }
 }

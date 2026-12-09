@@ -9,6 +9,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class LootItemFunctions {
     public static final Codec<LootItemFunction> TYPED_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.LootItemFunctions.class, "TYPED_CODEC");
     public static final Codec<LootItemFunction> DIRECT_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.LootItemFunctions.class, "DIRECT_CODEC");
@@ -59,5 +60,7 @@ public class LootItemFunctions {
         return Registry.register(registry, "discard", DiscardItem.MAP_CODEC);
 
 
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends LootItemFunction>> registry) {
     }
 }

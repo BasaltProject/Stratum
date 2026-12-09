@@ -14,7 +14,7 @@ public record FoodProperties(int nutrition, float saturation, boolean canAlwaysE
     public static final StreamCodec<RegistryFriendlyByteBuf, FoodProperties> DIRECT_STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.world.food.FoodProperties.class, "DIRECT_STREAM_CODEC");
     public void onConsume(Level level, LivingEntity user, ItemStack stack, Consumable consumable) {
         RandomSource random = user.getRandom();
-        level.playSound(null, user.getX(), user.getY(), user.getZ(), consumable.sound().value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, random.triangle(1.0F, 0.4F));
+        consumable.sound().ifPresent(sound -> level.playSound(null, user.getX(), user.getY(), user.getZ(), sound.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 1.0F, random.triangle(1.0F, 0.4F)));
         if (user instanceof net.minecraft.world.entity.player.Player player) {
             player.getFoodData().eat(this);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_BURP, net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 0.9F + random.nextFloat() * 0.1F);

@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.core.HolderLookup;
 
 public class GameTestServer extends MinecraftServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(GameTestServer.class);
@@ -258,5 +259,8 @@ public class GameTestServer extends MinecraftServer {
         public Optional<GameProfile> fetchById(UUID id) {
             return Optional.empty();
         }
+    }
+    public static Stream<Holder.Reference<GameTestInstance>> getTestsForSelection(HolderLookup.Provider registries, String selection) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.gametest.framework.GameTestServer#getTestsForSelection");
     }
 }

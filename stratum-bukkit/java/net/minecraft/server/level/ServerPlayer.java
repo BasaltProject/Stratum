@@ -76,6 +76,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import java.util.function.BooleanSupplier;
 
 public class ServerPlayer extends Player {
     public boolean isRealPlayer;
@@ -984,8 +985,8 @@ public class ServerPlayer extends Player {
     }
     public CommonPlayerSpawnInfo createCommonSpawnInfo(ServerLevel level) {
         return new CommonPlayerSpawnInfo(level.dimensionTypeRegistration(), level.dimension(),
-            net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(level.getSeed()), gameMode(),
-            java.util.Optional.empty(), level.isDebug(), level.isFlat(), getLastDeathLocation(), getPortalCooldown(),
+            gameMode(),
+            java.util.Optional.empty(), level.isFlat(), getLastDeathLocation(), getPortalCooldown(),
             level.getSeaLevel());
     }
     public void setRaidOmenPosition(BlockPos raidOmenPosition) {
@@ -1085,5 +1086,21 @@ public class ServerPlayer extends Player {
     public static record SavedPosition(Optional<ResourceKey<Level>> dimension, Optional<Vec3> position, Optional<Vec2> rotation) {
         public static final MapCodec<SavedPosition> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.server.level.ServerPlayer.SavedPosition.class, "MAP_CODEC");
         public static final SavedPosition EMPTY = new SavedPosition(Optional.empty(), Optional.empty(), Optional.empty());
+    }
+    public void updateFallDistanceAndCheckFallDamageForClientControlledEntity(Vec3 movement, boolean onGround) {
+        super.updateFallDistanceAndCheckFallDamageForClientControlledEntity(movement, onGround);
+    }
+    public void fallDamageResettingHack(Vec3 fromPos) {
+    }
+    public void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock) {
+        super.onInsideBlock(state, centerInsideBlock);
+    }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
+    public String debugInfo(boolean includeLevelName) {
+        return super.debugInfo(includeLevelName);
+    }
+    public void cancelUsingItem() {
+        super.cancelUsingItem();
     }
 }

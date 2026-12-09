@@ -26,7 +26,7 @@ public class SetLoreFunction extends LootItemConditionalFunction {
     public MapCodec<SetLoreFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return resolutionContext.<Set<ContextKey<?>>>map(target -> Set.of(target.contextParam())).orElseGet(Set::of);
     }
     public ItemStack run(ItemStack itemStack, LootContext context) {

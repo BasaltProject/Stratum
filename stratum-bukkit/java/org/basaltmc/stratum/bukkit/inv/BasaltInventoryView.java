@@ -18,6 +18,7 @@ public class BasaltInventoryView implements InventoryView {
     protected volatile Component title;
     protected final boolean playerWindow;
     protected final int containerId;
+    private String kind;
 
     public BasaltInventoryView(HumanEntity player, Inventory top, Component title, boolean playerWindow,
             int containerId) {
@@ -27,6 +28,21 @@ public class BasaltInventoryView implements InventoryView {
         this.title = title;
         this.playerWindow = playerWindow;
         this.containerId = containerId;
+    }
+
+    BasaltInventoryView kind(String kind) {
+        this.kind = kind;
+        return this;
+    }
+
+    /** The window kind the server opens for this view, null when its inventory type has none. */
+    String kind() {
+        return kind != null ? kind : InventoryTypes.kindOf(top.getType());
+    }
+
+    /** This view once its window is on screen under an id. */
+    BasaltInventoryView opened(Component title, int containerId) {
+        return new BasaltInventoryView(player, top, title, false, containerId).kind(kind);
     }
 
     public int containerId() {
@@ -206,6 +222,6 @@ public class BasaltInventoryView implements InventoryView {
 
     @Override
     public MenuType getMenuType() {
-        return top.getType().getMenuType();
+        return "jukebox".equals(kind) ? MenuType.JUKEBOX : top.getType().getMenuType();
     }
 }

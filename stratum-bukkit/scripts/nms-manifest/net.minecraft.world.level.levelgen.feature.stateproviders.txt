@@ -23,9 +23,9 @@ public interface BlockStateProvider {
 }
 //// BlockStateProviderTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface BlockStateProviderTypes {
-    static MapCodec<? extends BlockStateProvider> bootstrap(Registry<MapCodec<? extends BlockStateProvider>> registry);
+    static void bootstrap(WritableRegistry<MapCodec<? extends BlockStateProvider>> registry);
 }
 //// CopyPropertiesProvider.java
 import com.mojang.serialization.MapCodec;
@@ -58,9 +58,10 @@ public class DualNoiseProvider extends NoiseProvider {
     protected float getSlowNoiseValue(BlockPos pos);
 }
 //// NoiseBasedStateProvider.java
-import com.mojang.datafixers.Products;
+import com.mojang.datafixers.Products.P3;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
@@ -69,15 +70,16 @@ public abstract class NoiseBasedStateProvider implements BlockStateProvider {
     protected final NormalNoise parameters;
     protected final float scale;
     protected final Noise noise;
-    protected static <P extends NoiseBasedStateProvider> Products.P3<RecordCodecBuilder.Mu<P>, Long, NormalNoise, Float> noiseCodec(RecordCodecBuilder.Instance<P> instance);
+    protected static <P extends NoiseBasedStateProvider> P3<Mu<P>, Long, NormalNoise, Float> noiseCodec(Instance<P> instance);
     public abstract MapCodec<? extends NoiseBasedStateProvider> codec();
     protected NoiseBasedStateProvider(long seed, NormalNoise parameters, float scale);
     protected float getNoiseValue(BlockPos pos, double scale);
 }
 //// NoiseProvider.java
-import com.mojang.datafixers.Products;
+import com.mojang.datafixers.Products.P4;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -87,7 +89,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public class NoiseProvider extends NoiseBasedStateProvider {
     public static final MapCodec<NoiseProvider> CODEC;
     protected final List<BlockState> states;
-    protected static <P extends NoiseProvider> Products.P4<RecordCodecBuilder.Mu<P>, Long, NormalNoise, Float, List<BlockState>> noiseProviderCodec(RecordCodecBuilder.Instance<P> instance);
+    protected static <P extends NoiseProvider> P4<Mu<P>, Long, NormalNoise, Float, List<BlockState>> noiseProviderCodec(Instance<P> instance);
     public NoiseProvider(long seed, NormalNoise parameters, float scale, List<BlockState> states);
     public MapCodec<? extends NoiseProvider> codec();
     public BlockState getState(LevelAccessor level, RandomSource random, BlockPos pos);
@@ -165,25 +167,25 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
-public record RuleBasedStateProvider(Holder<BlockStateProvider> fallback, List<Rule> rules) implements BlockStateProvider {
+public record RuleBasedStateProvider(Holder<BlockStateProvider> fallback, List<RuleBasedStateProvider.Rule> rules) implements BlockStateProvider {
     public static final MapCodec<RuleBasedStateProvider> CODEC;
-    private RuleBasedStateProvider(Optional<Holder<BlockStateProvider>> fallback, List<Rule> rules);
+    private RuleBasedStateProvider(Optional<Holder<BlockStateProvider>> fallback, List<RuleBasedStateProvider.Rule> rules);
     public static RuleBasedStateProvider ifTrueThenProvide(BlockPredicate ifTrue, Block thenProvide);
     public static RuleBasedStateProvider ifTrueThenProvide(BlockPredicate ifTrue, BlockStateProvider thenProvide);
     public MapCodec<RuleBasedStateProvider> codec();
     public BlockState getState(LevelAccessor level, RandomSource random, BlockPos pos);
     public BlockState getOptionalState(LevelAccessor level, RandomSource random, BlockPos pos);
-    public static Builder builder();
-    public static Builder builder(BlockStateProvider fallback);
-    public static record Rule(BlockPredicate ifTrue, Holder<BlockStateProvider> then) {
-        public static final Codec<Rule> CODEC;
-    }
+    public static RuleBasedStateProvider.Builder builder();
+    public static RuleBasedStateProvider.Builder builder(BlockStateProvider fallback);
     public static class Builder {
         public Builder(BlockStateProvider fallback);
-        public Builder ifTrueThenProvide(BlockPredicate ifTrue, BlockStateProvider thenProvide);
-        public Builder ifTrueThenProvide(BlockPredicate ifTrue, Block thenProvide);
-        public Builder ifTrueThenProvide(BlockPredicate ifTrue, BlockState thenProvide);
+        public RuleBasedStateProvider.Builder ifTrueThenProvide(BlockPredicate ifTrue, BlockStateProvider thenProvide);
+        public RuleBasedStateProvider.Builder ifTrueThenProvide(BlockPredicate ifTrue, Block thenProvide);
+        public RuleBasedStateProvider.Builder ifTrueThenProvide(BlockPredicate ifTrue, BlockState thenProvide);
         public RuleBasedStateProvider build();
+    }
+    public record Rule(BlockPredicate ifTrue, Holder<BlockStateProvider> then) {
+        public static final Codec<RuleBasedStateProvider.Rule> CODEC;
     }
 }
 //// SimpleStateProvider.java

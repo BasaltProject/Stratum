@@ -98,4 +98,14 @@ public abstract class WaterFluid extends FlowingFluid {
             return false;
         }
     }
+    public static final double FLOW_SCALE = 0.014;
+    public WaterFluid(Fluid.Properties properties) {
+        super((net.minecraft.world.level.material.Fluid.Properties) null);
+    }
+    public double getFlowScale(Level level) {
+        return super.getFlowScale(level);
+    }
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
+        return super.canBeReplacedWith(state, level, pos, other, direction);
+    }
 }

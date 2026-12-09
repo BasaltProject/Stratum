@@ -35,6 +35,10 @@ import net.minecraft.tags.*;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.LevelAccessor;
 public class JukeboxSongPlayer {
     public static final int PLAY_EVENT_INTERVAL_TICKS = 20;
     private long ticksSinceSongStarted;
@@ -111,5 +115,9 @@ public class JukeboxSongPlayer {
     @FunctionalInterface
     public interface OnSongChanged {
         void notifyChange();
+    }
+    public JukeboxSongPlayer(JukeboxSongPlayer.OnSongChanged onSongChanged, BlockPos blockPos, BooleanSupplier shouldEmitParticlesHigher) {
+        
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.JukeboxSongPlayer#<init>");
     }
 }

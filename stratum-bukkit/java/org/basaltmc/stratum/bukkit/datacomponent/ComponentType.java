@@ -10,6 +10,21 @@ import org.basaltmc.stratum.bukkit.WorldNatives;
 import org.bukkit.NamespacedKey;
 
 public class ComponentType implements DataComponentType {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<io.papermc.paper.datacomponent.DataComponentType> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<io.papermc.paper.datacomponent.DataComponentType> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private static final Set<String> kUnits = Set.of("unbreakable", "creative_slot_lock", "intangible_projectile",
         "glider", "waxed");
     private static final Set<String> kTransient = Set.of("creative_slot_lock", "additional_trade_cost",

@@ -9,6 +9,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface SlotSources {
     Codec<SlotSource> TYPED_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.slot.SlotSources.class, "TYPED_CODEC");
     Codec<SlotSource> DIRECT_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.slot.SlotSources.class, "DIRECT_CODEC");
@@ -21,5 +22,7 @@ public interface SlotSources {
         Registry.register(registry, "slot_range", RangeSlotSource.MAP_CODEC);
         Registry.register(registry, "contents", ContentsSlotSource.MAP_CODEC);
         return Registry.register(registry, "empty", EmptySlotSource.MAP_CODEC);
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends SlotSource>> registry) {
     }
 }

@@ -64,4 +64,7 @@ public enum MobCategory implements StringRepresentable {
     public int getNoDespawnDistance() {
         return 32;
     }
+    public String getDebugName() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.MobCategory#getDebugName");
+    }
 }

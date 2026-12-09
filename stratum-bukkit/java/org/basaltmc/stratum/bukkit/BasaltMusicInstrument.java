@@ -8,6 +8,21 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 
 final class BasaltMusicInstrument extends MusicInstrument {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.MusicInstrument> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.MusicInstrument> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     static final List<String> kNames = List.of("ponder_goat_horn", "sing_goat_horn", "seek_goat_horn",
         "feel_goat_horn", "admire_goat_horn", "call_goat_horn", "yearn_goat_horn", "dream_goat_horn");
 

@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.WritableRegistry;
 public final class VillagerType {
     private static final java.util.Map<ResourceKey<Biome>, ResourceKey<VillagerType>> BY_BIOME = new java.util.HashMap<>();
     @SafeVarargs
@@ -52,5 +53,7 @@ public final class VillagerType {
         assign(VillagerType.SWAMP, Biomes.SWAMP, Biomes.MANGROVE_SWAMP);
         assign(VillagerType.TAIGA, Biomes.OLD_GROWTH_SPRUCE_TAIGA, Biomes.OLD_GROWTH_PINE_TAIGA, Biomes.WINDSWEPT_GRAVELLY_HILLS,
             Biomes.WINDSWEPT_HILLS, Biomes.TAIGA, Biomes.WINDSWEPT_FOREST);
+    }
+    public static void bootstrap(WritableRegistry<VillagerType> registry) {
     }
 }

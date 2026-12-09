@@ -8,13 +8,24 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Collection;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
-public class UuidArgument implements ArgumentType<UUID> {
+public class UuidArgument implements SerializableArgument.ContextFree<UUID> {
+    public static final SerializableArgument.Type<UuidArgument> TYPE = SerializableArgument.singletonType(new UuidArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private UuidArgument() {
+    }
+
     public static final SimpleCommandExceptionType ERROR_INVALID_UUID = new SimpleCommandExceptionType(new com.mojang.brigadier.LiteralMessage("Invalid UUID"));
     public static UUID getUuid(CommandContext<CommandSourceStack> source, String name) {
         return source.getArgument(name, UUID.class);
     }
-    public static UuidArgument uuid() {
-        return new UuidArgument();
+    public static ArgumentType<UUID> uuid() {
+        return new UuidArgument().toBrigadier();
     }
     public UUID parse(StringReader reader) throws CommandSyntaxException {
         int start = reader.getCursor();

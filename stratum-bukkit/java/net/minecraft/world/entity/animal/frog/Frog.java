@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.animal.frog;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.EntityTypes;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -143,7 +144,7 @@ public class Frog extends Animal {
     public static boolean checkFrogSpawnRules(EntityType<? extends Animal> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
         return level.getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.FROGS_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
     }
-    class FrogLookControl extends LookControl {
+    class FrogLookControl extends StandardLookControl {
         public FrogLookControl(Mob mob) {
             super(mob);
         }

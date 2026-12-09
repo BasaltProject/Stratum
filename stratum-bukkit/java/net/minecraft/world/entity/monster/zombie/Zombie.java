@@ -192,4 +192,19 @@ public class Zombie extends Monster {
     public boolean wantsToPickUp(ServerLevel level, ItemStack itemStack) {
         return super.wantsToPickUp(level, itemStack);
     }
+    public static final int DROWNING_AFFLICTION_TICKS = 600;
+    public static final int DROWNING_CONVERSION_TICKS = 300;
+    public static final int FREEZING_CONVERSION_TICKS = 300;
+    public boolean isFreezingConverting() {
+        return false;
+    }
+    protected boolean convertsWhenFreezing() {
+        return false;
+    }
+    protected EntityType<? extends Zombie> convertsToWhenFreezing() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.monster.zombie.Zombie#convertsToWhenFreezing");
+    }
+    protected int getFreezingConversionSound() {
+        return 0;
+    }
 }

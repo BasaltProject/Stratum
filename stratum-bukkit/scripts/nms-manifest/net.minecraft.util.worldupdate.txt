@@ -21,7 +21,7 @@ public class RegionStorageUpgrader {
     protected CompletableFuture<Void> previousWriteFuture;
     protected final DataFixTypes dataFixType;
     protected final int defaultVersion;
-    protected RegionStorageUpgrader(DataFixer dataFixer, DataFixTypes dataFixType, String type, String folderName, int defaultVersion, boolean recreateRegionFiles, UpgradeProgress upgradeProgress, int startIndex, CompoundTag dataFixContextTag, Int2ObjectMap<TagModifier> tagModifiers);
+    protected RegionStorageUpgrader(DataFixer dataFixer, DataFixTypes dataFixType, String type, String folderName, int defaultVersion, boolean recreateRegionFiles, UpgradeProgress upgradeProgress, int startIndex, CompoundTag dataFixContextTag, Int2ObjectMap<RegionStorageUpgrader.TagModifier> tagModifiers);
     public void init(ResourceKey<Level> dimensionKey, LevelStorageSource.LevelStorageAccess levelStorage);
     public void upgrade();
     protected final SimpleRegionStorage createStorage(RegionStorageInfo info, Path regionFolder);
@@ -31,16 +31,16 @@ public class RegionStorageUpgrader {
     protected static Path resolveRecreateDirectory(Path directoryPath);
     public static class Builder {
         public Builder(DataFixer dataFixer);
-        public Builder setDataFixType(DataFixTypes dataFixType);
-        public Builder setTypeAndFolderName(String name);
-        public Builder setType(String type);
-        public Builder setFolderName(String folderName);
-        public Builder setDefaultVersion(int defaultVersion);
-        public Builder setRecreateRegionFiles(boolean recreateRegionFiles);
-        public Builder trackProgress(UpgradeProgress upgradeProgress);
-        public Builder setDataFixContextTag(CompoundTag dataFixContextTag);
-        public Builder addTagModifier(int version, TagModifier tagModifier);
-        public Builder copy();
+        public RegionStorageUpgrader.Builder setDataFixType(DataFixTypes dataFixType);
+        public RegionStorageUpgrader.Builder setTypeAndFolderName(String name);
+        public RegionStorageUpgrader.Builder setType(String type);
+        public RegionStorageUpgrader.Builder setFolderName(String folderName);
+        public RegionStorageUpgrader.Builder setDefaultVersion(int defaultVersion);
+        public RegionStorageUpgrader.Builder setRecreateRegionFiles(boolean recreateRegionFiles);
+        public RegionStorageUpgrader.Builder trackProgress(UpgradeProgress upgradeProgress);
+        public RegionStorageUpgrader.Builder setDataFixContextTag(CompoundTag dataFixContextTag);
+        public RegionStorageUpgrader.Builder addTagModifier(int version, RegionStorageUpgrader.TagModifier tagModifier);
+        public RegionStorageUpgrader.Builder copy();
         public RegionStorageUpgrader build(int previousCopiesFileAmounts);
     }
     public interface TagModifier {
@@ -59,9 +59,9 @@ public class UpgradeProgress {
     public UpgradeProgress(NotificationService notificationService);
     public boolean isFinished();
     public void setFinished(boolean finished);
-    public FileFixStats getTotalFileFixStats();
-    public FileFixStats getTypeFileFixStats();
-    public FileFixStats getRunningFileFixerStats();
+    public UpgradeProgress.FileFixStats getTotalFileFixStats();
+    public UpgradeProgress.FileFixStats getTypeFileFixStats();
+    public UpgradeProgress.FileFixStats getRunningFileFixerStats();
     public void addTotalFileFixOperations(int additionalFileFixOperations);
     public float getTotalProgress();
     public void setTotalProgress(float totalProgress);
@@ -77,24 +77,16 @@ public class UpgradeProgress {
     public void incrementFinishedOperationsBy(int count);
     public void setCanceled();
     public boolean isCanceled();
-    public Status getStatus();
-    public void setStatus(Status status);
+    public UpgradeProgress.Status getStatus();
+    public void setStatus(UpgradeProgress.Status status);
     public DataFixTypes getDataFixType();
-    public void setType(Type type);
-    public Type getType();
+    public void setType(UpgradeProgress.Type type);
+    public UpgradeProgress. Type getType();
     public void setApplicableFixerAmount(int amount);
     public void incrementRunningFileFixer();
     public void reset(DataFixTypes dataFixType);
     public void logProgress();
     public NotificationService notifications();
-    public static enum Status {
-        COUNTING, FAILED, FINISHED, UPGRADING;
-    }
-    public static enum Type implements StringRepresentable {
-        FILES, LEGACY_STRUCTURES, REGIONS;
-        public String getSerializedName();
-        public Component label();
-    }
     public static class FileFixStats {
         public int finishedOperations();
         public int totalOperations();
@@ -112,26 +104,34 @@ public class UpgradeProgress {
         public void incrementFinishedOperations();
         public void incrementFinishedOperationsBy(int count);
         public void setCanceled();
-        public void setStatus(Status status);
+        public void setStatus(UpgradeProgress.Status status);
         public void setApplicableFixerAmount(int amount);
         public void incrementRunningFileFixer();
         public void reset(DataFixTypes dataFixType);
+    }
+    public enum Status {
+        COUNTING, FAILED, FINISHED, UPGRADING;
+    }
+    public enum Type implements StringRepresentable {
+        FILES, LEGACY_STRUCTURES, REGIONS;
+        public String getSerializedName();
+        public Component label();
     }
 }
 //// UpgradeStatusTranslator.java
 import net.minecraft.network.chat.Component;
 public class UpgradeStatusTranslator {
     public Component translate(UpgradeProgress upgradeProgress);
-    public static record Messages(Component upgrading, Component finished) {
-        public static Messages create(String type);
+    public record Messages(Component upgrading, Component finished) {
+        public static UpgradeStatusTranslator.Messages create(String type);
         public Component forStatus(UpgradeProgress.Status status);
     }
 }
 //// WorldUpgrader.java
 import com.mojang.datafixers.DataFixer;
 import java.util.Set;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -140,8 +140,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelStorageSource;
 public class WorldUpgrader implements AutoCloseable {
-    public WorldUpgrader(LevelStorageSource.LevelStorageAccess levelSource, DataFixer dataFixer, RegistryAccess registryAccess, boolean eraseCache, boolean recreateRegionFiles);
-    public static CompoundTag getDataFixContextTag(Registry<LevelStem> dimensions, ResourceKey<Level> dimension);
+    public WorldUpgrader(LevelStorageSource.LevelStorageAccess levelSource, DataFixer dataFixer, HolderLookup.Provider registryAccess, boolean eraseCache, boolean recreateRegionFiles);
+    public static CompoundTag getDataFixContextTag(HolderGetter<LevelStem> dimensions, ResourceKey<Level> dimension);
     public static boolean verifyChunkPosAndEraseCache(ChunkPos pos, CompoundTag upgradedTag);
     public static boolean verifyChunkPos(ChunkPos pos, CompoundTag upgradedTag);
     public void cancel();

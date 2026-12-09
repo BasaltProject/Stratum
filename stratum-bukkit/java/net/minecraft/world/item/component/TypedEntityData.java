@@ -19,6 +19,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.SpawnData;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
 
 public final class TypedEntityData<IdType> implements TooltipProvider {
     private static final String kTypeKey = "id";
@@ -104,5 +106,8 @@ public final class TypedEntityData<IdType> implements TooltipProvider {
     }
     public boolean loadInto(SpawnData spawnData, DefaultedRegistry<IdType> registry) {
         return false;
+    }
+    public static EntityType<?> getType(ItemStack itemStack) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.component.TypedEntityData#getType");
     }
 }

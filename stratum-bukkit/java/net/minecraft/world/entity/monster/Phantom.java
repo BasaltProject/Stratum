@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.monster;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.feline.Cat;
@@ -162,7 +163,7 @@ public class Phantom extends Mob implements Enemy {
             yBodyRot = getYRot();
         }
     }
-    static class PhantomLookControl extends LookControl {
+    static class PhantomLookControl extends StandardLookControl {
         public PhantomLookControl(Mob mob) {
             super(mob);
         }
@@ -322,4 +323,6 @@ public class Phantom extends Mob implements Enemy {
             return target != null && canAttack(target);
         }
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

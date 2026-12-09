@@ -55,4 +55,10 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> CANNOT_BE_AGE_LOCKED = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.ENTITY_TYPE, "cannot_be_age_locked");
     TagKey<EntityType<?>> NOT_AFFECTED_BY_GEYSERS = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.ENTITY_TYPE, "not_affected_by_geysers");
     TagKey<EntityType<?>> CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.ENTITY_TYPE, "cannot_be_dismounted_by_item_usage");
+    TagKey<EntityType<?>> DOES_NOT_BREAK_BRITTLE_ICE = null;
+    TagKey<EntityType<?>> IMMUNE_TO_FREEZING = null;
+    TagKey<EntityType<?>> IMMUNE_TO_POISON = null;
+    TagKey<EntityType<?>> IMMUNE_TO_REGENERATION = null;
+    TagKey<EntityType<?>> IMMUNE_TO_WEAKNESS = null;
+    TagKey<EntityType<?>> IMMUNE_TO_WITHER = null;
 }

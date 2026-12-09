@@ -20,57 +20,57 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.storage.loot.LootTable;
-public record BlockTransformer(List<BlockTransformData> transforms) {
+public record BlockTransformer(List<BlockTransformer.BlockTransformData> transforms) {
     public static final Codec<BlockTransformer> DIRECT_CODEC;
     public static final Codec<Holder<BlockTransformer>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<BlockTransformer>> STREAM_CODEC;
     public InteractionResult transformBlock(UseOnContext context);
-    public static record BlockTransformData(Holder<BlockStateProvider> blockStateProvider, Holder<SoundEvent> sound, TransformParticle particle, List<Direction> disallowedFaces, Optional<ResourceKey<LootTable>> loot, DropStrategy dropStrategy, boolean updateFromNeighbors, TransformType transformType, boolean consumeOnUse, int itemDamagePerUse) {
-        public static final Codec<BlockTransformData> CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, BlockTransformData> STREAM_CODEC;
-        public static Builder builder(Holder<BlockStateProvider> targetStateProvider);
-        public static Builder builder(BlockStateProvider targetStateProvider);
-        public static Builder builder(BlockPredicate predicate, Block block);
+    public record BlockTransformData(Holder<BlockStateProvider> blockStateProvider, Optional<Holder<SoundEvent>> sound, BlockTransformer.TransformParticle particle, List<Direction> disallowedFaces, Optional<ResourceKey<LootTable>> loot, BlockTransformer.DropStrategy dropStrategy, boolean updateFromNeighbors, BlockTransformer.TransformType transformType, boolean consumeOnUse, int itemDamagePerUse) {
+        public static final Codec<BlockTransformer.BlockTransformData> CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, BlockTransformer.BlockTransformData> STREAM_CODEC;
+        public static BlockTransformer.BlockTransformData.Builder builder(Holder<BlockStateProvider> targetStateProvider);
+        public static BlockTransformer.BlockTransformData.Builder builder(BlockStateProvider targetStateProvider);
+        public static BlockTransformer.BlockTransformData.Builder builder(BlockPredicate predicate, Block block);
         public static class Builder {
             private Builder(Holder<BlockStateProvider> targetStateProvider);
-            public Builder sound(Holder<SoundEvent> sound);
-            public Builder particle(TransformParticle particle);
-            public Builder disallowedFaces(List<Direction> disallowedFaces);
-            public Builder loot(ResourceKey<LootTable> loot);
-            public Builder dropStrategy(DropStrategy dropStrategy);
-            public Builder updateFromNeighbors(boolean updateFromNeighbors);
-            public Builder transformType(TransformType transformType);
-            public Builder consumeOnUse(boolean consumeOnUse);
-            public Builder itemDamagePerUse(int itemDamagePerUse);
-            public BlockTransformData build();
+            public BlockTransformer.BlockTransformData.Builder sound(Holder<SoundEvent> sound);
+            public BlockTransformer.BlockTransformData.Builder particle(BlockTransformer.TransformParticle particle);
+            public BlockTransformer.BlockTransformData.Builder disallowedFaces(List<Direction> disallowedFaces);
+            public BlockTransformer.BlockTransformData.Builder loot(ResourceKey<LootTable> loot);
+            public BlockTransformer.BlockTransformData.Builder dropStrategy(BlockTransformer.DropStrategy dropStrategy);
+            public BlockTransformer.BlockTransformData.Builder updateFromNeighbors(boolean updateFromNeighbors);
+            public BlockTransformer.BlockTransformData.Builder transformType(BlockTransformer.TransformType transformType);
+            public BlockTransformer.BlockTransformData.Builder consumeOnUse(boolean consumeOnUse);
+            public BlockTransformer.BlockTransformData.Builder itemDamagePerUse(int itemDamagePerUse);
+            public BlockTransformer.BlockTransformData build();
         }
     }
-    public static enum TransformParticle implements StringRepresentable {
+    public enum DropStrategy implements StringRepresentable {
+        CLICKED_FACE, FROM_MIDDLE;
+        public static final Codec<BlockTransformer.DropStrategy> CODEC;
+        public static final StreamCodec<ByteBuf, BlockTransformer.DropStrategy> STREAM_CODEC;
+        public String getSerializedName();
+        public int getId();
+        public void pop(Level level, BlockPos pos, Direction direction, ItemStack stack);
+        public interface ResourcePopper {
+            BlockTransformer.DropStrategy.ResourcePopper FROM_FACE;
+            BlockTransformer.DropStrategy.ResourcePopper FROM_MIDDLE;
+            void pop(Level level, BlockPos pos, Direction direction, ItemStack stack);
+        }
+    }
+    public enum TransformParticle implements StringRepresentable {
         NONE, SCRAPE, WAX_ON, WAX_OFF;
-        public static final Codec<TransformParticle> CODEC;
-        public static final StreamCodec<ByteBuf, TransformParticle> STREAM_CODEC;
+        public static final Codec<BlockTransformer.TransformParticle> CODEC;
+        public static final StreamCodec<ByteBuf, BlockTransformer.TransformParticle> STREAM_CODEC;
         public void send(Level level, Entity player, BlockPos pos);
         public String getSerializedName();
         public int getId();
         public int getLevelEvent();
     }
-    public static enum DropStrategy implements StringRepresentable {
-        CLICKED_FACE, FROM_MIDDLE;
-        public static final Codec<DropStrategy> CODEC;
-        public static final StreamCodec<ByteBuf, DropStrategy> STREAM_CODEC;
-        public String getSerializedName();
-        public int getId();
-        public void pop(Level level, BlockPos pos, Direction direction, ItemStack stack);
-        public interface ResourcePopper {
-            ResourcePopper FROM_FACE;
-            ResourcePopper FROM_MIDDLE;
-            void pop(Level level, BlockPos pos, Direction direction, ItemStack stack);
-        }
-    }
-    public static enum TransformType implements StringRepresentable {
+    public enum TransformType implements StringRepresentable {
         SINGLE_BLOCK, COPPER_CHEST;
-        public static final Codec<TransformType> CODEC;
-        public static final StreamCodec<ByteBuf, TransformType> STREAM_CODEC;
+        public static final Codec<BlockTransformer.TransformType> CODEC;
+        public static final StreamCodec<ByteBuf, BlockTransformer.TransformType> STREAM_CODEC;
         public String getSerializedName();
         public int getId();
     }
@@ -86,7 +86,7 @@ public final class DataComponentExactPredicate implements Predicate<DataComponen
     public static final StreamCodec<RegistryFriendlyByteBuf, DataComponentExactPredicate> STREAM_CODEC;
     public static final DataComponentExactPredicate EMPTY;
     private DataComponentExactPredicate(List<TypedDataComponent<?>> expectedComponents);
-    public static Builder builder();
+    public static DataComponentExactPredicate.Builder builder();
     public static <T> DataComponentExactPredicate expect(DataComponentType<T> type, T value);
     public static DataComponentExactPredicate allOf(DataComponentMap components);
     public static DataComponentExactPredicate someOf(DataComponentMap components, DataComponentType<?>... types);
@@ -99,8 +99,8 @@ public final class DataComponentExactPredicate implements Predicate<DataComponen
     public DataComponentPatch asPatch();
     public static class Builder {
         private Builder();
-        public <T> Builder expect(TypedDataComponent<T> value);
-        public <T> Builder expect(DataComponentType<? super T> type, T value);
+        public <T> DataComponentExactPredicate.Builder expect(TypedDataComponent<T> value);
+        public <T> DataComponentExactPredicate.Builder expect(DataComponentType<? super T> type, T value);
         public DataComponentExactPredicate build();
     }
 }
@@ -128,29 +128,29 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 public class DataComponentInitializers {
-    public <T> void add(ResourceKey<T> key, Initializer<T> initializer);
-    public List<PendingComponents<?>> build(HolderLookup.Provider context);
-    static record InitializerEntry<T>(ResourceKey<T> key, Initializer<T> initializer) {
-        public void run(DataComponentMap.Builder components, HolderLookup.Provider context);
-    }
-    static record BakedEntry<T>(Holder.Reference<T> element, DataComponentMap components) {
+    public <T> void add(ResourceKey<T> key, DataComponentInitializers.Initializer<T> initializer);
+    public List<DataComponentInitializers.PendingComponents<?>> build(HolderLookup.Provider context);
+    record BakedEntry<T>(Holder.Reference<T> element, DataComponentMap components) {
         public void apply();
     }
     public interface Initializer<T> {
         void run(DataComponentMap.Builder components, HolderLookup.Provider context, ResourceKey<T> key);
-        default Initializer<T> andThen(Initializer<T> other);
-        default <C> Initializer<T> add(DataComponentType<C> type, C value);
+        default DataComponentInitializers.Initializer<T> andThen(DataComponentInitializers.Initializer<T> other);
+        default <C> DataComponentInitializers.Initializer<T> add(DataComponentType<C> type, C value);
     }
-    public interface SingleComponentInitializer<C> {
-        C create(HolderLookup.Provider context);
-        default <T> Initializer<T> asInitializer(DataComponentType<C> type);
+    record InitializerEntry<T>(ResourceKey<T> key, DataComponentInitializers.Initializer<T> initializer) {
+        public void run(DataComponentMap.Builder components, HolderLookup.Provider context);
     }
-    static record PendingComponentBuilders<T>(ResourceKey<? extends Registry<T>> registryKey, Map<ResourceKey<T>, DataComponentMap.Builder> builders) {
+    record PendingComponentBuilders<T>(ResourceKey<? extends Registry<T>> registryKey, Map<ResourceKey<T>, DataComponentMap.Builder> builders) {
     }
     public interface PendingComponents<T> {
         ResourceKey<? extends Registry<? extends T>> key();
         void forEach(BiConsumer<Holder.Reference<T>, DataComponentMap> output);
         void apply();
+    }
+    public interface SingleComponentInitializer<C> {
+        C create(HolderLookup.Provider context);
+        default <T> DataComponentInitializers.Initializer<T> asInitializer(DataComponentType<C> type);
     }
 }
 //// DataComponentLookup.java
@@ -164,7 +164,7 @@ public class DataComponentLookup<T> {
     public <C> Stream<Holder<T>> findMatching(DataComponentType<C> type, Predicate<C> predicate);
     public <C> Collection<Holder<T>> findAll(DataComponentType<C> type, C value);
     public <C> Collection<Holder<T>> findAll(DataComponentType<C> type);
-    static record ComponentStorage<C, T>(Multimap<C, Holder<T>> valueToComponent) {
+    record ComponentStorage<C, T>(Multimap<C, Holder<T>> valueToComponent) {
         public Collection<Holder<T>> findAll(C value);
         public Stream<Holder<T>> findMatching(Predicate<C> predicate);
     }
@@ -184,7 +184,7 @@ public interface DataComponentMap extends Iterable<TypedDataComponent<?>>, DataC
     static Codec<DataComponentMap> makeCodec(Codec<DataComponentType<?>> componentTypeCodec);
     static Codec<DataComponentMap> makeCodecFromMap(Codec<Map<DataComponentType<?>, Object>> mapCodec);
     static DataComponentMap composite(DataComponentMap prototype, DataComponentMap overrides);
-    static Builder builder();
+    static DataComponentMap.Builder builder();
     Set<DataComponentType<?>> keySet();
     default boolean has(DataComponentType<?> type);
     default Iterator<TypedDataComponent<?>> iterator();
@@ -192,14 +192,14 @@ public interface DataComponentMap extends Iterable<TypedDataComponent<?>>, DataC
     default int size();
     default boolean isEmpty();
     default DataComponentMap filter(Predicate<DataComponentType<?>> predicate);
-    public static class Builder {
+    class Builder {
         private Builder();
-        public <T> Builder set(DataComponentType<T> type, T value);
+        public <T> DataComponentMap.Builder set(DataComponentType<T> type, T value);
         <T> void setUnchecked(DataComponentType<T> type, Object value);
-        public Builder addAll(DataComponentMap map);
-        public Builder addValidator(Consumer<DataComponentMap> newValidator);
+        public DataComponentMap.Builder addAll(DataComponentMap map);
+        public DataComponentMap.Builder addValidator(Consumer<DataComponentMap> newValidator);
         public DataComponentMap build();
-        static record SimpleMap(Reference2ObjectMap<DataComponentType<?>, Object> map) implements DataComponentMap {
+        record SimpleMap(Reference2ObjectMap<DataComponentType<?>, Object> map) implements DataComponentMap {
             public <T> T get(DataComponentType<? extends T> type);
             public boolean has(DataComponentType<?> type);
             public Set<DataComponentType<?>> keySet();
@@ -223,34 +223,34 @@ public final class DataComponentPatch {
     public static final StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> DELIMITED_STREAM_CODEC;
     final Reference2ObjectMap<DataComponentType<?>, Object> map;
     DataComponentPatch(Reference2ObjectMap<DataComponentType<?>, Object> map);
-    public static Builder builder();
+    public static DataComponentPatch.Builder builder();
     public <T> T get(DataComponentGetter prototype, DataComponentType<? extends T> type);
     static <T> T getFromPatchAndPrototype(Reference2ObjectMap<DataComponentType<?>, Object> patch, DataComponentGetter prototype, DataComponentType<? extends T> type);
     public int size();
     public DataComponentPatch forget(Predicate<DataComponentType<?>> test);
     public boolean isEmpty();
-    public SplitResult split();
+    public DataComponentPatch.SplitResult split();
     public boolean equals(Object obj);
     public int hashCode();
     public String toString();
     static String toString(Reference2ObjectMap<DataComponentType<?>, Object> map);
-    public static record SplitResult(DataComponentMap added, Set<DataComponentType<?>> removed) {
-        public static final SplitResult EMPTY;
-    }
-    static record PatchKey(DataComponentType<?> type, boolean removed) {
-        public static final Codec<PatchKey> CODEC;
-        public Codec<?> valueCodec();
-    }
     public static class Builder {
         private Builder();
-        public <T> Builder set(DataComponentType<T> type, T value);
-        public <T> Builder remove(DataComponentType<T> type);
-        public <T> Builder set(TypedDataComponent<T> component);
-        public <T> Builder set(Iterable<TypedDataComponent<?>> components);
+        public <T> DataComponentPatch.Builder set(DataComponentType<T> type, T value);
+        public <T> DataComponentPatch.Builder remove(DataComponentType<T> type);
+        public <T> DataComponentPatch.Builder set(TypedDataComponent<T> component);
+        public <T> DataComponentPatch.Builder set(Iterable<TypedDataComponent<?>> components);
         public DataComponentPatch build();
     }
     interface CodecGetter {
         <T> StreamCodec<? super RegistryFriendlyByteBuf, T> apply(DataComponentType<T> type);
+    }
+    record PatchKey(DataComponentType<?> type, boolean removed) {
+        public static final Codec<DataComponentPatch.PatchKey> CODEC;
+        public Codec<?> valueCodec();
+    }
+    public record SplitResult(DataComponentMap added, Set<DataComponentType<?>> removed) {
+        public static final DataComponentPatch.SplitResult EMPTY;
     }
 }
 //// DataComponentType.java
@@ -263,18 +263,18 @@ public interface DataComponentType<T> {
     StreamCodec<RegistryFriendlyByteBuf, DataComponentType<?>> STREAM_CODEC;
     Codec<DataComponentType<?>> PERSISTENT_CODEC;
     Codec<Map<DataComponentType<?>, Object>> VALUE_MAP_CODEC;
-    static <T> Builder<T> builder();
+    static <T> DataComponentType.Builder<T> builder();
     Codec<T> codec();
     default Codec<T> codecOrThrow();
     default boolean isTransient();
     boolean ignoreSwapAnimation();
     StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec();
-    public static class Builder<T> {
-        public Builder<T> persistent(Codec<T> codec);
-        public Builder<T> networkSynchronized(StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec);
-        public Builder<T> cacheEncoding();
+    class Builder<T> {
+        public DataComponentType.Builder<T> persistent(Codec<T> codec);
+        public DataComponentType.Builder<T> networkSynchronized(StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec);
+        public DataComponentType.Builder<T> cacheEncoding();
         public DataComponentType<T> build();
-        public Builder<T> ignoreSwapAnimation();
+        public DataComponentType.Builder<T> ignoreSwapAnimation();
         static class SimpleType<T> implements DataComponentType<T> {
             private SimpleType(Codec<T> codec, StreamCodec<? super RegistryFriendlyByteBuf, T> streamCodec, boolean ignoreSwapAnimation);
             public boolean ignoreSwapAnimation();
@@ -288,7 +288,7 @@ public interface DataComponentType<T> {
 import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.Registry;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -432,6 +432,7 @@ public class DataComponents {
     public static final DataComponentType<Integer> ADDITIONAL_TRADE_COST;
     public static final DataComponentType<Holder<BlockTransformer>> BLOCK_TRANSFORMER;
     public static final DataComponentType<VillagerFood> VILLAGER_FOOD;
+    public static final DataComponentType<Holder<List<DispenseBehavior>>> DISPENSE_BEHAVIOR;
     public static final DataComponentType<ItemEnchantments> STORED_ENCHANTMENTS;
     public static final DataComponentType<DyeColor> DYE;
     public static final DataComponentType<DyedItemColor> DYED_COLOR;
@@ -510,7 +511,6 @@ public class DataComponents {
     public static final DataComponentType<Unit> WAXED;
     public static final DataComponentType<DyeColor> CUSHION_COLOR;
     public static final DataComponentMap COMMON_ITEM_COMPONENTS;
-    public static DataComponentType<?> bootstrap(Registry<DataComponentType<?>> registry);
 }
 //// PatchedDataComponentMap.java
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
@@ -554,12 +554,12 @@ final class Removed {
 //// TypedDataComponent.java
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
-import java.util.Map;
+import java.util.Map.Entry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 public record TypedDataComponent<T>(DataComponentType<T> type, T value) {
     public static final StreamCodec<RegistryFriendlyByteBuf, TypedDataComponent<?>> STREAM_CODEC;
-    static TypedDataComponent<?> fromEntryUnchecked(Map.Entry<DataComponentType<?>, Object> entry);
+    static TypedDataComponent<?> fromEntryUnchecked(Entry<DataComponentType<?>, Object> entry);
     public static <T> TypedDataComponent<T> createUnchecked(DataComponentType<T> type, Object value);
     public void applyTo(PatchedDataComponentMap components);
     public <D> DataResult<D> encodeValue(DynamicOps<D> ops);

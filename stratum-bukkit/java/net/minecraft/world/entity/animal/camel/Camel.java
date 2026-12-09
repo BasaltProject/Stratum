@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.animal.camel;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -249,7 +250,7 @@ public class Camel extends AbstractHorse {
             }
         }
     }
-    class CamelLookControl extends LookControl {
+    class CamelLookControl extends StandardLookControl {
         private CamelLookControl() {
             super(Camel.this);
         }
@@ -280,5 +281,8 @@ public class Camel extends AbstractHorse {
     }
     public void openCustomInventoryScreen(Player player) {
         super.openCustomInventoryScreen(player);
+    }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        return super.getSaddleEquipSound();
     }
 }

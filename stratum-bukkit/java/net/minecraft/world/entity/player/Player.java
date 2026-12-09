@@ -74,6 +74,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.google.common.base.MoreObjects.ToStringHelper;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.level.material.Fluid;
 public abstract class Player extends Avatar implements ContainerUser {
     @Override
     public org.bukkit.craftbukkit.entity.CraftHumanEntity getBukkitEntity() {
@@ -830,4 +833,21 @@ public abstract class Player extends Avatar implements ContainerUser {
     private Abilities abilitiesView;
     private net.minecraft.world.item.ItemCooldowns cooldownsView;
 
+    public static final int INTERPOLATION_TICKS = 3;
+    protected InterpolationHandler createInterpolationHandler() {
+        return super.createInterpolationHandler();
+    }
+    protected void onEnterFluid(Holder<Fluid> fluid) {
+        }
+    public boolean isPushedByExplosions() {
+        return super.isPushedByExplosions();
+    }
+    public void cancelUsingItem() {
+    }
+    protected ToStringHelper debugInfoBuilder(boolean includeLevelName) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.player.Player#debugInfoBuilder");
+    }
+    public String debugInfo(boolean includeLevelName) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.player.Player#debugInfo");
+    }
 }

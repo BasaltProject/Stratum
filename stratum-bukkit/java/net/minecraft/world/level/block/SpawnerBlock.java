@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
 
 public class SpawnerBlock extends BaseEntityBlock {
     protected SpawnerBlock(int index) {
@@ -28,5 +29,8 @@ public class SpawnerBlock extends BaseEntityBlock {
     }
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         super.spawnAfterBreak(state, level, pos, tool, dropExperience);
+    }
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker) {
+        super.spawnAfterBreak(state, level, pos, tool, dropExperience, breaker);
     }
 }

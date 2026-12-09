@@ -64,7 +64,6 @@ public record AttributeType<Value>(Codec<Value> valueCodec, Map<AttributeModifie
 //// AttributeTypes.java
 import com.mojang.serialization.Codec;
 import java.util.List;
-import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.TriState;
 import net.minecraft.world.entity.schedule.Activity;
@@ -89,7 +88,6 @@ public interface AttributeTypes {
     AttributeType<AmbientSounds> AMBIENT_SOUNDS;
     AttributeType<MobSpawnSettings> MOB_SPAWN_SETTINGS;
     Codec<AttributeType<?>> CODEC;
-    static AttributeType<?> bootstrap(Registry<AttributeType<?>> registry);
     static <Value> AttributeType<Value> register(String name, AttributeType<Value> type);
 }
 //// BackgroundMusic.java
@@ -114,7 +112,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-public record BedRule(Rule canSleep, Rule canSetSpawn, boolean destroyOnUse, boolean destroyOnLeave, Optional<Component> errorMessage) {
+public record BedRule(BedRule.Rule canSleep, BedRule.Rule canSetSpawn, boolean destroyOnUse, boolean destroyOnLeave, Optional<Component> errorMessage) {
     public static final BedRule CAN_SLEEP_WHEN_DARK;
     public static final BedRule DESTROY_ON_USE;
     public static final BedRule DESTROY_ON_LEAVE;
@@ -122,9 +120,9 @@ public record BedRule(Rule canSleep, Rule canSetSpawn, boolean destroyOnUse, boo
     public boolean canSleep(Level level);
     public boolean canSetSpawn(Level level);
     public Player.BedSleepingProblem asProblem();
-    public static enum Rule implements StringRepresentable {
+    public enum Rule implements StringRepresentable {
         ALWAYS, WHEN_DARK, NEVER;
-        public static final Codec<Rule> CODEC;
+        public static final Codec<BedRule.Rule> CODEC;
         public boolean test(Level level);
         public String getSerializedName();
     }
@@ -132,8 +130,8 @@ public record BedRule(Rule canSleep, Rule canSetSpawn, boolean destroyOnUse, boo
 //// EnvironmentAttribute.java
 import com.mojang.serialization.Codec;
 public class EnvironmentAttribute<Value> {
-    private EnvironmentAttribute(AttributeType<Value> type, Value defaultValue, AttributeRange<Value> valueRange, boolean isSyncable, boolean isPositional, boolean isSpatiallyInterpolated, boolean fullResolutionBiomes);
-    public static <Value> Builder<Value> builder(AttributeType<Value> type);
+    private EnvironmentAttribute(AttributeType<Value> type, Value defaultValue, AttributeRange<Value> valueRange, boolean isSyncable, boolean isPositional, boolean isSpatiallyInterpolated);
+    public static <Value> EnvironmentAttribute.Builder<Value> builder(AttributeType<Value> type);
     public AttributeType<Value> type();
     public Value defaultValue();
     public Codec<Value> valueCodec();
@@ -141,30 +139,49 @@ public class EnvironmentAttribute<Value> {
     public boolean isSyncable();
     public boolean isPositional();
     public boolean isSpatiallyInterpolated();
-    public boolean isFullResolutionBiomes();
     public String toString();
     public static class Builder<Value> {
         public Builder(AttributeType<Value> type);
-        public Builder<Value> defaultValue(Value defaultValue);
-        public Builder<Value> valueRange(AttributeRange<Value> valueRange);
-        public Builder<Value> syncable();
-        public Builder<Value> notPositional();
-        public Builder<Value> spatiallyInterpolated();
-        public Builder<Value> fullResolutionBiomes();
+        public EnvironmentAttribute.Builder<Value> defaultValue(Value defaultValue);
+        public EnvironmentAttribute.Builder<Value> valueRange(AttributeRange<Value> valueRange);
+        public EnvironmentAttribute.Builder<Value> syncable();
+        public EnvironmentAttribute.Builder<Value> notPositional();
+        public EnvironmentAttribute.Builder<Value> spatiallyInterpolated();
         public EnvironmentAttribute<Value> build();
     }
+}
+//// EnvironmentAttributeDebugFormat.java
+import net.minecraft.world.attribute.modifier.AttributeModifier;
+public final class EnvironmentAttributeDebugFormat {
+    private EnvironmentAttributeDebugFormat();
+    public static <Value> String describeModifier(AttributeType<Value> type, AttributeModifier<?, ?> modifier, Object argument);
+    public static String describeValue(Object value);
+}
+//// EnvironmentAttributeDebugger.java
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+public final class EnvironmentAttributeDebugger {
+    private EnvironmentAttributeDebugger();
+    public static void setLayerDisabled(Level level, EnvironmentAttribute<?> attribute, int layerIndex, boolean disabled);
+    public static <Value> EnvironmentAttributeLayerValues getValuePerLayer(Level level, EnvironmentAttribute<Value> attribute, Vec3 pos);
 }
 //// EnvironmentAttributeLayer.java
 import net.minecraft.world.phys.Vec3;
 public interface EnvironmentAttributeLayer<Value> {
-    public interface Constant<Value> extends EnvironmentAttributeLayer<Value> {
+    interface Constant<Value> extends EnvironmentAttributeLayer<Value> {
         Value applyConstant(Value baseValue);
     }
-    public interface Positional<Value> extends EnvironmentAttributeLayer<Value> {
+    interface Positional<Value> extends EnvironmentAttributeLayer<Value> {
         Value applyPositional(Value baseValue, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator);
     }
-    public interface TimeBased<Value> extends EnvironmentAttributeLayer<Value> {
+    interface TimeBased<Value> extends EnvironmentAttributeLayer<Value> {
         Value applyTimeBased(Value baseValue, int cacheTickId);
+    }
+}
+//// EnvironmentAttributeLayerValues.java
+import java.util.List;
+public record EnvironmentAttributeLayerValues(List<EnvironmentAttributeLayerValues.LayerValue> layers, Object finalValue) {
+    public record LayerValue(int layerIndex, String kind, String modifier, Object value, boolean disabled) {
     }
 }
 //// EnvironmentAttributeMap.java
@@ -177,24 +194,24 @@ public final class EnvironmentAttributeMap {
     public static final Codec<EnvironmentAttributeMap> CODEC;
     public static final Codec<EnvironmentAttributeMap> NETWORK_CODEC;
     public static final Codec<EnvironmentAttributeMap> CODEC_ONLY_POSITIONAL;
-    private EnvironmentAttributeMap(Map<EnvironmentAttribute<?>, Entry<?, ?>> entries);
-    public static Builder builder();
-    public <Value> Entry<Value, ?> get(EnvironmentAttribute<Value> attribute);
+    private EnvironmentAttributeMap(Map<EnvironmentAttribute<?>, EnvironmentAttributeMap.Entry<?, ?>> entries);
+    public static EnvironmentAttributeMap.Builder builder();
+    public <Value> EnvironmentAttributeMap. Entry<Value, ?> get(EnvironmentAttribute<Value> attribute);
     public <Value> Value applyModifier(EnvironmentAttribute<Value> attribute, Value baseValue);
     public boolean contains(EnvironmentAttribute<?> attribute);
     public Set<EnvironmentAttribute<?>> keySet();
     public boolean equals(Object obj);
     public int hashCode();
     public String toString();
-    public static record Entry<Value, Argument>(Argument argument, AttributeModifier<Value, Argument> modifier) {
-        public Value applyModifier(Value subject);
-    }
     public static class Builder {
         private Builder();
-        public Builder putAll(EnvironmentAttributeMap map);
-        public <Value, Parameter> Builder modify(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Parameter> modifier, Parameter value);
-        public <Value> Builder set(EnvironmentAttribute<Value> attribute, Value value);
+        public EnvironmentAttributeMap.Builder putAll(EnvironmentAttributeMap map);
+        public <Value, Parameter> EnvironmentAttributeMap.Builder modify(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Parameter> modifier, Parameter value);
+        public <Value> EnvironmentAttributeMap.Builder set(EnvironmentAttribute<Value> attribute, Value value);
         public EnvironmentAttributeMap build();
+    }
+    public record Entry<Value, Argument>(Argument argument, AttributeModifier<Value, Argument> modifier) {
+        public Value applyModifier(Value subject);
     }
 }
 //// EnvironmentAttributeProbe.java
@@ -229,39 +246,48 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.timeline.Timeline;
 public class EnvironmentAttributeSystem implements EnvironmentAttributeReader {
     private EnvironmentAttributeSystem(Map<EnvironmentAttribute<?>, List<EnvironmentAttributeLayer<?>>> layersByAttribute);
-    public static Builder builder();
+    public static EnvironmentAttributeSystem.Builder builder();
     public void invalidateTickCache();
+    void setLayerDisabled(EnvironmentAttribute<?> attribute, int layerIndex, boolean disabled);
     public <Value> Value getDimensionValue(EnvironmentAttribute<Value> attribute);
     public <Value> Value getValue(EnvironmentAttribute<Value> attribute, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator);
+    <Value> EnvironmentAttributeLayerValues getValuePerLayer(EnvironmentAttribute<Value> attribute, Vec3 pos, SpatialAttributeInterpolator biomeInterpolator);
     <Value> Value getConstantBaseValue(EnvironmentAttribute<Value> attribute);
     boolean isAffectedByPosition(EnvironmentAttribute<?> attribute);
+    record BiomeLayer<Value>(EnvironmentAttribute<Value> attribute, BiomeResolver biomeResolver) implements EnvironmentAttributeLayer.Positional<Value> {
+        public Value applyPositional(Value baseValue, Vec3 pos, SpatialAttributeInterpolator biomeWeights);
+    }
     public static class Builder {
         private Builder();
-        public Builder addDefaultLayers(Level level);
-        public Builder addStaticLayers(LevelAccessor level);
-        public Builder addDynamicLayers(Level level);
-        public Builder addConstantLayer(EnvironmentAttributeMap attributeMap);
-        public <Value> Builder addConstantLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Constant<Value> layer);
-        public <Value> Builder addTimeBasedLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.TimeBased<Value> layer);
-        public <Value> Builder addPositionalLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Positional<Value> layer);
-        public Builder addTimelineLayer(Holder<Timeline> timeline, ClockManager clockManager);
+        public EnvironmentAttributeSystem.Builder addDefaultLayers(Level level);
+        public EnvironmentAttributeSystem.Builder addStaticLayers(LevelAccessor level);
+        public EnvironmentAttributeSystem.Builder addDynamicLayers(Level level);
+        public EnvironmentAttributeSystem.Builder addConstantLayer(EnvironmentAttributeMap attributeMap);
+        public <Value> EnvironmentAttributeSystem.Builder addConstantLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Constant<Value> layer);
+        public <Value> EnvironmentAttributeSystem.Builder addTimeBasedLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.TimeBased<Value> layer);
+        public <Value> EnvironmentAttributeSystem.Builder addPositionalLayer(EnvironmentAttribute<Value> attribute, EnvironmentAttributeLayer.Positional<Value> layer);
+        public EnvironmentAttributeSystem.Builder addTimelineLayer(Holder<Timeline> timeline, ClockManager clockManager);
         public EnvironmentAttributeSystem build();
+    }
+    record ConstantLayer<Value>(EnvironmentAttributeMap.Entry<Value, ?> entry) implements EnvironmentAttributeLayer.Constant<Value> {
+        public Value applyConstant(Value baseValue);
     }
     static class ValueSampler<Value> {
         private ValueSampler(EnvironmentAttribute<Value> attribute, Value baseValue, List<EnvironmentAttributeLayer<Value>> layers, boolean isAffectedByPosition);
         public void invalidateTickCache();
         public Value getDimensionValue();
         public Value getValue(Vec3 pos, SpatialAttributeInterpolator biomeInterpolator);
+        public EnvironmentAttributeLayerValues getValuePerLayer(Vec3 pos, SpatialAttributeInterpolator biomeInterpolator);
     }
 }
 //// EnvironmentAttributes.java
 import com.mojang.serialization.Codec;
 import java.util.List;
-import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.TriState;
 import net.minecraft.world.entity.schedule.Activity;
@@ -287,6 +313,7 @@ public interface EnvironmentAttributes {
     EnvironmentAttribute<Float> STAR_ANGLE;
     EnvironmentAttribute<MoonPhase> MOON_PHASE;
     EnvironmentAttribute<Float> STAR_BRIGHTNESS;
+    EnvironmentAttribute<Boolean> HAS_SKY_OCCLUDER;
     EnvironmentAttribute<Vector3fc> BLOCK_LIGHT_TINT;
     EnvironmentAttribute<Vector3fc> SKY_LIGHT_COLOR;
     EnvironmentAttribute<Float> SKY_LIGHT_FACTOR;
@@ -322,17 +349,13 @@ public interface EnvironmentAttributes {
     EnvironmentAttribute<Activity> VILLAGER_ACTIVITY;
     EnvironmentAttribute<Activity> BABY_VILLAGER_ACTIVITY;
     Codec<EnvironmentAttribute<?>> CODEC;
-    static EnvironmentAttribute<?> bootstrap(Registry<EnvironmentAttribute<?>> registry);
 }
 //// GaussianSampler.java
 import net.minecraft.world.phys.Vec3;
 public class GaussianSampler {
-    public static <V> void sample(Vec3 position, Sampler<V> sampler, Accumulator<V> accumulator);
-    public interface Accumulator<V> {
-        void accumulate(double weight, V value);
-    }
-    public interface Sampler<V> {
-        V get(int x, int y, int z);
+    public static void sample(Vec3 position, GaussianSampler.Accumulator accumulator);
+    public interface Accumulator {
+        void accumulate(int sampleX, int sampleY, int sampleZ, double weight);
     }
 }
 //// LerpFunction.java
@@ -349,15 +372,18 @@ public interface LerpFunction<T> {
     static LerpFunction<Integer> ofColor();
     static LerpFunction<Vector3fc> ofColorVec3();
     static LerpFunction<Vector4fc> ofColorVec4();
-    static <T> LerpFunction<List<T>> ofListCrossFade(AlphaScaler<T> scaler);
+    static <T> LerpFunction<List<T>> ofListCrossFade(LerpFunction.AlphaScaler<T> scaler);
     T apply(float alpha, T from, T to);
-    public interface AlphaScaler<T> {
+    interface AlphaScaler<T> {
         T apply(T item, float alpha);
     }
 }
 //// SpatialAttributeInterpolator.java
+import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.phys.Vec3;
 public class SpatialAttributeInterpolator {
     public void clear();
+    public SpatialAttributeInterpolator sampleBiomes(BiomeResolver biomeResolver, Vec3 position);
     public SpatialAttributeInterpolator accumulate(double weight, EnvironmentAttributeMap attributes);
     public <Value> Value applyAttributeLayer(EnvironmentAttribute<Value> attribute, Value baseValue);
 }
@@ -366,9 +392,9 @@ import net.minecraft.world.level.Level;
 public class WeatherAttributes {
     public static final EnvironmentAttributeMap RAIN;
     public static final EnvironmentAttributeMap THUNDER;
-    public static void addBuiltinLayers(EnvironmentAttributeSystem.Builder system, WeatherAccess weatherAccess);
+    public static void addBuiltinLayers(EnvironmentAttributeSystem.Builder builder, WeatherAttributes.WeatherAccess weatherAccess);
     public interface WeatherAccess {
-        static WeatherAccess from(Level level);
+        static WeatherAttributes.WeatherAccess from(Level level);
         float rainLevel();
         float thunderLevel();
     }

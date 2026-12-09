@@ -20,7 +20,7 @@ public class ActiveProfiler implements ProfileCollector {
     public void incrementCounter(String name, int amount);
     public void incrementCounter(Supplier<String> name, int amount);
     public ProfileResults getResults();
-    public PathEntry getEntry(String path);
+    public ActiveProfiler. PathEntry getEntry(String path);
     public Set<Pair<String, MetricCategory>> getChartedPaths();
     public static class PathEntry implements ProfilerPathEntry {
         public long getDuration();
@@ -127,7 +127,7 @@ public interface ProfileResults {
 //// Profiler.java
 public final class Profiler {
     private Profiler();
-    public static Scope use(ProfilerFiller filler);
+    public static Profiler.Scope use(ProfilerFiller filler);
     public static ProfilerFiller get();
     public interface Scope extends AutoCloseable {
         void close();
@@ -156,7 +156,7 @@ public interface ProfilerFiller {
     default void incrementCounter(Supplier<String> name);
     void incrementCounter(Supplier<String> name, int amount);
     static ProfilerFiller combine(ProfilerFiller first, ProfilerFiller second);
-    public static class CombinedProfileFiller implements ProfilerFiller {
+    class CombinedProfileFiller implements ProfilerFiller {
         public CombinedProfileFiller(ProfilerFiller first, ProfilerFiller second);
         public void startTick();
         public void endTick();

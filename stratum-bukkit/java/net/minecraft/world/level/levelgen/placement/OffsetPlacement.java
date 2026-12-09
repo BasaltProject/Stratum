@@ -9,6 +9,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.TrapezoidInt;
+import net.minecraft.util.InclusiveRange;
 
 public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) implements PlacementModifier {
     public static final MapCodec<OffsetPlacement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.placement.OffsetPlacement.class, "CODEC");
@@ -50,5 +51,8 @@ public record OffsetPlacement(IntProvider x, IntProvider y, IntProvider z) imple
 
     public MapCodec<OffsetPlacement> codec() {
         return CODEC;
+    }
+    public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.OffsetPlacement#modifyXzDomain");
     }
 }

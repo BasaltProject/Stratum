@@ -97,6 +97,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Team;
 import org.joml.Quaternionf;
+import com.google.common.collect.ImmutableList.Builder;
+import java.util.function.BooleanSupplier;
 
 public class Entity implements Nameable, EntityAccess, ScoreHolder, SyncedDataHolder, DataComponentGetter, ItemOwner, SlotProvider, DebugValueSource, TypedInstance<EntityType<?>> {
     public long activatedTick;
@@ -2404,4 +2406,43 @@ public class Entity implements Nameable, EntityAccess, ScoreHolder, SyncedDataHo
     private final VecDeltaCodec positionCodec = new VecDeltaCodec();
     private DamageSources damageSourcesCache;
 
+    protected void applyEffectsFromBlocks(List<Entity.Movement> movements, boolean accumulateFallDistace) {
+    }
+    protected void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock) {
+    }
+    public void playSound(Holder<SoundEvent> sound, float volume, float pitch) {
+    }
+    public void playSound(Holder<SoundEvent> sound) {
+    }
+    public void updateFallDistanceAndCheckFallDamageForClientControlledEntity(Vec3 movement, boolean onGround) {
+    }
+    protected void updateFallDistanceAndCheckFallDamage(double movementY, boolean onGround, BlockState state, BlockPos pos) {
+    }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+    }
+    public boolean isInSwimmableLiquid() {
+        return false;
+    }
+    protected void onEnterFluid(Holder<Fluid> fluid) {
+    }
+    public void lerpHeadTo(float yRot) {
+    }
+    public void freezeForTicks(int numberOfTicks) {
+    }
+    public boolean isPushedByExplosions() {
+        return false;
+    }
+    public boolean isPartOfSameEntityGraph(Entity other) {
+        return false;
+    }
+    public Entity getGraphRoot() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.Entity#getGraphRoot");
+    }
+    public Entity getControllingPassengerOrSelf() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.Entity#getControllingPassengerOrSelf");
+    }
+    public void addDeltaMovement(double xd, double yd, double zd) {
+    }
+    public void setSynchronizedRandomSeed(RandomSource random) {
+    }
 }

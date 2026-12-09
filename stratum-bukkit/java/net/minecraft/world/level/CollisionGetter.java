@@ -136,4 +136,13 @@ public interface CollisionGetter extends BlockGetter {
         }
         return net.minecraft.world.phys.shapes.Shapes.join(allowedCenters, blocked, net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST).closestPointTo(preferredCenter);
     }
+    default boolean noCollision(double x, double z, AABB aabb) {
+        return false;
+    }
+    default boolean noCollision(double x, double z, AABB aabb, boolean alwaysCollideWithFluids) {
+        return false;
+    }
+    default boolean noBorderCollision(double x, double z, AABB aabb) {
+        return false;
+    }
 }

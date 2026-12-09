@@ -13,13 +13,24 @@ import net.minecraft.commands.arguments.coordinates.WorldCoordinate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-public class AngleArgument implements ArgumentType<AngleArgument.SingleAngle> {
+public class AngleArgument implements SerializableArgument.ContextFree<AngleArgument.SingleAngle> {
+    public static final SerializableArgument.Type<AngleArgument> TYPE = SerializableArgument.singletonType(new AngleArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private AngleArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("0", "~", "~-5");
     public static final SimpleCommandExceptionType ERROR_NOT_COMPLETE = new SimpleCommandExceptionType(Component.translatable("argument.angle.incomplete"));
     public static final SimpleCommandExceptionType ERROR_INVALID_ANGLE = new SimpleCommandExceptionType(Component.translatable("argument.angle.invalid"));
 
-    public static AngleArgument angle() {
-        return new AngleArgument();
+    public static ArgumentType<AngleArgument.SingleAngle> angle() {
+        return new AngleArgument().toBrigadier();
     }
 
     public static float getAngle(CommandContext<CommandSourceStack> context, String name) {

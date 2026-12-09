@@ -40,5 +40,11 @@ public interface PlainTextContents extends ComponentContents {
         public String toString() {
             return "literal{" + text + "}";
         }
-    }
+            public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+            return java.util.Optional.empty();
+        }
+        public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+            return java.util.Optional.empty();
+        }
+}
 }

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,13 +11,21 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
-public class HexColorArgument implements ArgumentType<Integer> {
+public class HexColorArgument implements SerializableArgument.ContextFree<Integer> {
+    public static final SerializableArgument.Type<HexColorArgument> TYPE = SerializableArgument.singletonType(new HexColorArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     public static final DynamicCommandExceptionType ERROR_INVALID_HEX = new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(value -> new com.mojang.brigadier.LiteralMessage("Invalid hex color: " + value));
     private HexColorArgument() {
         
     }
-    public static HexColorArgument hexColor() {
-        return new HexColorArgument();
+    public static ArgumentType<Integer> hexColor() {
+        return new HexColorArgument().toBrigadier();
     }
     public static Integer getHexColor(CommandContext<CommandSourceStack> context, String name) {
         return context.getArgument(name, Integer.class);
@@ -35,7 +44,7 @@ public class HexColorArgument implements ArgumentType<Integer> {
             throw ERROR_INVALID_HEX.createWithContext(reader, text);
         }
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         return Suggestions.empty();
     }
     public Collection<String> getExamples() {

@@ -14,6 +14,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.data.worldgen.BootstrapContext;
 public record ChatType(ChatTypeDecoration chat, ChatTypeDecoration narration) {
     public static final Codec<ChatType> DIRECT_CODEC = RecordCodecBuilder.create(i -> i.group(
         ChatTypeDecoration.CODEC.fieldOf("chat").forGetter(ChatType::chat),
@@ -68,5 +70,8 @@ public record ChatType(ChatTypeDecoration chat, ChatTypeDecoration narration) {
         public Bound withTargetName(Component targetName) {
             return new Bound(chatType, name, Optional.of(targetName));
         }
+    }
+    public static ChatType.Bound bind(ResourceKey<ChatType> chatType, HolderGetter.Provider registryAccess, Component name) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.chat.ChatType#bind");
     }
 }

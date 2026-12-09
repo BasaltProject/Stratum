@@ -7,6 +7,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.WritableRegistry;
 
 public class BuiltinTestFunctions implements TestFunctionLoader {
     public static final ResourceKey<Consumer<GameTestHelper>> ALWAYS_PASS = ResourceKey.create(Registries.TEST_FUNCTION, Identifier.withDefaultNamespace("always_pass"));
@@ -19,5 +20,7 @@ public class BuiltinTestFunctions implements TestFunctionLoader {
     @Override
     public void load(BiConsumer<ResourceKey<Consumer<GameTestHelper>>, Consumer<GameTestHelper>> register) {
         register.accept(ALWAYS_PASS, ALWAYS_PASS_INSTANCE);
+    }
+    public static void bootstrap(WritableRegistry<Consumer<GameTestHelper>> registry) {
     }
 }

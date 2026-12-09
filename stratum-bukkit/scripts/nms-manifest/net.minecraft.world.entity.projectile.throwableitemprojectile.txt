@@ -22,6 +22,22 @@ public abstract class AbstractThrownPotion extends ThrowableItemProjectile {
     protected abstract void onHitAsPotion(ServerLevel level, ItemStack potionItem, HitResult hitResult);
     public DoubleDoubleImmutablePair calculateHorizontalHurtKnockbackDirection(LivingEntity hurtEntity, DamageSource damageSource);
 }
+//// IceBall.java
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+public class IceBall extends ThrowableBallProjectile {
+    public IceBall(EntityType<? extends IceBall> type, Level level);
+    public IceBall(Level level, LivingEntity mob, ItemStack itemStack);
+    public IceBall(Level level, double x, double y, double z, ItemStack itemStack);
+    protected Item getDefaultItem();
+    protected int getDamage(EntityHitResult hitResult);
+    protected SoundEvent getHitSound();
+}
 //// Snowball.java
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,15 +45,33 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
-public class Snowball extends ThrowableItemProjectile {
+public class Snowball extends ThrowableBallProjectile {
     public Snowball(EntityType<? extends Snowball> type, Level level);
     public Snowball(Level level, LivingEntity mob, ItemStack itemStack);
     public Snowball(Level level, double x, double y, double z, ItemStack itemStack);
     protected Item getDefaultItem();
+    protected int getDamage(EntityHitResult hitResult);
+}
+//// ThrowableBallProjectile.java
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+public abstract class ThrowableBallProjectile extends ThrowableItemProjectile {
+    public ThrowableBallProjectile(EntityType<? extends ThrowableItemProjectile> type, Level level);
+    public ThrowableBallProjectile(EntityType<? extends ThrowableItemProjectile> type, LivingEntity mob, Level level, ItemStack itemStack);
+    public ThrowableBallProjectile(EntityType<? extends ThrowableItemProjectile> type, double x, double y, double z, Level level, ItemStack itemStack);
+    protected abstract int getDamage(EntityHitResult hitResult);
+    protected ParticleOptions getParticle();
     public void handleEntityEvent(byte id);
     protected void onHitEntity(EntityHitResult hitResult);
     protected void onHit(HitResult hitResult);
+    protected SoundEvent getHitSound();
+    public ItemStack getWeaponItem();
 }
 //// ThrowableItemProjectile.java
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -79,6 +113,7 @@ public class ThrownEgg extends ThrowableItemProjectile {
     protected Item getDefaultItem();
 }
 //// ThrownEnderpearl.java
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
@@ -102,7 +137,7 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
     public void tick();
     public Entity teleport(TeleportTransition transition);
     public boolean canTeleport(Level from, Level to);
-    protected void onInsideBlock(BlockState state);
+    protected void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock);
     public void onRemoval(Entity.RemovalReason reason);
     public void onAboveBubbleColumn(boolean dragDown, BlockPos pos);
     public void onInsideBubbleColumn(boolean dragDown);

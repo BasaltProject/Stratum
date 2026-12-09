@@ -131,4 +131,6 @@ public interface ClientGamePacketListener extends ClientCommonPacketListener, Cl
     void handleDebugEvent(ClientboundDebugEventPacket packet);
     void handleGameTestHighlightPos(ClientboundGameTestHighlightPosPacket packet);
     void handleLowDiskSpaceWarning(ClientboundLowDiskSpaceWarningPacket packet);
+    default void handleAddEntityMotion(ClientboundAddEntityMotionPacket packet) {
+    }
 }

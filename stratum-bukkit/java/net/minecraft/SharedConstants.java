@@ -8,7 +8,7 @@ import net.minecraft.world.level.ChunkPos;
 public class SharedConstants {
     private static WorldVersion kVersion = new WorldVersion() {
         private final net.minecraft.world.level.storage.DataVersion data =
-            new net.minecraft.world.level.storage.DataVersion(5023, "main");
+            new net.minecraft.world.level.storage.DataVersion(5136, "main");
 
         @Override
         public net.minecraft.world.level.storage.DataVersion dataVersion() {
@@ -17,17 +17,17 @@ public class SharedConstants {
 
         @Override
         public String id() {
-            return "26.3";
+            return "26.4";
         }
 
         @Override
         public String name() {
-            return "26.3";
+            return "26.4";
         }
 
         @Override
         public int protocolVersion() {
-            return 777;
+            return 778;
         }
 
         @Override
@@ -54,9 +54,9 @@ public class SharedConstants {
         return kVersion;
     }
     public static final boolean SNAPSHOT = false;
-    public static final int WORLD_VERSION = 5023;
+    public static final int WORLD_VERSION = 5136;
     public static final String SERIES = "main";
-    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 777;
+    public static final int RELEASE_NETWORK_PROTOCOL_VERSION = 778;
     public static final int SNAPSHOT_NETWORK_PROTOCOL_VERSION = 338;
     public static final int SNBT_NAG_VERSION = 4997;
     public static final boolean CRASH_EAGERLY = false;
@@ -193,4 +193,7 @@ public class SharedConstants {
         }
         return debugGenerateSquareTerrainWithoutNoise && (x > 8192 || x < 0 || z > 1024 || z < 0);
     }
+    public static final boolean DEBUG_LARGE_SPELEOTHEM = false;
+    public static final boolean DEBUG_DISABLE_RUNTIME_MONOMORPHIZATION = false;
+    public static final boolean DEBUG_DUMP_RUNTIME_MONOMORPHIC_CLASSES = false;
 }

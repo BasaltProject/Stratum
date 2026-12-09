@@ -402,4 +402,10 @@ public class AABB {
             return new AABB(this.minX, this.minY, this.minZ, this.maxX, this.maxY, this.maxZ);
         }
     }
+    public static AABB ofRadius(Vec3 center, double xAdd, double yAdd, double zAdd) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.phys.AABB#ofRadius");
+    }
+    public static AABB sizedAround(Vec3 center, double negativeSizeX, double negativeSizeY, double negativeSizeZ, double positiveSizeX, double positiveSizeY, double positiveSizeZ) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.phys.AABB#sizedAround");
+    }
 }

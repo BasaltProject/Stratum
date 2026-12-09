@@ -41,7 +41,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-public abstract class AbstractHorse extends Animal implements PlayerRideableJumping, HasCustomInventoryScreen, OwnableEntity {
+import net.minecraft.world.entity.Saddleable;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+public abstract class AbstractHorse extends Animal implements PlayerRideableJumping, HasCustomInventoryScreen, OwnableEntity, Saddleable {
     public static final int CHEST_SLOT_OFFSET = 499;
     public static final int INVENTORY_SLOT_OFFSET = 500;
     public static final double BREEDING_CROSS_FACTOR = 0.15;
@@ -374,4 +376,9 @@ public abstract class AbstractHorse extends Animal implements PlayerRideableJump
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) {
         return super.getPassengerAttachmentPoint(passenger, dimensions, scale);
     }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.animal.equine.AbstractHorse#getSaddleEquipSound");
+    }
+    protected void playGallopSound(BlockSoundSet blockSoundSet) {
+        }
 }

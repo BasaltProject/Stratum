@@ -47,7 +47,7 @@ public class DoubleBlockCombiner {
     }
     public interface NeighborCombineResult<S> {
         <T> T apply(Combiner<? super S, T> callback);
-        public static final class Double<S> implements NeighborCombineResult<S> {
+        public static final class Double<S> implements DoubleBlockCombiner.NeighborCombineResult<S> {
             private final S first;
             private final S second;
             public Double(S first, S second) {
@@ -58,7 +58,7 @@ public class DoubleBlockCombiner {
                 return callback.acceptDouble(first, second);
             }
         }
-        public static final class Single<S> implements NeighborCombineResult<S> {
+        public static final class Single<S> implements DoubleBlockCombiner.NeighborCombineResult<S> {
             private final S single;
             public Single(S single) {
                 this.single = single;

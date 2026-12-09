@@ -47,6 +47,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.codec.EnumStreamCodec;
 public class Parrot extends ShoulderRidingEntity {
     private BlockPos jukeboxPos;
     private boolean partyParrot;
@@ -275,4 +276,6 @@ public class Parrot extends ShoulderRidingEntity {
             return null;
         }
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

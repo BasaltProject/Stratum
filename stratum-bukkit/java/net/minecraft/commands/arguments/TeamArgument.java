@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -15,12 +16,23 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.scores.PlayerTeam;
 
-public class TeamArgument implements ArgumentType<String> {
+public class TeamArgument implements SerializableArgument.ContextFree<String> {
+    public static final SerializableArgument.Type<TeamArgument> TYPE = SerializableArgument.singletonType(new TeamArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private TeamArgument() {
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "123");
     private static final DynamicCommandExceptionType ERROR_TEAM_NOT_FOUND = new DynamicCommandExceptionType(name -> new LiteralMessage("Unknown team '" + name + "'"));
 
-    public static TeamArgument team() {
-        return new TeamArgument();
+    public static ArgumentType<String> team() {
+        return new TeamArgument().toBrigadier();
     }
 
     public static PlayerTeam getTeam(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
@@ -36,7 +48,7 @@ public class TeamArgument implements ArgumentType<String> {
         return reader.readUnquotedString();
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         if (contextBuilder.getSource() instanceof CommandSourceStack source) {
             source.getServer().getScoreboard().getTeamNames().stream()
                 .filter(each -> each.startsWith(builder.getRemaining())).forEach(builder::suggest);

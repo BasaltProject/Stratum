@@ -22,4 +22,5 @@ public interface BlockPredicateType<P extends BlockPredicate> {
     static <P extends BlockPredicate> BlockPredicateType<P> of(MapCodec<P> codec) {
         return () -> codec;
     }
+    BlockPredicateType<BelowHeightmapPredicate> BELOW_HEIGHTMAP = null;
 }

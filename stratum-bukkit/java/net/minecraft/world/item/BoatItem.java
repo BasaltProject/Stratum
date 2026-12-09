@@ -33,6 +33,10 @@ import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.tags.*;
 
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 public class BoatItem extends Item {
     private final EntityType<? extends AbstractBoat> entityType;
 
@@ -91,5 +95,9 @@ public class BoatItem extends Item {
             }
         }
         return boat;
+    }
+    public BoatItem(Item.Properties properties) {
+        super((net.minecraft.resources.Identifier) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.BoatItem#<init>");
     }
 }

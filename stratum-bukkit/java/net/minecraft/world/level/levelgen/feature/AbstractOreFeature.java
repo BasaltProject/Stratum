@@ -64,4 +64,7 @@ public abstract class AbstractOreFeature implements Feature {
         }
         return false;
     }
+    public boolean checkAirExposure(Function<BlockPos, BlockState> blockGetter, RandomSource random, BlockPos.MutableBlockPos orePos) {
+        return false;
+    }
 }

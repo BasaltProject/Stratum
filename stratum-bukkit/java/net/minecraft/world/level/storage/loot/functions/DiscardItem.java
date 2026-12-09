@@ -6,6 +6,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class DiscardItem extends LootItemConditionalFunction {
     public static final MapCodec<DiscardItem> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.DiscardItem.class, "MAP_CODEC");
     protected DiscardItem(Optional<Holder<LootItemCondition>> condition) {
@@ -22,5 +23,7 @@ public class DiscardItem extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> discardItem() {
         return simpleBuilder(DiscardItem::new);
+    }
+    protected void validateCustom(ValidationContext context) {
     }
 }

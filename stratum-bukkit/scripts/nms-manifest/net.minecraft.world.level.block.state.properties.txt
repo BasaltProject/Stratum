@@ -27,33 +27,21 @@ public enum BellAttachType implements StringRepresentable {
     public String getSerializedName();
 }
 //// BlockSetType.java
-import com.mojang.serialization.Codec;
-import java.util.stream.Stream;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.block.SoundType;
-public record BlockSetType(String name, boolean canOpenByHand, boolean canOpenByWindCharge, boolean canButtonBeActivatedByArrows, PressurePlateSensitivity pressurePlateSensitivity, SoundType soundType, SoundEvent doorClose, SoundEvent doorOpen, SoundEvent trapdoorClose, SoundEvent trapdoorOpen, SoundEvent pressurePlateClickOff, SoundEvent pressurePlateClickOn, SoundEvent buttonClickOff, SoundEvent buttonClickOn) {
-    public static final Codec<BlockSetType> CODEC;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+public record BlockSetType(boolean canOpenByHand, boolean canOpenByWindCharge, boolean canButtonBeActivatedByArrows, BlockSetType.PressurePlateSensitivity pressurePlateSensitivity, ResourceKey<BlockSoundSet> blockSoundSet, SoundEvent doorClose, SoundEvent doorOpen, SoundEvent trapdoorClose, SoundEvent trapdoorOpen, SoundEvent pressurePlateClickOff, SoundEvent pressurePlateClickOn, SoundEvent buttonClickOff, SoundEvent buttonClickOn) {
+    public static final BlockSetType DEFAULT_WOOD;
     public static final BlockSetType IRON;
     public static final BlockSetType COPPER;
     public static final BlockSetType GOLD;
     public static final BlockSetType STONE;
     public static final BlockSetType POLISHED_BLACKSTONE;
-    public static final BlockSetType OAK;
-    public static final BlockSetType SPRUCE;
-    public static final BlockSetType BIRCH;
-    public static final BlockSetType ACACIA;
     public static final BlockSetType CHERRY;
-    public static final BlockSetType JUNGLE;
-    public static final BlockSetType DARK_OAK;
-    public static final BlockSetType PALE_OAK;
-    public static final BlockSetType POPLAR;
     public static final BlockSetType CRIMSON;
     public static final BlockSetType WARPED;
-    public static final BlockSetType MANGROVE;
     public static final BlockSetType BAMBOO;
-    public BlockSetType(String name);
-    public static Stream<BlockSetType> values();
-    public static enum PressurePlateSensitivity {
+    public enum PressurePlateSensitivity {
         EVERYTHING, MOBS;
     }
 }
@@ -75,7 +63,6 @@ public class BlockStateProperties {
     public static final BooleanProperty ENABLED;
     public static final BooleanProperty EXTENDED;
     public static final BooleanProperty EYE;
-    public static final BooleanProperty FALLING;
     public static final BooleanProperty HANGING;
     public static final BooleanProperty HAS_BOTTLE_0;
     public static final BooleanProperty HAS_BOTTLE_1;
@@ -90,11 +77,13 @@ public class BlockStateProperties {
     public static final BooleanProperty OCCUPIED;
     public static final BooleanProperty OPEN;
     public static final BooleanProperty PERSISTENT;
+    public static final BooleanProperty PLAYLIST_MODE;
     public static final BooleanProperty POWERED;
     public static final BooleanProperty SHORT;
     public static final BooleanProperty SHRIEKING;
     public static final BooleanProperty SIGNAL_FIRE;
     public static final BooleanProperty SNOWY;
+    public static final BooleanProperty SOURCE;
     public static final BooleanProperty TIP;
     public static final BooleanProperty TRIGGERED;
     public static final BooleanProperty UNSTABLE;
@@ -306,7 +295,7 @@ public enum NoteBlockInstrument implements StringRepresentable {
     public boolean isTunable();
     public boolean hasCustomSound();
     public boolean worksAboveNoteBlock();
-    static enum Type {
+    enum Type {
         BASE_BLOCK, MOB_HEAD, CUSTOM;
     }
 }
@@ -334,11 +323,11 @@ import java.util.stream.Stream;
 import net.minecraft.world.level.block.state.StateHolder;
 public abstract class Property<T extends Comparable<T>> {
     protected Property(String name, Class<T> clazz);
-    public Value<T> value(T value);
-    public Value<T> value(StateHolder<?, ?> stateHolder);
-    public Stream<Value<T>> getAllValues();
+    public Property.Value<T> value(T value);
+    public Property.Value<T> value(StateHolder<?, ?> stateHolder);
+    public Stream<Property.Value<T>> getAllValues();
     public Codec<T> codec();
-    public Codec<Value<T>> valueCodec();
+    public Codec<Property.Value<T>> valueCodec();
     public String getName();
     public Class<T> getValueClass();
     public abstract List<T> getPossibleValues();
@@ -350,7 +339,7 @@ public abstract class Property<T extends Comparable<T>> {
     public final int hashCode();
     public int generateHashCode();
     public <U, S extends StateHolder<?, S>> DataResult<S> parseValue(DynamicOps<U> ops, S state, U value);
-    public static record Value<T extends Comparable<T>>(Property<T> property, T value) {
+    public record Value<T extends Comparable<T>>(Property<T> property, T value) {
         public String toString();
         public String valueName();
     }
@@ -463,12 +452,10 @@ public enum WallSide implements StringRepresentable {
     public String getSerializedName();
 }
 //// WoodType.java
-import com.mojang.serialization.Codec;
-import java.util.stream.Stream;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.block.SoundType;
-public record WoodType(String name, BlockSetType setType, SoundType soundType, SoundType hangingSignSoundType, SoundEvent fenceGateClose, SoundEvent fenceGateOpen) {
-    public static final Codec<WoodType> CODEC;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+public record WoodType(String name, BlockSetType setType, ResourceKey<BlockSoundSet> blockSoundSet, ResourceKey<BlockSoundSet> hangingSignSoundSet, SoundEvent fenceGateClose, SoundEvent fenceGateOpen) {
     public static final WoodType OAK;
     public static final WoodType SPRUCE;
     public static final WoodType BIRCH;
@@ -483,5 +470,4 @@ public record WoodType(String name, BlockSetType setType, SoundType soundType, S
     public static final WoodType MANGROVE;
     public static final WoodType BAMBOO;
     public WoodType(String name, BlockSetType setType);
-    public static Stream<WoodType> values();
 }

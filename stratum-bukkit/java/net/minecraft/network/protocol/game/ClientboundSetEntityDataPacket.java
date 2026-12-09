@@ -36,7 +36,7 @@ public final class ClientboundSetEntityDataPacket implements WirePacket, Packet<
         return packedItems;
     }
     public int packetId() {
-        return 0x65;
+        return org.basaltmc.stratum.bukkit.net.PacketIds.clientbound("set_entity_data");
     }
     public void write(ByteBuf out) {
         PacketCodec.varInt(out, id);

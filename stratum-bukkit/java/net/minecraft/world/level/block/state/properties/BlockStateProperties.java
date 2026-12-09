@@ -298,4 +298,6 @@ public final class BlockStateProperties {
     public static final EnumProperty<BambooLeaves> BAMBOO_LEAVES = LEAVES;
     public static final EnumProperty<SpeleothemThickness> SPELEOTHEM_THICKNESS = THICKNESS;
     public static final BooleanProperty MAP = BooleanProperty.create("map");
+    public static final BooleanProperty PLAYLIST_MODE = null;
+    public static final BooleanProperty SOURCE = null;
 }

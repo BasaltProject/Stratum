@@ -30,6 +30,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.validation.ContentValidationException;
 import net.minecraft.world.level.validation.DirectoryValidator;
 import org.apache.commons.io.function.IORunnable;
+import net.minecraft.core.HolderGetter;
 public class LevelStorageSource {
     private Path baseDir;
     private Path backupDir;
@@ -363,7 +364,7 @@ public class LevelStorageSource {
     public DirectoryValidator getWorldDirValidator() {
         return worldDirValidator;
     }
-    public static record LevelCandidates(List<LevelDirectory> levels) implements Iterable<LevelDirectory> {
+    public static record LevelCandidates(List<LevelDirectory> levels) implements Iterable<LevelStorageSource.LevelDirectory> {
         public boolean isEmpty() {
             return levels.isEmpty();
         }
@@ -396,5 +397,7 @@ public class LevelStorageSource {
         public Path resourcePath(LevelResource resource) {
             return path.resolve(resource.id());
         }
+    }
+    public static void writeWorldGenSettings(HolderGetter.Provider registryAccess, Path worldFolder, WorldGenSettings worldGenSettings) throws IOException {
     }
 }

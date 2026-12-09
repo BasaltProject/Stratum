@@ -4,9 +4,9 @@ public class DragonFlightHistory {
     public DragonFlightHistory();
     public void copyFrom(DragonFlightHistory history);
     public void record(double y, float yRot);
-    public Sample get(int delay);
-    public Sample get(int delay, float partialTicks);
-    public static record Sample(double y, float yRot) {
+    public DragonFlightHistory.Sample get(int delay);
+    public DragonFlightHistory.Sample get(int delay, float partialTicks);
+    public record Sample(double y, float yRot) {
     }
 }
 //// EndCrystal.java
@@ -139,7 +139,7 @@ public class EnderDragonPart extends Entity {
     public boolean isPickable();
     public ItemStack getPickResult();
     public final boolean hurtServer(ServerLevel level, DamageSource source, float damage);
-    public boolean is(Entity other);
+    public Entity getGraphRoot();
     public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity);
     public EntityDimensions getDimensions(Pose pose);
     public boolean shouldBeSaved();

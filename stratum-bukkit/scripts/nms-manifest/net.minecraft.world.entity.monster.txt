@@ -152,14 +152,6 @@ public class Enderman extends Monster implements NeutralMob {
     public boolean hasBeenStaredAt();
     public void setBeingStaredAt();
     public boolean requiresCustomPersistence();
-    static class EndermanLookForPlayerGoal extends NearestAttackableTargetGoal<Player> {
-        public EndermanLookForPlayerGoal(Enderman enderman, TargetingConditions. Selector isAngryAt);
-        public boolean canUse();
-        public void start();
-        public void stop();
-        public boolean canContinueToUse();
-        public void tick();
-    }
     static class EndermanFreezeWhenLookedAt extends Goal {
         public EndermanFreezeWhenLookedAt(Enderman enderman);
         public boolean canUse();
@@ -169,6 +161,14 @@ public class Enderman extends Monster implements NeutralMob {
     static class EndermanLeaveBlockGoal extends Goal {
         public EndermanLeaveBlockGoal(Enderman enderman);
         public boolean canUse();
+        public void tick();
+    }
+    static class EndermanLookForPlayerGoal extends NearestAttackableTargetGoal<Player> {
+        public EndermanLookForPlayerGoal(Enderman enderman, TargetingConditions. Selector isAngryAt);
+        public boolean canUse();
+        public void start();
+        public void stop();
+        public boolean canContinueToUse();
         public void tick();
     }
     static class EndermanTakeBlockGoal extends Goal {
@@ -244,7 +244,7 @@ public class Ghast extends Mob implements Enemy {
     public void setCharging(boolean onOff);
     public int getExplosionPower();
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean onClimbable();
     public void travel(Vec3 input);
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
@@ -263,22 +263,14 @@ public class Ghast extends Mob implements Enemy {
     public double leashElasticDistance();
     public double leashSnapDistance();
     public static void faceMovementDirection(Mob ghast);
-    public static class GhastMoveControl<T extends Mob> extends MoveControl<T> {
-        public GhastMoveControl(T ghast, boolean careful, BooleanSupplier shouldBeStopped);
-        public void tick();
-    }
-    public static class RandomFloatAroundGoal extends Goal {
-        public RandomFloatAroundGoal(Mob ghast);
-        public RandomFloatAroundGoal(Mob ghast, int distanceToBlocks);
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public void start();
-        public static Vec3 getSuitableFlyToPosition(Mob mob, int distanceToBlocks);
-    }
     public static class GhastLookGoal extends Goal {
         public GhastLookGoal(Mob ghast);
         public boolean canUse();
         public boolean requiresUpdateEveryTick();
+        public void tick();
+    }
+    public static class GhastMoveControl<T extends Mob> extends MoveControl<T> {
+        public GhastMoveControl(T ghast, boolean careful, BooleanSupplier shouldBeStopped);
         public void tick();
     }
     static class GhastShootFireballGoal extends Goal {
@@ -289,6 +281,14 @@ public class Ghast extends Mob implements Enemy {
         public void stop();
         public boolean requiresUpdateEveryTick();
         public void tick();
+    }
+    public static class RandomFloatAroundGoal extends Goal {
+        public RandomFloatAroundGoal(Mob ghast);
+        public RandomFloatAroundGoal(Mob ghast, int distanceToBlocks);
+        public boolean canUse();
+        public boolean canContinueToUse();
+        public void start();
+        public static Vec3 getSuitableFlyToPosition(Mob mob, int distanceToBlocks);
     }
 }
 //// Giant.java
@@ -355,10 +355,6 @@ public class Guardian extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     public int getMaxHeadXRot();
     protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY);
-    static class GuardianAttackSelector implements TargetingConditions.Selector {
-        public GuardianAttackSelector(Guardian guardian);
-        public boolean test(LivingEntity target, ServerLevel level);
-    }
     static class GuardianAttackGoal extends Goal {
         public GuardianAttackGoal(Guardian guardian);
         public boolean canUse();
@@ -367,6 +363,10 @@ public class Guardian extends Monster {
         public void stop();
         public boolean requiresUpdateEveryTick();
         public void tick();
+    }
+    static class GuardianAttackSelector implements TargetingConditions.Selector {
+        public GuardianAttackSelector(Guardian guardian);
+        public boolean test(LivingEntity target, ServerLevel level);
     }
     static class GuardianMoveControl<T extends Guardian> extends MoveControl<T> {
         public GuardianMoveControl(T guardian);
@@ -407,6 +407,7 @@ public abstract class Monster extends PathfinderMob implements Enemy {
     public static boolean checkMonsterSpawnRules(EntityType<? extends Mob> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
     public static boolean checkAnyLightMonsterSpawnRules(EntityType<? extends Monster> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
     public static boolean checkSurfaceMonstersSpawnRules(EntityType<? extends Mob> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
+    public static boolean checkColdVariantSpawnRules(EntityType<? extends Monster> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
     public static AttributeSupplier.Builder createMonsterAttributes();
     public boolean shouldDropExperience();
     protected boolean shouldDropLoot(ServerLevel level);
@@ -467,8 +468,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.ai.control.LookControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -489,7 +490,7 @@ public class Phantom extends Mob implements Enemy {
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
     public int getUniqueFlapTickOffset();
     public void tick();
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean onClimbable();
     public void travel(Vec3 input);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
@@ -501,49 +502,45 @@ public class Phantom extends Mob implements Enemy {
     protected SoundEvent getHurtSound(DamageSource source);
     protected SoundEvent getDeathSound();
     public EntityDimensions getDefaultDimensions(Pose pose);
-    static enum AttackPhase {
+    enum AttackPhase {
         CIRCLE, SWOOP;
     }
-    class PhantomMoveControl<T extends Mob> extends MoveControl<T> {
-        public PhantomMoveControl(T mob);
+    class PhantomAttackPlayerTargetGoal extends Goal {
+        public boolean canUse();
+        public boolean canContinueToUse();
+    }
+    class PhantomAttackStrategyGoal extends Goal {
+        public boolean canUse();
+        public void start();
+        public void stop();
         public void tick();
     }
     class PhantomBodyRotationControl extends BodyRotationControl {
         public PhantomBodyRotationControl(Mob mob);
         public void clientTick();
     }
-    static class PhantomLookControl extends LookControl {
+    class PhantomCircleAroundAnchorGoal extends Phantom.PhantomMoveTargetGoal {
+        public boolean canUse();
+        public void start();
+        public void tick();
+    }
+    static class PhantomLookControl extends StandardLookControl {
         public PhantomLookControl(Mob mob);
+        public void tick();
+    }
+    class PhantomMoveControl<T extends Mob> extends MoveControl<T> {
+        public PhantomMoveControl(T mob);
         public void tick();
     }
     abstract class PhantomMoveTargetGoal extends Goal {
         public PhantomMoveTargetGoal();
         protected boolean touchingTarget();
     }
-    class PhantomCircleAroundAnchorGoal extends PhantomMoveTargetGoal {
-        private PhantomCircleAroundAnchorGoal();
-        public boolean canUse();
-        public void start();
-        public void tick();
-    }
-    class PhantomSweepAttackGoal extends PhantomMoveTargetGoal {
-        private PhantomSweepAttackGoal();
+    class PhantomSweepAttackGoal extends Phantom.PhantomMoveTargetGoal {
         public boolean canUse();
         public boolean canContinueToUse();
         public void stop();
         public void tick();
-    }
-    class PhantomAttackStrategyGoal extends Goal {
-        private PhantomAttackStrategyGoal();
-        public boolean canUse();
-        public void start();
-        public void stop();
-        public void tick();
-    }
-    class PhantomAttackPlayerTargetGoal extends Goal {
-        private PhantomAttackPlayerTargetGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
     }
 }
 //// RangedAttackMob.java
@@ -624,7 +621,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.golem.AbstractGolem;
@@ -685,24 +682,6 @@ public class Shulker extends AbstractGolem implements Enemy {
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
-    class ShulkerLookControl extends LookControl {
-        public ShulkerLookControl(Mob mob);
-        protected void clampHeadRotationToBody();
-        protected Optional<Float> getYRotD();
-        protected Optional<Float> getXRotD();
-    }
-    static class ShulkerBodyRotationControl extends BodyRotationControl {
-        public ShulkerBodyRotationControl(Mob mob);
-        public void clientTick();
-    }
-    class ShulkerPeekGoal extends Goal {
-        private ShulkerPeekGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
-        public void start();
-        public void stop();
-        public void tick();
-    }
     class ShulkerAttackGoal extends Goal {
         public ShulkerAttackGoal();
         public boolean canUse();
@@ -711,15 +690,32 @@ public class Shulker extends AbstractGolem implements Enemy {
         public boolean requiresUpdateEveryTick();
         public void tick();
     }
-    class ShulkerNearestAttackGoal extends NearestAttackableTargetGoal<Player> {
-        public ShulkerNearestAttackGoal(Shulker mob);
-        public boolean canUse();
-        protected AABB getTargetSearchArea(double followDistance);
+    static class ShulkerBodyRotationControl extends BodyRotationControl {
+        public ShulkerBodyRotationControl(Mob mob);
+        public void clientTick();
     }
     static class ShulkerDefenseAttackGoal extends NearestAttackableTargetGoal<LivingEntity> {
         public ShulkerDefenseAttackGoal(Shulker mob);
         public boolean canUse();
         protected AABB getTargetSearchArea(double followDistance);
+    }
+    class ShulkerLookControl extends StandardLookControl {
+        public ShulkerLookControl(Mob mob);
+        protected void clampHeadRotationToBody();
+        protected Optional<Float> getYRotD();
+        protected Optional<Float> getXRotD();
+    }
+    class ShulkerNearestAttackGoal extends NearestAttackableTargetGoal<Player> {
+        public ShulkerNearestAttackGoal(Shulker mob);
+        public boolean canUse();
+        protected AABB getTargetSearchArea(double followDistance);
+    }
+    class ShulkerPeekGoal extends Goal {
+        public boolean canUse();
+        public boolean canContinueToUse();
+        public void start();
+        public void stop();
+        public void tick();
     }
 }
 //// Silverfish.java
@@ -752,17 +748,17 @@ public class Silverfish extends Monster {
     public void setYBodyRot(float yBodyRot);
     public float getWalkTargetValue(BlockPos pos, LevelReader level);
     public static boolean checkSilverfishSpawnRules(EntityType<Silverfish> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    static class SilverfishWakeUpFriendsGoal extends Goal {
-        public SilverfishWakeUpFriendsGoal(Silverfish silverfish);
-        public void notifyHurt();
-        public boolean canUse();
-        public void tick();
-    }
     static class SilverfishMergeWithStoneGoal extends RandomStrollGoal {
         public SilverfishMergeWithStoneGoal(Silverfish silverfish);
         public boolean canUse();
         public boolean canContinueToUse();
         public void start();
+    }
+    static class SilverfishWakeUpFriendsGoal extends Goal {
+        public SilverfishWakeUpFriendsGoal(Silverfish silverfish);
+        public void notifyHurt();
+        public boolean canUse();
+        public void tick();
     }
 }
 //// Strider.java
@@ -794,7 +790,6 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -802,6 +797,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class Strider extends Animal implements ItemSteerable {
@@ -809,9 +806,11 @@ public class Strider extends Animal implements ItemSteerable {
     public static boolean checkStriderSpawnRules(EntityType<Strider> ignoredType, LevelAccessor level, EntitySpawnReason ignoredSpawnType, BlockPos pos, RandomSource ignoredRandom);
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
+    protected void addAdditionalSaveData(ValueOutput output);
+    protected void readAdditionalSaveData(ValueInput input);
     public boolean canUseSlot(EquipmentSlot slot);
     protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot);
-    protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable);
+    public Holder<SoundEvent> getSaddleEquipSound();
     protected void registerGoals();
     public void setSuffocating(boolean flag);
     public boolean isSuffocating();
@@ -827,7 +826,7 @@ public class Strider extends Animal implements ItemSteerable {
     protected float nextStep();
     protected void playStepSound(BlockPos pos, BlockState blockState);
     public boolean boost();
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public void tick();
     protected boolean shouldPassengersInheritMalus();
     public VoxelShape getLiquidCollisionShape();
@@ -845,11 +844,6 @@ public class Strider extends Animal implements ItemSteerable {
     public InteractionResult mobInteract(Player player, InteractionHand hand);
     public Vec3 getLeashOffset();
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
-    static class StriderPathNavigation extends GroundPathNavigation {
-        public StriderPathNavigation(Strider mob, Level level);
-        protected PathFinder createPathFinder(int maxVisitedNodes);
-        public boolean isStableDestination(BlockPos pos);
-    }
     static class StriderGoToLavaGoal extends MoveToBlockGoal {
         private StriderGoToLavaGoal(Strider strider, double speedModifier);
         public BlockPos getMoveToTarget();
@@ -857,6 +851,11 @@ public class Strider extends Animal implements ItemSteerable {
         public boolean canUse();
         public boolean shouldRecalculatePath();
         protected boolean isValidTarget(LevelReader level, BlockPos pos);
+    }
+    static class StriderPathNavigation extends GroundPathNavigation {
+        public StriderPathNavigation(Strider mob, Level level);
+        protected PathFinder createPathFinder(int maxVisitedNodes);
+        public boolean isStableDestination(BlockPos pos);
     }
 }
 //// Vex.java
@@ -913,10 +912,6 @@ public class Vex extends Monster implements TraceableEntity, OwnableEntity {
     public float getLightLevelDependentMagicValue();
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty);
-    class VexMoveControl<T extends Mob> extends MoveControl<T> {
-        public VexMoveControl(T vex);
-        public void tick();
-    }
     class VexChargeAttackGoal extends Goal {
         public VexChargeAttackGoal();
         public boolean canUse();
@@ -926,16 +921,20 @@ public class Vex extends Monster implements TraceableEntity, OwnableEntity {
         public boolean requiresUpdateEveryTick();
         public void tick();
     }
+    class VexCopyOwnerTargetGoal extends TargetGoal {
+        public VexCopyOwnerTargetGoal(PathfinderMob mob);
+        public boolean canUse();
+        public void start();
+    }
+    class VexMoveControl<T extends Mob> extends MoveControl<T> {
+        public VexMoveControl(T vex);
+        public void tick();
+    }
     class VexRandomMoveGoal extends Goal {
         public VexRandomMoveGoal();
         public boolean canUse();
         public boolean canContinueToUse();
         public void tick();
-    }
-    class VexCopyOwnerTargetGoal extends TargetGoal {
-        public VexCopyOwnerTargetGoal(PathfinderMob mob);
-        public boolean canUse();
-        public void start();
     }
 }
 //// Witch.java

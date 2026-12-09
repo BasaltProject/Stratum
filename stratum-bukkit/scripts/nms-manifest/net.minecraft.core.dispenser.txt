@@ -7,94 +7,353 @@ import net.minecraft.world.phys.Vec3;
 public record BlockSource(ServerLevel level, BlockPos pos, BlockState state, DispenserBlockEntity blockEntity) {
     public Vec3 center();
 }
-//// BoatDispenseItemBehavior.java
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+//// BrushArmadilloDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class BoatDispenseItemBehavior extends DefaultDispenseItemBehavior {
-    public BoatDispenseItemBehavior(EntityType<? extends AbstractBoat> type);
-    public ItemStack execute(BlockSource source, ItemStack dispensed);
-    protected void playSound(BlockSource source);
+public class BrushArmadilloDispenseBehavior implements DispenseBehavior {
+    public static final BrushArmadilloDispenseBehavior INSTANCE;
+    public static final MapCodec<BrushArmadilloDispenseBehavior> MAP_CODEC;
+    private BrushArmadilloDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<BrushArmadilloDispenseBehavior> codec();
 }
-//// DefaultDispenseItemBehavior.java
+//// ChargeRespawnAnchorDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class ChargeRespawnAnchorDispenseBehavior implements DispenseBehavior {
+    public static final ChargeRespawnAnchorDispenseBehavior INSTANCE;
+    public static final MapCodec<ChargeRespawnAnchorDispenseBehavior> MAP_CODEC;
+    private ChargeRespawnAnchorDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<ChargeRespawnAnchorDispenseBehavior> codec();
+}
+//// ConvertToMudDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class ConvertToMudDispenseBehavior implements DispenseBehavior {
+    public static final ConvertToMudDispenseBehavior INSTANCE;
+    public static final MapCodec<ConvertToMudDispenseBehavior> MAP_CODEC;
+    private ConvertToMudDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<ConvertToMudDispenseBehavior> codec();
+}
+//// DispenseBehavior.java
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.ItemStack;
+public interface DispenseBehavior {
+    Codec<DispenseBehavior> DIRECT_CODEC;
+    Codec<List<DispenseBehavior>> LIST_CODEC;
+    Codec<Holder<List<DispenseBehavior>>> CODEC;
+    static ItemStack dispense(Iterable<DispenseBehavior> behaviors, BlockSource source, ItemStack dispensed);
+    DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    default void playSuccessSound(BlockSource source);
+    default void playFailureSound(BlockSource source);
+    default void playAnimation(BlockSource source, Direction direction);
+    static void playDefaultAnimation(BlockSource source, Direction direction);
+    static DispenseBehavior.DispenseResult consumeWithRemainder(BlockSource source, ItemStack dispensed, ItemStack remainder);
+    MapCodec<? extends DispenseBehavior> codec();
+    interface DispenseResult {
+        boolean shouldStop();
+        static DispenseBehavior.DispenseResult.Success success(ItemStack remaining);
+        static DispenseBehavior.DispenseResult.Failure failure();
+        static DispenseBehavior.DispenseResult.StoppingFailure stoppingFailure();
+        final class Failure implements DispenseBehavior.DispenseResult {
+            public static final DispenseBehavior.DispenseResult.Failure INSTANCE;
+            private Failure();
+            public boolean shouldStop();
+        }
+        final class StoppingFailure implements DispenseBehavior.DispenseResult {
+            public static final DispenseBehavior.DispenseResult.StoppingFailure INSTANCE;
+            private StoppingFailure();
+            public boolean shouldStop();
+        }
+        record Success(ItemStack remaining) implements DispenseBehavior.DispenseResult {
+            public boolean shouldStop();
+        }
+    }
+}
+//// DispenseBehaviorIds.java
+import java.util.List;
+import net.minecraft.resources.ResourceKey;
+public interface DispenseBehaviorIds {
+    ResourceKey<List<DispenseBehavior>> ARMOR_STAND;
+    ResourceKey<List<DispenseBehavior>> BOAT;
+    ResourceKey<List<DispenseBehavior>> BONE_MEAL;
+    ResourceKey<List<DispenseBehavior>> BRUSH;
+    ResourceKey<List<DispenseBehavior>> CARVED_PUMPKIN;
+    ResourceKey<List<DispenseBehavior>> CHEST;
+    ResourceKey<List<DispenseBehavior>> DEFAULT;
+    ResourceKey<List<DispenseBehavior>> DEFAULT_PROJECTILE;
+    ResourceKey<List<DispenseBehavior>> DROPPER;
+    ResourceKey<List<DispenseBehavior>> EMPTY_BUCKET;
+    ResourceKey<List<DispenseBehavior>> EQUIPMENT;
+    ResourceKey<List<DispenseBehavior>> FILLED_BUCKET;
+    ResourceKey<List<DispenseBehavior>> FIRE_CHARGE;
+    ResourceKey<List<DispenseBehavior>> FIREWORK_ROCKET;
+    ResourceKey<List<DispenseBehavior>> FLINT_AND_STEEL;
+    ResourceKey<List<DispenseBehavior>> GLASS_BOTTLE;
+    ResourceKey<List<DispenseBehavior>> GLOWSTONE;
+    ResourceKey<List<DispenseBehavior>> HONEYCOMB;
+    ResourceKey<List<DispenseBehavior>> MINECART;
+    ResourceKey<List<DispenseBehavior>> POTION;
+    ResourceKey<List<DispenseBehavior>> SHEARS;
+    ResourceKey<List<DispenseBehavior>> SHULKER_BOX;
+    ResourceKey<List<DispenseBehavior>> SPAWN_EGG;
+    ResourceKey<List<DispenseBehavior>> THROWN_POTION;
+    ResourceKey<List<DispenseBehavior>> TNT;
+    ResourceKey<List<DispenseBehavior>> WIND_CHARGE;
+    ResourceKey<List<DispenseBehavior>> WITHER_SKELETON_SKULL;
+}
+//// DispenseBehaviorTypes.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.WritableRegistry;
+public interface DispenseBehaviorTypes {
+    static void bootstrap(WritableRegistry<MapCodec<? extends DispenseBehavior>> registry);
+}
+//// DropItemDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-public class DefaultDispenseItemBehavior implements DispenseItemBehavior {
-    public final ItemStack dispense(BlockSource source, ItemStack dispensed);
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
+public class DropItemDispenseBehavior implements DispenseBehavior {
+    protected static final int DEFAULT_ACCURACY = 6;
+    public static final DropItemDispenseBehavior INSTANCE;
+    public static final MapCodec<DropItemDispenseBehavior> MAP_CODEC;
+    private DropItemDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public static Direction spawnItem(BlockSource source, ItemStack itemStack);
     public static void spawnItem(Level level, ItemStack itemStack, int accuracy, Direction direction, Position position);
-    protected void playSound(BlockSource source);
-    protected void playAnimation(BlockSource source, Direction direction);
-    protected ItemStack consumeWithRemainder(BlockSource source, ItemStack dispensed, ItemStack remainder);
+    public MapCodec<DropItemDispenseBehavior> codec();
 }
-//// DispenseItemBehavior.java
+//// EmptyBucketDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-import org.slf4j.Logger;
-public interface DispenseItemBehavior {
-    Logger LOGGER;
-    DispenseItemBehavior NOOP;
-    ItemStack dispense(BlockSource source, ItemStack dispensed);
-    static void bootStrap();
+public class EmptyBucketDispenseBehavior implements DispenseBehavior {
+    public static final EmptyBucketDispenseBehavior INSTANCE;
+    public static final MapCodec<EmptyBucketDispenseBehavior> MAP_CODEC;
+    private EmptyBucketDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<EmptyBucketDispenseBehavior> codec();
 }
-//// EquipmentDispenseItemBehavior.java
+//// EquipChestBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class EquipmentDispenseItemBehavior extends DefaultDispenseItemBehavior {
-    public static final EquipmentDispenseItemBehavior INSTANCE;
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
-    public static boolean dispenseEquipment(BlockSource source, ItemStack dispensed);
+public class EquipChestBehavior implements DispenseBehavior {
+    public static final EquipChestBehavior INSTANCE;
+    public static final MapCodec<EquipChestBehavior> MAP_CODEC;
+    private EquipChestBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<EquipChestBehavior> codec();
 }
-//// FlintAndSteelDispenseItemBehavior.java
+//// EquipDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class FlintAndSteelDispenseItemBehavior extends OptionalDispenseItemBehavior {
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
+public class EquipDispenseBehavior implements DispenseBehavior {
+    public static final EquipDispenseBehavior INSTANCE;
+    public static final MapCodec<EquipDispenseBehavior> MAP_CODEC;
+    private EquipDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<EquipDispenseBehavior> codec();
 }
-//// MinecartDispenseItemBehavior.java
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+//// EquipSulfurCubeDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class MinecartDispenseItemBehavior extends DefaultDispenseItemBehavior {
-    public MinecartDispenseItemBehavior(EntityType<? extends AbstractMinecart> entityType);
-    public ItemStack execute(BlockSource source, ItemStack dispensed);
-    protected void playSound(BlockSource source);
+public class EquipSulfurCubeDispenseBehavior implements DispenseBehavior {
+    public static final EquipSulfurCubeDispenseBehavior INSTANCE;
+    public static final MapCodec<EquipSulfurCubeDispenseBehavior> MAP_CODEC;
+    private EquipSulfurCubeDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<EquipSulfurCubeDispenseBehavior> codec();
 }
-//// OptionalDispenseItemBehavior.java
-public abstract class OptionalDispenseItemBehavior extends DefaultDispenseItemBehavior {
-    public boolean isSuccess();
-    public void setSuccess(boolean success);
-    protected void playSound(BlockSource source);
-}
-//// ProjectileDispenseBehavior.java
-import net.minecraft.world.item.Item;
+//// FillBottleDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class ProjectileDispenseBehavior extends DefaultDispenseItemBehavior {
-    public ProjectileDispenseBehavior(Item item);
-    public ItemStack execute(BlockSource source, ItemStack dispensed);
-    protected void playSound(BlockSource source);
+public class FillBottleDispenseBehavior implements DispenseBehavior {
+    public static final FillBottleDispenseBehavior INSTANCE;
+    public static final MapCodec<FillBottleDispenseBehavior> MAP_CODEC;
+    private FillBottleDispenseBehavior();
+    public void playSuccessSound(BlockSource source);
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<FillBottleDispenseBehavior> codec();
 }
-//// ShearsDispenseItemBehavior.java
+//// FillBucketDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class ShearsDispenseItemBehavior extends OptionalDispenseItemBehavior {
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
+public class FillBucketDispenseBehavior implements DispenseBehavior {
+    public static final FillBucketDispenseBehavior INSTANCE;
+    public static final MapCodec<FillBucketDispenseBehavior> MAP_CODEC;
+    private FillBucketDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<FillBucketDispenseBehavior> codec();
 }
-//// ShulkerBoxDispenseBehavior.java
+//// GrowPlantDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class ShulkerBoxDispenseBehavior extends OptionalDispenseItemBehavior {
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
+public class GrowPlantDispenseBehavior implements DispenseBehavior {
+    public static final GrowPlantDispenseBehavior INSTANCE;
+    public static final MapCodec<GrowPlantDispenseBehavior> MAP_CODEC;
+    private GrowPlantDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<GrowPlantDispenseBehavior> codec();
 }
-//// SpawnEggItemBehavior.java
+//// IgniteDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.ItemStack;
-public class SpawnEggItemBehavior extends DefaultDispenseItemBehavior {
-    public static final SpawnEggItemBehavior INSTANCE;
-    public ItemStack execute(BlockSource source, ItemStack dispensed);
+public class IgniteDispenseBehavior implements DispenseBehavior {
+    public static final IgniteDispenseBehavior INSTANCE;
+    public static final MapCodec<IgniteDispenseBehavior> MAP_CODEC;
+    private IgniteDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public void playSuccessSound(BlockSource source);
+    public MapCodec<IgniteDispenseBehavior> codec();
 }
-//// SulfurCubeBlockDispenseItemBehavior.java
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
+//// InsertIntoContainerDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-public class SulfurCubeBlockDispenseItemBehavior extends DefaultDispenseItemBehavior {
-    public static final SulfurCubeBlockDispenseItemBehavior INSTANCE;
-    protected ItemStack execute(BlockSource source, ItemStack dispensed);
-    public static boolean dispenseBlock(ServerLevel level, BlockPos pos, ItemStack dispensed);
+public class InsertIntoContainerDispenseBehavior implements DispenseBehavior {
+    public static final InsertIntoContainerDispenseBehavior INSTANCE;
+    public static final MapCodec<InsertIntoContainerDispenseBehavior> MAP_CODEC;
+    private InsertIntoContainerDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public void playSuccessSound(BlockSource source);
+    public void playFailureSound(BlockSource source);
+    public void playAnimation(BlockSource source, Direction direction);
+    public MapCodec<InsertIntoContainerDispenseBehavior> codec();
+}
+//// PlaceArmorStandDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class PlaceArmorStandDispenseBehavior implements DispenseBehavior {
+    public static final PlaceArmorStandDispenseBehavior INSTANCE;
+    public static final MapCodec<PlaceArmorStandDispenseBehavior> MAP_CODEC;
+    private PlaceArmorStandDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<PlaceArmorStandDispenseBehavior> codec();
+}
+//// PlaceBlockDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class PlaceBlockDispenseBehavior implements DispenseBehavior {
+    public static final PlaceBlockDispenseBehavior INSTANCE;
+    public static final MapCodec<PlaceBlockDispenseBehavior> MAP_CODEC;
+    private PlaceBlockDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<PlaceBlockDispenseBehavior> codec();
+}
+//// PlaceBoatDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class PlaceBoatDispenseBehavior implements DispenseBehavior {
+    public static final PlaceBoatDispenseBehavior INSTANCE;
+    public static final MapCodec<PlaceBoatDispenseBehavior> MAP_CODEC;
+    private PlaceBoatDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<PlaceBoatDispenseBehavior> codec();
+}
+//// PlaceMinecartDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class PlaceMinecartDispenseBehavior implements DispenseBehavior {
+    public static final PlaceMinecartDispenseBehavior INSTANCE;
+    public static final MapCodec<PlaceMinecartDispenseBehavior> MAP_CODEC;
+    private PlaceMinecartDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<PlaceMinecartDispenseBehavior> codec();
+}
+//// ShearDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class ShearDispenseBehavior implements DispenseBehavior {
+    public static final ShearDispenseBehavior INSTANCE;
+    public static final MapCodec<ShearDispenseBehavior> MAP_CODEC;
+    private ShearDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<ShearDispenseBehavior> codec();
+}
+//// ShootProjectileDispenseBehavior.java
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.valueproviders.FloatProvider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+public record ShootProjectileDispenseBehavior(Vec3 offset, double scale, float uncertainty, float power, Optional<ShootProjectileDispenseBehavior.DispenseSound> sound) implements DispenseBehavior {
+    public static final ShootProjectileDispenseBehavior DEFAULT;
+    public static final float DEFAULT_UNCERTAINTY = 6.0F;
+    public static final float DEFAULT_POWER = 1.1F;
+    public static final MapCodec<ShootProjectileDispenseBehavior> MAP_CODEC;
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public void playSuccessSound(BlockSource source);
+    public static ShootProjectileDispenseBehavior.Builder builder();
+    public MapCodec<ShootProjectileDispenseBehavior> codec();
+    public static class Builder {
+        public ShootProjectileDispenseBehavior.Builder position(Vec3 offset, double scale);
+        public ShootProjectileDispenseBehavior.Builder positionJustOutside();
+        public ShootProjectileDispenseBehavior.Builder uncertainty(float uncertainty);
+        public ShootProjectileDispenseBehavior.Builder power(float power);
+        public ShootProjectileDispenseBehavior.Builder sound(ShootProjectileDispenseBehavior.DispenseSound sound);
+        public ShootProjectileDispenseBehavior build();
+    }
+    public record DispenseSound(Holder<SoundEvent> sound, FloatProvider volume, FloatProvider pitch) {
+        public static final Codec<ShootProjectileDispenseBehavior.DispenseSound> CODEC;
+        public DispenseSound(Holder<SoundEvent> sound, float volume, float pitch);
+    }
+}
+//// SpawnGolemFromCarvedPumpkinDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class SpawnGolemFromCarvedPumpkinDispenseBehavior implements DispenseBehavior {
+    public static final SpawnGolemFromCarvedPumpkinDispenseBehavior INSTANCE;
+    public static final MapCodec<SpawnGolemFromCarvedPumpkinDispenseBehavior> MAP_CODEC;
+    private SpawnGolemFromCarvedPumpkinDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<SpawnGolemFromCarvedPumpkinDispenseBehavior> codec();
+}
+//// SpawnMobDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class SpawnMobDispenseBehavior implements DispenseBehavior {
+    public static final SpawnMobDispenseBehavior INSTANCE;
+    public static final MapCodec<SpawnMobDispenseBehavior> MAP_CODEC;
+    private SpawnMobDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<SpawnMobDispenseBehavior> codec();
+}
+//// SpawnTNTDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class SpawnTNTDispenseBehavior implements DispenseBehavior {
+    public static final SpawnTNTDispenseBehavior INSTANCE;
+    public static final MapCodec<SpawnTNTDispenseBehavior> MAP_CODEC;
+    private SpawnTNTDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<SpawnTNTDispenseBehavior> codec();
+}
+//// SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.ItemStack;
+public class SpawnWitherFromWitherSkeletonSkullDispenseBehavior implements DispenseBehavior {
+    public static final SpawnWitherFromWitherSkeletonSkullDispenseBehavior INSTANCE;
+    public static final MapCodec<SpawnWitherFromWitherSkeletonSkullDispenseBehavior> MAP_CODEC;
+    private SpawnWitherFromWitherSkeletonSkullDispenseBehavior();
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<SpawnWitherFromWitherSkeletonSkullDispenseBehavior> codec();
+}
+//// TransformBlockDispenseBehavior.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.world.item.ItemStack;
+public record TransformBlockDispenseBehavior(Holder<BlockTransformer> transformer) implements DispenseBehavior {
+    public static final MapCodec<TransformBlockDispenseBehavior> MAP_CODEC;
+    public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed);
+    public MapCodec<TransformBlockDispenseBehavior> codec();
 }

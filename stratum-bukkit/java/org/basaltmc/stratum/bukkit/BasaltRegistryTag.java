@@ -41,6 +41,13 @@ public final class BasaltRegistryTag<T extends Keyed> implements Tag<T> {
     }
 
     @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public Collection<T> resolve() {
+        return resolve((Registry<T>) io.papermc.paper.registry.RegistryAccess.registryAccess()
+            .getRegistry((RegistryKey) registryKey()));
+    }
+
+    @Override
     public Collection<T> resolve(Registry<T> from) {
         List<T> out = new ArrayList<>();
         for (TypedKey<T> member : members) {

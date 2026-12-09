@@ -27,6 +27,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import java.util.function.BiConsumer;
 public class FlatLevelSource extends ChunkGenerator {
     private final FlatLevelGeneratorSettings settings;
     public static final MapCodec<FlatLevelSource> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.FlatLevelSource.class, "CODEC");
@@ -100,5 +101,11 @@ public class FlatLevelSource extends ChunkGenerator {
     public int getSeaLevel() {
         return -63;
 
+    }
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<Biome>> possibleBiomes) {
+        return super.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
+    }
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        super.addDebugScreenInfo(addFact, randomState, feetPos, samplerContext);
     }
 }

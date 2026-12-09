@@ -39,6 +39,8 @@ public class BoundingBox {
     public int getZSpan();
     public BlockPos getCenter();
     public void forAllCorners(Consumer<BlockPos> consumer);
+    public void forAllTopCorners(Consumer<BlockPos> consumer);
+    public void forAllBottomCorners(Consumer<BlockPos> consumer);
     public String toString();
     public boolean equals(Object o);
     public int hashCode();
@@ -195,7 +197,7 @@ public abstract class ScatteredFeaturePiece extends StructurePiece {
 import java.util.Optional;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 public abstract class SinglePieceStructure extends Structure {
-    protected SinglePieceStructure(PieceConstructor constructor, int width, int depth, Structure.StructureSettings settings);
+    protected SinglePieceStructure(SinglePieceStructure.PieceConstructor constructor, int width, int depth, Structure.StructureSettings settings);
     public Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context);
     protected interface PieceConstructor {
         StructurePiece construct(WorldgenRandom random, int x, int z);
@@ -206,6 +208,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -213,8 +216,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobCategory;
@@ -224,9 +227,9 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -239,53 +242,53 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public abstract class Structure {
     public static final Codec<Structure> DIRECT_CODEC;
     public static final Codec<Holder<Structure>> CODEC;
-    protected final StructureSettings settings;
-    public static <S extends Structure> RecordCodecBuilder<S, StructureSettings> settingsCodec(RecordCodecBuilder.Instance<S> i);
-    public static <S extends Structure> MapCodec<S> simpleCodec(Function<StructureSettings, S> constructor);
-    protected Structure(StructureSettings settings);
+    protected final Structure.StructureSettings settings;
+    public static <S extends Structure> RecordCodecBuilder<S, Structure.StructureSettings> settingsCodec(Instance<S> i);
+    public static <S extends Structure> MapCodec<S> simpleCodec(Function<Structure.StructureSettings, S> constructor);
+    protected Structure(Structure.StructureSettings settings);
     public HolderSet<Biome> biomes();
     public Map<MobCategory, StructureSpawnOverride> spawnOverrides();
     public GenerationStep.Decoration step();
     public TerrainAdjustment terrainAdaptation();
     public BoundingBox adjustBoundingBox(BoundingBox boundingBox);
-    public StructureStart generate(Holder<Structure> selected, ResourceKey<Level> dimension, RegistryAccess registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos sourceChunkPos, int references, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome);
-    protected static Optional<GenerationStub> onTopOfChunkCenter(GenerationContext context, Heightmap.Types heightmap, Consumer<StructurePiecesBuilder> generator);
-    protected static Optional<GenerationStub> onTopOfChunkCenterWithoutBiomeCheck(GenerationContext context, Heightmap.Types heightmap, Consumer<StructurePiecesBuilder> generator);
+    public StructureStart generate(Holder<Structure> selected, ResourceKey<Level> dimension, HolderGetter.Provider registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos sourceChunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome);
+    protected static Optional<Structure.GenerationStub> onTopOfChunkCenter(Structure.GenerationContext context, Heightmap.Types heightmap, Consumer<StructurePiecesBuilder> generator);
+    protected static Optional<Structure.GenerationStub> onTopOfChunkCenterWithoutBiomeCheck(Structure.GenerationContext context, Heightmap.Types heightmap, Consumer<StructurePiecesBuilder> generator);
     public void afterPlace(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos, PiecesContainer pieces);
-    public static int getMeanFirstOccupiedHeight(GenerationContext context, int minX, int sizeX, int minZ, int sizeZ);
-    protected static int getLowestY(GenerationContext context, int sizeX, int sizeZ);
-    protected static int getLowestY(GenerationContext context, int minX, int minZ, int sizeX, int sizeZ);
-    protected BlockPos getLowestYIn5by5Box(GenerationContext context, int blockX, int blockZ, Rotation rotation);
-    protected abstract Optional<GenerationStub> findGenerationPoint(GenerationContext context);
-    public Optional<GenerationStub> findValidGenerationPoint(GenerationContext context);
+    public static int getMeanFirstOccupiedHeight(Structure.GenerationContext context, int minX, int sizeX, int minZ, int sizeZ);
+    protected static int getLowestY(Structure.GenerationContext context, int sizeX, int sizeZ);
+    protected static int getLowestY(Structure.GenerationContext context, int minX, int minZ, int sizeX, int sizeZ);
+    protected BlockPos getLowestYIn5by5Box(Structure.GenerationContext context, int blockX, int blockZ, Rotation rotation);
+    protected abstract Optional<Structure.GenerationStub> findGenerationPoint(Structure.GenerationContext context);
+    public Optional<Structure.GenerationStub> findValidGenerationPoint(Structure.GenerationContext context);
     public abstract StructureType<?> type();
-    public static record StructureSettings(HolderSet<Biome> biomes, Map<MobCategory, StructureSpawnOverride> spawnOverrides, GenerationStep.Decoration step, TerrainAdjustment terrainAdaptation) {
-        public static final MapCodec<StructureSettings> CODEC;
-        public StructureSettings(HolderSet<Biome> biomes);
-        public static class Builder {
-            public Builder(HolderSet<Biome> biomes);
-            public Builder spawnOverrides(Map<MobCategory, StructureSpawnOverride> spawnOverrides);
-            public Builder generationStep(GenerationStep.Decoration step);
-            public Builder terrainAdapation(TerrainAdjustment terrainAdaption);
-            public StructureSettings build();
-        }
-    }
-    public static record GenerationContext(RegistryAccess registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, BiomeResolver biomeResolver, RandomState randomState, StructureTemplateManager structureTemplateManager, WorldgenRandom random, long seed, ChunkPos chunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome) {
-        public GenerationContext(RegistryAccess registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos chunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome);
-        public boolean isValidBiome(GenerationStub stub);
+    public record GenerationContext(HolderGetter.Provider registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, NoiseBiomeResolver noiseBiomeResolver, RandomState randomState, StructureTemplateManager structureTemplateManager, WorldgenRandom random, long seed, ChunkPos chunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome) {
+        public GenerationContext(HolderGetter.Provider registryAccess, ChunkGenerator chunkGenerator, BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos chunkPos, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome);
+        public boolean isValidBiome(Structure.GenerationStub stub);
         public boolean couldStructureExistInColumn(int blockX, int blockZ, int minBlockY, int maxBlockY);
         public boolean couldValidBiomeExistInTerrainColumn(int blockX, int blockZ);
         public boolean couldValidBiomeExistOnTopOfChunkCenter();
     }
-    public static record GenerationStub(BlockPos position, Either<Consumer<StructurePiecesBuilder>, StructurePiecesBuilder> generator) {
+    public record GenerationStub(BlockPos position, Either<Consumer<StructurePiecesBuilder>, StructurePiecesBuilder> generator) {
         public GenerationStub(BlockPos position, Consumer<StructurePiecesBuilder> generator);
         public StructurePiecesBuilder getPiecesBuilder();
+    }
+    public record StructureSettings(HolderSet<Biome> biomes, Map<MobCategory, StructureSpawnOverride> spawnOverrides, GenerationStep.Decoration step, TerrainAdjustment terrainAdaptation) {
+        public static final MapCodec<Structure.StructureSettings> CODEC;
+        public StructureSettings(HolderSet<Biome> biomes);
+        public static class Builder {
+            public Builder(HolderSet<Biome> biomes);
+            public Structure.StructureSettings.Builder spawnOverrides(Map<MobCategory, StructureSpawnOverride> spawnOverrides);
+            public Structure.StructureSettings.Builder generationStep(GenerationStep.Decoration step);
+            public Structure.StructureSettings.Builder terrainAdapation(TerrainAdjustment terrainAdaption);
+            public Structure.StructureSettings build();
+        }
     }
 }
 //// StructureCheck.java
 import com.mojang.datafixers.DataFixer;
 import java.util.Map;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -297,7 +300,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 public class StructureCheck {
-    public StructureCheck(ChunkScanAccess storageAccess, RegistryAccess registryAccess, StructureTemplateManager structureTemplateManager, ResourceKey<Level> dimension, ChunkGenerator chunkGenerator, RandomState randomState, LevelHeightAccessor heightAccessor, BiomeSource biomeSource, long seed, DataFixer fixerUpper);
+    public StructureCheck(ChunkScanAccess storageAccess, HolderGetter.Provider registryAccess, StructureTemplateManager structureTemplateManager, ResourceKey<Level> dimension, ChunkGenerator chunkGenerator, RandomState randomState, LevelHeightAccessor heightAccessor, BiomeSource biomeSource, long seed, DataFixer fixerUpper);
     public StructureCheckResult checkStart(ChunkPos pos, Structure structure, StructurePlacement placement, boolean requireUnreferenced);
     public void onStructureLoad(ChunkPos pos, Map<Structure, StructureStart> starts);
     public void incrementReference(ChunkPos chunkPos, Structure structure);
@@ -356,8 +359,8 @@ public abstract class StructurePiece {
     protected void generateAirBox(WorldGenLevel level, BoundingBox chunkBB, int x0, int y0, int z0, int x1, int y1, int z1);
     protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, int x0, int y0, int z0, int x1, int y1, int z1, BlockState edgeBlock, BlockState fillBlock, boolean skipAir);
     protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, BoundingBox boxBB, BlockState edgeBlock, BlockState fillBlock, boolean skipAir);
-    protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, int x0, int y0, int z0, int x1, int y1, int z1, boolean skipAir, RandomSource random, BlockSelector selector);
-    protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, BoundingBox boxBB, boolean skipAir, RandomSource random, BlockSelector selector);
+    protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, int x0, int y0, int z0, int x1, int y1, int z1, boolean skipAir, RandomSource random, StructurePiece.BlockSelector selector);
+    protected void generateBox(WorldGenLevel level, BoundingBox chunkBB, BoundingBox boxBB, boolean skipAir, RandomSource random, StructurePiece.BlockSelector selector);
     protected void generateMaybeBox(WorldGenLevel level, BoundingBox chunkBB, RandomSource random, float probability, int x0, int y0, int z0, int x1, int y1, int z1, BlockState edgeBlock, BlockState fillBlock, boolean skipAir, boolean hasToBeInside);
     protected void maybeGenerateBlock(WorldGenLevel level, BoundingBox chunkBB, RandomSource random, float probability, int x, int y, int z, BlockState blockState);
     protected void generateUpperHalfSphere(WorldGenLevel level, BoundingBox chunkBB, int x0, int y0, int z0, int x1, int y1, int z1, BlockState fillBlock, boolean skipAir);
@@ -377,7 +380,6 @@ public abstract class StructurePiece {
     public StructurePieceType getType();
     public static abstract class BlockSelector {
         protected BlockState next;
-        public BlockSelector();
         public abstract void next(RandomSource random, int worldX, int worldY, int worldZ, boolean isEdge);
         public BlockState getNext();
     }
@@ -386,15 +388,25 @@ public abstract class StructurePiece {
 import com.mojang.serialization.Codec;
 import java.util.List;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-public record StructureSet(List<StructureSelectionEntry> structures, StructurePlacement placement) {
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+public record StructureSet(List<StructureSet.StructureSelectionEntry> structures, StructurePlacement placement) {
     public static final Codec<StructureSet> DIRECT_CODEC;
     public static final Codec<Holder<StructureSet>> CODEC;
     public StructureSet(Holder<Structure> singleEntry, StructurePlacement placement);
-    public static StructureSelectionEntry entry(Holder<Structure> structure, int weight);
-    public static StructureSelectionEntry entry(Holder<Structure> structure);
-    public static record StructureSelectionEntry(Holder<Structure> structure, int weight) {
-        public static final Codec<StructureSelectionEntry> CODEC;
+    public static StructureSet.StructureSelectionEntry entry(Holder<Structure> structure, int weight);
+    public static StructureSet.StructureSelectionEntry entry(Holder<Structure> structure);
+    public StructureStart tryGenerateStartInChunk(ChunkGenerator generator, HolderGetter.Provider registryAccess, ChunkGeneratorStructureState state, ChunkPos chunkPos, LevelHeightAccessor heightAccessor, StructureTemplateManager structureTemplateManager, ResourceKey<Level> dimension, Climate.Sampler climateSampler);
+    public record StructureSelectionEntry(Holder<Structure> structure, int weight) {
+        public static final Codec<StructureSet.StructureSelectionEntry> CODEC;
     }
 }
 //// StructureSpawnOverride.java
@@ -402,11 +414,11 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.biome.MobSpawnSettings;
-public record StructureSpawnOverride(BoundingBoxType boundingBox, WeightedList<MobSpawnSettings.SpawnerData> spawns) {
+public record StructureSpawnOverride(StructureSpawnOverride.BoundingBoxType boundingBox, WeightedList<MobSpawnSettings.SpawnerData> spawns) {
     public static final Codec<StructureSpawnOverride> CODEC;
-    public static enum BoundingBoxType implements StringRepresentable {
+    public enum BoundingBoxType implements StringRepresentable {
         PIECE, STRUCTURE;
-        public static final Codec<BoundingBoxType> CODEC;
+        public static final Codec<StructureSpawnOverride.BoundingBoxType> CODEC;
         public String getSerializedName();
     }
 }
@@ -421,16 +433,14 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 public final class StructureStart {
-    public static final String INVALID_START_ID = "INVALID";
-    public static final StructureStart INVALID_START;
     public StructureStart(Structure structure, ChunkPos chunkPos, int references, PiecesContainer pieceContainer);
-    public static StructureStart loadStaticStart(StructurePieceSerializationContext context, CompoundTag tag, long seed);
+    public static StructureStart load(StructurePieceSerializationContext context, CompoundTag tag, long seed, Structure structure);
     public BoundingBox getBoundingBox();
     public void placeInChunk(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator, RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos);
     public CompoundTag createTag(StructurePieceSerializationContext context, ChunkPos chunkPos);
-    public boolean isValid();
     public ChunkPos getChunkPos();
     public boolean canBeReferenced();
+    public void setReferences(int references);
     public void addReference();
     public int getReferences();
     protected int getMaxReferences();

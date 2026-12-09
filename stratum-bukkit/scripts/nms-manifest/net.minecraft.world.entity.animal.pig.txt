@@ -25,7 +25,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,7 +48,7 @@ public class Pig extends Animal implements ItemSteerable {
     public InteractionResult mobInteract(Player player, InteractionHand hand);
     public boolean canUseSlot(EquipmentSlot slot);
     protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot);
-    protected Holder<SoundEvent> getEquipSound(EquipmentSlot slot, ItemStack stack, Equippable equippable);
+    public Holder<SoundEvent> getSaddleEquipSound();
     public void thunderHit(ServerLevel level, LightningBolt lightningBolt);
     protected void tickRidden(Player controller, Vec3 riddenInput);
     protected Vec3 getRiddenInput(Player controller, Vec3 selfInput);
@@ -67,17 +66,18 @@ public class Pig extends Animal implements ItemSteerable {
 }
 //// PigSoundVariant.java
 import com.mojang.serialization.Codec;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
-public record PigSoundVariant(PigSoundSet adultSounds, PigSoundSet babySounds) {
+import net.minecraft.world.entity.animal.AgeableSoundVariant;
+public record PigSoundVariant(PigSoundVariant.PigSoundSet adultSounds, PigSoundVariant.PigSoundSet babySounds) implements AgeableSoundVariant<PigSoundVariant.PigSoundSet> {
     public static final Codec<PigSoundVariant> DIRECT_CODEC;
-    public static final Codec<PigSoundVariant> NETWORK_CODEC;
     public static final Codec<Holder<PigSoundVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<PigSoundVariant>> STREAM_CODEC;
-    public static record PigSoundSet(Holder<SoundEvent> ambientSound, Holder<SoundEvent> hurtSound, Holder<SoundEvent> deathSound, Holder<SoundEvent> stepSound, Holder<SoundEvent> eatSound) {
-        public static final Codec<PigSoundSet> CODEC;
+    public record PigSoundSet(Optional<Holder<SoundEvent>> ambientSound, Optional<Holder<SoundEvent>> hurtSound, Optional<Holder<SoundEvent>> deathSound, Optional<Holder<SoundEvent>> stepSound, Optional<Holder<SoundEvent>> eatSound) {
+        public static final Codec<PigSoundVariant.PigSoundSet> CODEC;
     }
 }
 //// PigSoundVariants.java
@@ -92,7 +92,7 @@ public class PigSoundVariants {
     public static final ResourceKey<PigSoundVariant> BIG;
     public static void bootstrap(BootstrapContext<PigSoundVariant> context);
     public static Holder<PigSoundVariant> pickRandomSoundVariant(RegistryAccess registryAccess, RandomSource random);
-    public static enum SoundSet {
+    public enum SoundSet {
         CLASSIC, MINI, BIG;
         public String getIdentifier();
         public String getSoundEventIdentifier();
@@ -111,16 +111,16 @@ import net.minecraft.world.entity.variant.PriorityProvider;
 import net.minecraft.world.entity.variant.SpawnCondition;
 import net.minecraft.world.entity.variant.SpawnContext;
 import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
-public record PigVariant(ModelAndTexture<ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
+public record PigVariant(ModelAndTexture<PigVariant.ModelType> modelAndTexture, ClientAsset.ResourceTexture babyTexture, SpawnPrioritySelectors spawnConditions) implements PriorityProvider<SpawnContext, SpawnCondition> {
     public static final Codec<PigVariant> DIRECT_CODEC;
     public static final Codec<PigVariant> NETWORK_CODEC;
     public static final Codec<Holder<PigVariant>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<PigVariant>> STREAM_CODEC;
-    private PigVariant(ModelAndTexture<ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
+    private PigVariant(ModelAndTexture<PigVariant.ModelType> assetInfo, ClientAsset.ResourceTexture babyTexture);
     public List<PriorityProvider.Selector<SpawnContext, SpawnCondition>> selectors();
-    public static enum ModelType implements StringRepresentable {
+    public enum ModelType implements StringRepresentable {
         NORMAL, COLD;
-        public static final Codec<ModelType> CODEC;
+        public static final Codec<PigVariant.ModelType> CODEC;
         public String getSerializedName();
     }
 }

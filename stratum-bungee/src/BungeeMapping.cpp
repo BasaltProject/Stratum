@@ -70,7 +70,7 @@ constexpr std::array kTable = std::to_array<proxy::plugins::AdapterMapping>({
     {"ProxyServer.getServers().put/remove, constructServerInfo", "ProxyRuntime::registerServer",
      "servers.register(), servers.unregister()", MappingStatus::kNative},
     {"ProxiedPlayer.chat", "hooks.spoofChat", "player:chat(text)", MappingStatus::kNative},
-    {"Connection.Unsafe.sendPacket", "none (BungeeCord packet classes are not 26.3 packets)", "packet.send()",
+    {"Connection.Unsafe.sendPacket", "none (BungeeCord packet classes are not 26.4 packets)", "packet.send()",
      MappingStatus::kNeedsNative},
     {"ProxiedPlayer.hasPermission, getGroups, setPermission", "permissions of feat/groups-commands", "none",
      MappingStatus::kNeedsNative},

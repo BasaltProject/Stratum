@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.sounds.SoundEvent;
 public abstract class AbstractChestedHorse extends AbstractHorse {
     protected AbstractChestedHorse(EntityType<? extends AbstractChestedHorse> type, Level level) {
         super(type, level);
@@ -57,5 +58,8 @@ public abstract class AbstractChestedHorse extends AbstractHorse {
         }
     public int getInventoryColumns() {
         return hasChest() ? 5 : 0;
+    }
+    public SoundEvent getChestEquipSound() {
+        return null;
     }
 }

@@ -142,6 +142,35 @@ public abstract class AbstractChestBlock<E extends BlockEntity> extends BaseEnti
     protected AbstractChestBlock(BlockBehaviour.Properties properties, Supplier<BlockEntityType<? extends E>> blockEntityType);
     public abstract DoubleBlockCombiner.NeighborCombineResult<? extends ChestBlockEntity> combine(BlockState state, Level level, BlockPos pos, boolean ignoreBeingBlocked);
 }
+//// AbstractCrystalClusterBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+public abstract class AbstractCrystalClusterBlock extends Block implements SimpleWaterloggedBlock {
+    public static final BooleanProperty WATERLOGGED;
+    public static final EnumProperty<Direction> FACING;
+    public AbstractCrystalClusterBlock(float height, float width, BlockBehaviour.Properties props);
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
+    public BlockState getStateForPlacement(BlockPlaceContext context);
+    protected BlockState rotate(BlockState state, Rotation rotation);
+    protected BlockState mirror(BlockState state, Mirror mirror);
+    protected FluidState getFluidState(BlockState state);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
+}
 //// AbstractFurnaceBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -222,33 +251,21 @@ public class AmethystBlock extends Block {
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult hitResult, Projectile projectile);
 }
 //// AmethystClusterBlock.java
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
-public class AmethystClusterBlock extends AmethystBlock implements SimpleWaterloggedBlock {
-    public static final BooleanProperty WATERLOGGED;
-    public static final EnumProperty<Direction> FACING;
+import net.minecraft.world.phys.BlockHitResult;
+public class AmethystClusterBlock extends AbstractCrystalClusterBlock {
     public AmethystClusterBlock(float height, float width, BlockBehaviour.Properties props);
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
-    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
-    public BlockState getStateForPlacement(BlockPlaceContext context);
-    protected BlockState rotate(BlockState state, Rotation rotation);
-    protected BlockState mirror(BlockState state, Mirror mirror);
-    protected FluidState getFluidState(BlockState state);
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
+    protected void onProjectileHit(Level level, BlockState state, BlockHitResult hitResult, Projectile projectile);
+}
+//// AmethystSoundUtils.java
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+public class AmethystSoundUtils {
+    public static void onProjectileHit(Level level, BlockState state, BlockHitResult hitResult);
 }
 //// AnvilBlock.java
 import net.minecraft.core.BlockPos;
@@ -437,9 +454,9 @@ public class BannerBlock extends AbstractBannerBlock {
     protected BlockState rotate(BlockState state, Rotation rotation);
     protected BlockState mirror(BlockState state, Mirror mirror);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
-    public static enum AttachmentType implements StringRepresentable {
+    public enum AttachmentType implements StringRepresentable {
         WALL, GROUND;
-        public static final Codec<AttachmentType> CODEC;
+        public static final Codec<BannerBlock.AttachmentType> CODEC;
         public String getSerializedName();
     }
 }
@@ -489,7 +506,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 public class BarrierBlock extends Block implements SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED;
@@ -502,7 +518,7 @@ public class BarrierBlock extends Block implements SimpleWaterloggedBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     public ItemStack pickupBlock(LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
 }
 //// BaseCoralFanBlock.java
 import net.minecraft.core.BlockPos;
@@ -599,7 +615,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -618,8 +633,6 @@ public abstract class BaseFireBlock extends Block {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
     public static void fireIgnite(Entity entity);
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston);
-    public void spawnDestroyByEntityParticles(Level level, Entity entity, BlockPos pos, BlockState state);
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player);
     public static boolean canBePlacedAt(Level level, BlockPos pos, Direction forwardDirection);
 }
 //// BasePressurePlateBlock.java
@@ -718,15 +731,13 @@ public abstract class BaseTorchBlock extends Block {
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
 }
 //// BeaconBeamBlock.java
-import net.minecraft.world.item.DyeColor;
 public interface BeaconBeamBlock {
-    DyeColor getColor();
+    int getColor();
 }
 //// BeaconBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -736,7 +747,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 public class BeaconBlock extends BaseEntityBlock implements BeaconBeamBlock {
     public BeaconBlock(BlockBehaviour.Properties properties);
-    public DyeColor getColor();
+    public int getColor();
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type);
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult);
@@ -997,7 +1008,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -1027,6 +1040,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class Block extends BlockBehaviour implements ItemLike {
     public static final IdMapper<BlockState> BLOCK_STATE_REGISTRY;
+    public static final StreamCodec<RegistryFriendlyByteBuf, BlockState> BLOCK_STATE_REGISTRY_STREAM_CODEC;
     public static final int UPDATE_NEIGHBORS = 1;
     public static final int UPDATE_CLIENTS = 2;
     public static final int UPDATE_INVISIBLE = 4;
@@ -1037,10 +1051,10 @@ public class Block extends BlockBehaviour implements ItemLike {
     public static final int UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE = 128;
     public static final int UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS = 256;
     public static final int UPDATE_SKIP_ON_PLACE = 512;
-    public static final int UPDATE_NONE;
-    public static final int UPDATE_ALL;
-    public static final int UPDATE_ALL_IMMEDIATE;
-    public static final int UPDATE_SKIP_ALL_SIDEEFFECTS;
+    public static final int UPDATE_NONE = 260;
+    public static final int UPDATE_ALL = 3;
+    public static final int UPDATE_ALL_IMMEDIATE = 11;
+    public static final int UPDATE_SKIP_ALL_SIDEEFFECTS = 816;
     public static final float INDESTRUCTIBLE = -1.0F;
     public static final float INSTANT = 0.0F;
     public static final int UPDATE_LIMIT = 512;
@@ -1072,7 +1086,6 @@ public class Block extends BlockBehaviour implements ItemLike {
     public static boolean isShapeFullBlock(VoxelShape shape);
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
     public void destroy(LevelAccessor level, BlockPos pos, BlockState state);
-    public static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, BlockEntity blockEntity);
     public static List<ItemStack> getDrops(BlockState state, ServerLevel level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemInstance tool);
     public static void dropResources(BlockState state, Level level, BlockPos pos);
     public static void dropResources(BlockState state, LevelAccessor level, BlockPos pos, BlockEntity blockEntity);
@@ -1113,7 +1126,7 @@ public class Block extends BlockBehaviour implements ItemLike {
     protected Function<BlockState, VoxelShape> getShapeForEachState(Function<BlockState, VoxelShape> shapeCalculator, Property<?>... ignoredProperties);
     public Holder.Reference<Block> builtInRegistryHolder();
     protected void tryDropExperience(ServerLevel level, BlockPos pos, ItemStack tool, IntProvider xpRange);
-    static record ShapePairKey(VoxelShape first, VoxelShape second) {
+    record ShapePairKey(VoxelShape first, VoxelShape second) {
         public boolean equals(Object o);
         public int hashCode();
     }
@@ -1390,6 +1403,10 @@ public class Blocks {
     public static final Block SNOW;
     public static final Block ICE;
     public static final Block SNOW_BLOCK;
+    public static final Block SNOW_BRICKS;
+    public static final Block SNOW_BRICK_SLAB;
+    public static final Block SNOW_BRICK_STAIRS;
+    public static final Block SNOW_BRICK_WALL;
     public static final Block CACTUS;
     public static final Block CACTUS_FLOWER;
     public static final Block CLAY;
@@ -1599,6 +1616,11 @@ public class Blocks {
     public static final Block TERRACOTTA;
     public static final Block COAL_BLOCK;
     public static final Block PACKED_ICE;
+    public static final Block PACKED_ICE_BRICKS;
+    public static final Block PACKED_ICE_BRICK_SLAB;
+    public static final Block PACKED_ICE_BRICK_STAIRS;
+    public static final Block PACKED_ICE_BRICK_WALL;
+    public static final Block CHISELED_PACKED_ICE;
     public static final Block SUNFLOWER;
     public static final Block LILAC;
     public static final Block ROSE_BUSH;
@@ -1687,6 +1709,7 @@ public class Blocks {
     public static final Block REPEATING_COMMAND_BLOCK;
     public static final Block CHAIN_COMMAND_BLOCK;
     public static final Block FROSTED_ICE;
+    public static final Block BRITTLE_ICE;
     public static final Block MAGMA_BLOCK;
     public static final Block NETHER_WART_BLOCK;
     public static final Block RED_NETHER_BRICKS;
@@ -1900,6 +1923,7 @@ public class Blocks {
     public static final Block CANDLE_CAKE;
     public static final ColorCollection<Block> DYED_CANDLE_CAKE;
     public static final Block AMETHYST_BLOCK;
+    public static final Block ICE_CRYSTAL;
     public static final Block BUDDING_AMETHYST;
     public static final Block AMETHYST_CLUSTER;
     public static final Block LARGE_AMETHYST_BUD;
@@ -1947,6 +1971,18 @@ public class Blocks {
     public static final Block CINNABAR_BRICK_WALL;
     public static final Block CHISELED_CINNABAR;
     public static final Block CALCITE;
+    public static final Block CALCITE_PILLAR;
+    public static final Block CALCITE_SLAB;
+    public static final Block CALCITE_STAIRS;
+    public static final Block CALCITE_WALL;
+    public static final Block POLISHED_CALCITE;
+    public static final Block POLISHED_CALCITE_SLAB;
+    public static final Block POLISHED_CALCITE_STAIRS;
+    public static final Block POLISHED_CALCITE_WALL;
+    public static final Block POLISHED_CALCITE_BRICKS;
+    public static final Block POLISHED_CALCITE_BRICK_SLAB;
+    public static final Block POLISHED_CALCITE_BRICK_STAIRS;
+    public static final Block POLISHED_CALCITE_BRICK_WALL;
     public static final Block TINTED_GLASS;
     public static final Block POWDER_SNOW;
     public static final Block SCULK_SENSOR;
@@ -1955,6 +1991,7 @@ public class Blocks {
     public static final Block SCULK_VEIN;
     public static final Block SCULK_CATALYST;
     public static final Block SCULK_SHRIEKER;
+    public static final Block CHISELED_SOULSHALE;
     public static final WeatheringCopperCollection<Block> COPPER_BLOCK;
     public static final Block COPPER_ORE;
     public static final Block DEEPSLATE_COPPER_ORE;
@@ -1970,6 +2007,7 @@ public class Blocks {
     public static final WeatheringCopperCollection<Block> COPPER_GOLEM_STATUE;
     public static final WeatheringCopperCollection<Block> LIGHTNING_ROD;
     public static final Block DRIPSTONE_BLOCK;
+    public static final Block ICICLE;
     public static final Block POINTED_DRIPSTONE;
     public static final Block SULFUR_SPIKE;
     public static final Block CAVE_VINES;
@@ -2053,8 +2091,8 @@ public interface BonemealableBlock {
     static boolean hasSpreadableNeighbourPos(LevelReader level, BlockPos pos, BlockState blockToPlace);
     static Optional<BlockPos> findSpreadableNeighbourPos(Level level, BlockPos pos, BlockState blockToPlace);
     default BlockPos getParticlePos(BlockPos blockPos);
-    default Type getType();
-    public static enum Type {
+    default BonemealableBlock.Type getType();
+    enum Type {
         NEIGHBOR_SPREADER, GROWER;
     }
 }
@@ -2108,6 +2146,25 @@ public class BrewingStandBlock extends BaseEntityBlock {
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
+}
+//// BrittleIceBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+public class BrittleIceBlock extends CrackingIceBlock {
+    public BrittleIceBlock(BlockBehaviour.Properties properties);
+    public void stepOn(Level level, BlockPos pos, BlockState onState, Entity entity);
+    protected boolean shouldEntityIncreaseCracking(Entity entity, BlockPos pos, ServerLevel level);
+    protected int getTickDelay(RandomSource random);
+    protected void melt(BlockState state, Level level, BlockPos pos);
+    protected void playCrackingIceParticle(BlockState state, Level level, BlockPos pos);
+    protected SoundEvent getCrackingIceSound();
+    public BlockState meltsInto();
 }
 //// BrushableBlock.java
 import net.minecraft.core.BlockPos;
@@ -2348,6 +2405,7 @@ public class CakeBlock extends Block {
 //// CalibratedSculkSensorBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -2360,7 +2418,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 public class CalibratedSculkSensorBlock extends SculkSensorBlock {
     public static final EnumProperty<Direction> FACING;
-    public CalibratedSculkSensorBlock(BlockBehaviour.Properties properties);
+    public CalibratedSculkSensorBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type);
     public BlockState getStateForPlacement(BlockPlaceContext context);
@@ -2953,7 +3011,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.apache.commons.lang3.function.TriFunction;
-public record ColorCollection<T>(T white, T orange, T magenta, T lightBlue, T yellow, T lime, T pink, T gray, T lightGray, T cyan, T purple, T blue, T brown, T green, T red, T black) {
+public record ColorCollection<T>(T white, T orange, T magenta, T lightBlue, T yellow, T lime, T pink, T gray, T lightGray, T cyan, T purple, T blue, T brown, T green, T red, T black) implements Group<T> {
     public static final ColorCollection<DyeColor> VALUES;
     public static final ColorCollection<String> NAMES;
     public static <T> ColorCollection<T> create(T value);
@@ -3098,16 +3156,16 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
         public boolean canPlaceItemThroughFace(int slot, ItemStack itemStack, Direction direction);
         public boolean canTakeItemThroughFace(int slot, ItemStack itemStack, Direction direction);
     }
-    static class OutputContainer extends SimpleContainer implements WorldlyContainer {
-        public OutputContainer(BlockState state, LevelAccessor level, BlockPos pos, ItemStack contents);
+    static class InputContainer extends SimpleContainer implements WorldlyContainer {
+        public InputContainer(BlockState state, LevelAccessor level, BlockPos pos);
         public int getMaxStackSize();
         public int[] getSlotsForFace(Direction direction);
         public boolean canPlaceItemThroughFace(int slot, ItemStack itemStack, Direction direction);
         public boolean canTakeItemThroughFace(int slot, ItemStack itemStack, Direction direction);
         public void setChanged();
     }
-    static class InputContainer extends SimpleContainer implements WorldlyContainer {
-        public InputContainer(BlockState state, LevelAccessor level, BlockPos pos);
+    static class OutputContainer extends SimpleContainer implements WorldlyContainer {
+        public OutputContainer(BlockState state, LevelAccessor level, BlockPos pos, ItemStack contents);
         public int getMaxStackSize();
         public int[] getSlotsForFace(Direction direction);
         public boolean canPlaceItemThroughFace(int slot, ItemStack itemStack, Direction direction);
@@ -3239,7 +3297,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class CopperGolemStatueBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final EnumProperty<Direction> FACING;
-    public static final EnumProperty<Pose> POSE;
+    public static final EnumProperty<CopperGolemStatueBlock.Pose> POSE;
     public static final BooleanProperty WATERLOGGED;
     public CopperGolemStatueBlock(WeatheringCopper.WeatherState weatherState, BlockBehaviour.Properties properties);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
@@ -3259,12 +3317,12 @@ public class CopperGolemStatueBlock extends BaseEntityBlock implements SimpleWat
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston);
     protected FluidState getFluidState(BlockState state);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
-    public static enum Pose implements StringRepresentable {
+    public enum Pose implements StringRepresentable {
         STANDING, SITTING, RUNNING, STAR;
-        public static final IntFunction<Pose> BY_ID;
-        public static final Codec<Pose> CODEC;
+        public static final IntFunction<CopperGolemStatueBlock.Pose> BY_ID;
+        public static final Codec<CopperGolemStatueBlock.Pose> CODEC;
         public String getSerializedName();
-        public Pose getNextPose();
+        public CopperGolemStatueBlock.Pose getNextPose();
     }
 }
 //// CoralBlock.java
@@ -3336,6 +3394,27 @@ public class CoralWallFanBlock extends BaseCoralWallFanBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
+}
+//// CrackingIceBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+public abstract class CrackingIceBlock extends IceBlock {
+    public static final IntegerProperty AGE;
+    public static final int MAX_AGE = 3;
+    public CrackingIceBlock(BlockBehaviour.Properties properties);
+    protected void propagateMelting(ServerLevel level, BlockPos pos, RandomSource random);
+    protected boolean slightlyMelt(BlockState state, Level level, BlockPos pos);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
+    protected abstract int getTickDelay(RandomSource random);
+    protected void playCrackingIceParticle(BlockState state, Level level, BlockPos pos);
+    protected SoundEvent getCrackingIceSound();
 }
 //// CrafterBlock.java
 import java.util.Optional;
@@ -3552,9 +3631,11 @@ public class DaylightDetectorBlock extends BaseEntityBlock {
 }
 //// DecoratedPotBlock.java
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -3568,6 +3649,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -3597,7 +3679,7 @@ public class DecoratedPotBlock extends BaseEntityBlock implements SimpleWaterlog
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params);
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player);
     protected FluidState getFluidState(BlockState state);
-    protected SoundType getSoundType(BlockState state);
+    protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state);
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult blockHit, Projectile projectile);
     protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData);
     protected boolean hasAnalogOutputSignal(BlockState state);
@@ -3694,22 +3776,22 @@ public abstract class DirectionalBlock extends Block {
     protected DirectionalBlock(BlockBehaviour.Properties properties);
 }
 //// DispenserBlock.java
-import java.util.Map;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -3721,16 +3803,13 @@ import net.minecraft.world.phys.Vec3;
 public class DispenserBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING;
     public static final BooleanProperty TRIGGERED;
-    public static final Map<Item, DispenseItemBehavior> DISPENSER_REGISTRY;
-    public static void registerBehavior(ItemLike item, DispenseItemBehavior behavior);
-    public static void registerProjectileBehavior(ItemLike item);
     protected DispenserBlock(BlockBehaviour.Properties properties);
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult);
-    protected void dispenseFrom(ServerLevel level, BlockState state, BlockPos pos);
-    protected DispenseItemBehavior getDispenseMethod(Level level, ItemStack itemStack);
+    protected List<DispenseBehavior> getDispenseMethods(ServerLevel level, ItemStack itemStack);
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
+    protected BlockEntityType<? extends DispenserBlockEntity> getBlockEntityType();
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston);
     public static Position getDispensePosition(BlockSource source);
@@ -3809,8 +3888,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 public class DoubleBlockCombiner {
-    public static <S extends BlockEntity> NeighborCombineResult<S> combineWithNeigbour(BlockEntityType<S> entityType, Function<BlockState, BlockType> typeResolver, Function<BlockState, Direction> connectionResolver, Property<Direction> facingProperty, BlockState state, LevelAccessor level, BlockPos pos, BiPredicate<LevelAccessor, BlockPos> blockedChecker);
-    public static enum BlockType {
+    public static <S extends BlockEntity> DoubleBlockCombiner.NeighborCombineResult<S> combineWithNeigbour(BlockEntityType<S> entityType, Function<BlockState, DoubleBlockCombiner.BlockType> typeResolver, Function<BlockState, Direction> connectionResolver, Property<Direction> facingProperty, BlockState state, LevelAccessor level, BlockPos pos, BiPredicate<LevelAccessor, BlockPos> blockedChecker);
+    public enum BlockType {
         SINGLE, FIRST, SECOND;
     }
     public interface Combiner<S, T> {
@@ -3819,14 +3898,14 @@ public class DoubleBlockCombiner {
         T acceptNone();
     }
     public interface NeighborCombineResult<S> {
-        <T> T apply(Combiner<? super S, T> callback);
-        public static final class Double<S> implements NeighborCombineResult<S> {
+        <T> T apply(DoubleBlockCombiner.Combiner<? super S, T> callback);
+        final class Double<S> implements DoubleBlockCombiner.NeighborCombineResult<S> {
             public Double(S first, S second);
-            public <T> T apply(Combiner<? super S, T> callback);
+            public <T> T apply(DoubleBlockCombiner.Combiner<? super S, T> callback);
         }
-        public static final class Single<S> implements NeighborCombineResult<S> {
+        final class Single<S> implements DoubleBlockCombiner.NeighborCombineResult<S> {
             public Single(S single);
-            public <T> T apply(Combiner<? super S, T> callback);
+            public <T> T apply(DoubleBlockCombiner.Combiner<? super S, T> callback);
         }
     }
 }
@@ -3933,27 +4012,42 @@ public class DriedGhastBlock extends HorizontalDirectionalBlock implements Simpl
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class DropExperienceBlock extends Block {
     public DropExperienceBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
+}
+//// DropExperienceEntityBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+public abstract class DropExperienceEntityBlock extends BaseEntityBlock {
+    protected DropExperienceEntityBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
 }
 //// DropperBlock.java
+import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class DropperBlock extends DispenserBlock {
     public DropperBlock(BlockBehaviour.Properties properties);
-    protected DispenseItemBehavior getDispenseMethod(Level level, ItemStack itemStack);
+    protected List<DispenseBehavior> getDispenseMethods(ServerLevel level, ItemStack itemStack);
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
-    protected void dispenseFrom(ServerLevel level, BlockState state, BlockPos pos);
+    protected BlockEntityType<? extends DispenserBlockEntity> getBlockEntityType();
 }
 //// DryVegetationBlock.java
 import net.minecraft.core.BlockPos;
@@ -4173,20 +4267,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class EyeblossomBlock extends FlowerBlock {
-    public EyeblossomBlock(Type type, BlockBehaviour.Properties properties);
+    public EyeblossomBlock(EyeblossomBlock.Type type, BlockBehaviour.Properties properties);
     public EyeblossomBlock(boolean open, BlockBehaviour.Properties properties);
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
     public MobEffectInstance getBeeInteractionEffect();
-    public static enum Type {
+    public enum Type {
         OPEN, CLOSED;
         public Block block();
         public BlockState state();
-        public Type transform();
+        public EyeblossomBlock.Type transform();
         public boolean emitSounds();
-        public static Type fromBoolean(boolean open);
+        public static EyeblossomBlock.Type fromBoolean(boolean open);
         public void spawnTransformParticle(ServerLevel level, BlockPos pos, RandomSource random);
         public SoundEvent longSwitchSound();
     }
@@ -4247,6 +4341,7 @@ public abstract class FallingBlock extends Block implements Fallable {
     public abstract int getDustColor(BlockState blockState, BlockGetter level, BlockPos pos);
 }
 //// FallingParticlesLeavesBlock.java
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -4255,7 +4350,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public abstract class FallingParticlesLeavesBlock extends LeavesBlock {
     protected final float leafParticleChance;
-    public FallingParticlesLeavesBlock(float leafParticleChance, AmbientLeavesBlockSoundPlayer ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
+    public FallingParticlesLeavesBlock(float leafParticleChance, Optional<AmbientLeavesBlockSoundPlayer> ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
     protected abstract void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random);
 }
@@ -4526,6 +4621,7 @@ public class FrogspawnBlock extends Block {
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
+    public static boolean supportsFrogSpawn(BlockGetter level, BlockPos pos);
     public static void setHatchDelay(int minDelay, int maxDelay);
     public static void setDefaultHatchDelay();
 }
@@ -4538,17 +4634,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.redstone.Orientation;
-public class FrostedIceBlock extends IceBlock {
-    public static final int MAX_AGE = 3;
-    public static final IntegerProperty AGE;
+public class FrostedIceBlock extends CrackingIceBlock {
     public FrostedIceBlock(BlockBehaviour.Properties properties);
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston);
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
+    protected boolean shouldEnvironmentIncreaseCracking(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
+    protected int getTickDelay(RandomSource random);
     protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData);
 }
 //// FurnaceBlock.java
@@ -4640,6 +4733,15 @@ public class GrindstoneBlock extends FaceAttachedHorizontalDirectionalBlock {
     protected BlockState mirror(BlockState state, Mirror mirror);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
+}
+//// Group.java
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+public interface Group<T> {
+    List<T> asList();
+    void forEach(Consumer<T> consumer);
+    <U> Group<U> map(Function<T, U> mapper);
 }
 //// GrowingPlantBlock.java
 import net.minecraft.core.BlockPos;
@@ -4790,11 +4892,11 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 public interface HangingSignBlock {
-    Attachment attachmentPoint(BlockState state);
-    static Attachment getAttachmentPoint(BlockState blockState);
-    public static enum Attachment implements StringRepresentable {
+    HangingSignBlock.Attachment attachmentPoint(BlockState state);
+    static HangingSignBlock.Attachment getAttachmentPoint(BlockState blockState);
+    enum Attachment implements StringRepresentable {
         WALL, CEILING, CEILING_MIDDLE;
-        public static final Codec<Attachment> CODEC;
+        public static final Codec<HangingSignBlock.Attachment> CODEC;
         public String getSerializedName();
     }
 }
@@ -4847,6 +4949,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class HoneyBlock extends HalfTransparentBlock {
     public HoneyBlock(BlockBehaviour.Properties properties);
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos);
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance);
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
     public static void showSlideParticles(Entity entity);
@@ -4935,6 +5038,7 @@ public class HugeMushroomBlock extends Block {
 }
 //// IceBlock.java
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -4945,14 +5049,56 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class IceBlock extends HalfTransparentBlock {
     public IceBlock(BlockBehaviour.Properties properties);
-    public static BlockState meltsInto();
+    public BlockState meltsInto();
+    protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction);
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, BlockEntity blockEntity, ItemStack destroyedWith);
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
     protected void melt(BlockState state, Level level, BlockPos pos);
+}
+//// IceCrystalBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+public class IceCrystalBlock extends AbstractCrystalClusterBlock {
+    public IceCrystalBlock(BlockBehaviour.Properties props);
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
+}
+//// IcicleBlock.java
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.Fluid;
+public class IcicleBlock extends SpeleothemBlock {
+    public IcicleBlock(BlockState blockToGrowOn, BlockBehaviour.Properties properties);
+    public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance);
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
+    public BlockState getStateForPlacement(BlockPlaceContext context);
+    protected int getStalactiteLandingSound();
+    protected int getMaxGrowthLength();
+    protected boolean canGrow(LevelReader level, BlockPos pos);
+    protected boolean shouldMergeTips();
+    protected List<Direction> getNaturalGrowthDirections();
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
+    protected ParticleOptions getDripParticle(Level level, Fluid fluidAbove, BlockPos posAbove);
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
 }
 //// InfestedBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -4960,7 +5106,7 @@ public class InfestedBlock extends Block {
     public InfestedBlock(Block hostBlock, BlockBehaviour.Properties properties);
     public Block getHostBlock();
     public static boolean isCompatibleHostBlock(BlockState blockState);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
     public static BlockState infestedStateByHost(BlockState hostState);
     public BlockState hostStateByInfested(BlockState infestedState);
 }
@@ -5029,13 +5175,17 @@ public class JigsawBlock extends Block implements EntityBlock, GameMasterBlock {
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -5043,10 +5193,15 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 public class JukeboxBlock extends BaseEntityBlock {
     public static final BooleanProperty HAS_RECORD;
+    public static final BooleanProperty PLAYLIST_MODE;
     protected JukeboxBlock(BlockBehaviour.Properties properties);
+    public BlockState getStateForPlacement(BlockPlaceContext context);
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston);
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity by, ItemStack itemStack);
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult);
     protected InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult);
@@ -5068,14 +5223,13 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 public class KelpBlock extends GrowingPlantHeadBlock implements LiquidBlockContainer {
     protected KelpBlock(BlockBehaviour.Properties properties);
     protected boolean canGrowInto(BlockState state);
     protected Block getBodyBlock();
     protected boolean canAttachTo(BlockState state);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
     protected int getBlocksToGrowWhenBonemealed(RandomSource random);
     public BlockState getStateForPlacement(BlockPlaceContext context);
@@ -5088,14 +5242,13 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 public class KelpPlantBlock extends GrowingPlantBodyBlock implements LiquidBlockContainer {
     protected KelpPlantBlock(BlockBehaviour.Properties properties);
     protected GrowingPlantHeadBlock getHeadBlock();
     protected FluidState getFluidState(BlockState state);
     protected boolean canAttachTo(BlockState state);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
 }
 //// LadderBlock.java
@@ -5103,8 +5256,11 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -5128,6 +5284,7 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
     protected BlockState mirror(BlockState state, Mirror mirror);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     protected FluidState getFluidState(BlockState state);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
 }
 //// LanternBlock.java
 import net.minecraft.core.BlockPos;
@@ -5231,6 +5388,7 @@ public class LeafLitterBlock extends VegetationBlock implements SegmentableBlock
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
 }
 //// LeavesBlock.java
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -5254,8 +5412,8 @@ public class LeavesBlock extends Block implements SimpleWaterloggedBlock {
     public static final IntegerProperty DISTANCE;
     public static final BooleanProperty PERSISTENT;
     public static final BooleanProperty WATERLOGGED;
-    protected final AmbientLeavesBlockSoundPlayer ambientLeavesBlockSoundPlayer;
-    public LeavesBlock(AmbientLeavesBlockSoundPlayer ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
+    protected final Optional<AmbientLeavesBlockSoundPlayer> ambientLeavesBlockSoundPlayer;
+    public LeavesBlock(Optional<AmbientLeavesBlockSoundPlayer> ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
     protected boolean skipRendering(BlockState state, BlockState neighborState, Direction direction);
     public static void setCutoutLeaves(boolean cutoutLeaves);
     protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos);
@@ -5326,11 +5484,13 @@ public class LecternBlock extends BaseEntityBlock {
     protected boolean isPathfindable(BlockState state, PathComputationType type);
 }
 //// LevelEvent.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 public class LevelEvent {
     public static final int SOUND_DISPENSER_DISPENSE = 1000;
     public static final int SOUND_DISPENSER_FAIL = 1001;
-    public static final int SOUND_DISPENSER_PROJECTILE_LAUNCH = 1002;
-    public static final int SOUND_FIREWORK_SHOOT = 1004;
     public static final int SOUND_EXTINGUISH_FIRE = 1009;
     public static final int SOUND_PLAY_JUKEBOX_SONG = 1010;
     public static final int SOUND_STOP_JUKEBOX_SONG = 1011;
@@ -5368,10 +5528,13 @@ public class LevelEvent {
     public static final int SOUND_SKELETON_TO_STRAY = 1048;
     public static final int SOUND_CRAFTER_CRAFT = 1049;
     public static final int SOUND_CRAFTER_FAIL = 1050;
-    public static final int SOUND_WIND_CHARGE_SHOOT = 1051;
     public static final int SOUND_SULFUR_SPIKE_LAND = 1052;
     public static final int SOUND_SPELL_POTION_SPLASH = 1053;
     public static final int SOUND_INSTANT_POTION_SPLASH = 1054;
+    public static final int SOUND_ICICLE_LAND = 1055;
+    public static final int SOUND_ZOMBIE_TO_FROSTBITE = 1056;
+    public static final int SOUND_FROSTBITE_TO_ZOMBIE = 1057;
+    public static final int SOUND_DROWNED_TO_ZOMBIE = 1058;
     public static final int COMPOSTER_FILL = 1500;
     public static final int LAVA_FIZZ = 1501;
     public static final int REDSTONE_TORCH_BURNOUT = 1502;
@@ -5419,6 +5582,7 @@ public class LevelEvent {
     public static final int PARTICLES_TRIAL_SPAWNER_DETECT_PLAYER_OMINOUS = 3019;
     public static final int PARTICLES_TRIAL_SPAWNER_BECOME_OMINOUS = 3020;
     public static final int PARTICLES_TRIAL_SPAWNER_SPAWN_ITEM = 3021;
+    public static void playParticlesAndSoundDestroyBlock(Entity entity, Level level, BlockPos pos, BlockState state);
     public @interface Value {
     }
 }
@@ -5589,6 +5753,7 @@ public class LiquidBlock extends Block implements BucketPickup {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
+    public static boolean shouldBubbleColumnOccupy(BlockState state);
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     public ItemStack pickupBlock(LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state);
@@ -5600,10 +5765,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 public interface LiquidBlockContainer {
-    boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
 }
 //// LoomBlock.java
@@ -5846,40 +6010,40 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 public class MultifaceSpreader {
-    public static final SpreadType[] DEFAULT_SPREAD_ORDER;
+    public static final MultifaceSpreader.SpreadType[] DEFAULT_SPREAD_ORDER;
     public MultifaceSpreader(MultifaceBlock multifaceBlock);
-    public MultifaceSpreader(SpreadConfig config);
+    public MultifaceSpreader(MultifaceSpreader.SpreadConfig config);
     public boolean canSpreadInAnyDirection(BlockState state, BlockGetter level, BlockPos pos, Direction startingFace);
-    public Optional<SpreadPos> spreadFromRandomFaceTowardRandomDirection(BlockState state, LevelAccessor level, BlockPos pos, RandomSource random);
+    public Optional<MultifaceSpreader.SpreadPos> spreadFromRandomFaceTowardRandomDirection(BlockState state, LevelAccessor level, BlockPos pos, RandomSource random);
     public long spreadAll(BlockState state, LevelAccessor level, BlockPos pos, boolean postProcess);
-    public Optional<SpreadPos> spreadFromFaceTowardRandomDirection(BlockState state, LevelAccessor level, BlockPos pos, Direction startingFace, RandomSource random, boolean postProcess);
-    public Optional<SpreadPos> spreadFromFaceTowardDirection(BlockState state, LevelAccessor level, BlockPos pos, Direction fromFace, Direction spreadDirection, boolean postProcess);
-    public Optional<SpreadPos> getSpreadFromFaceTowardDirection(BlockState state, BlockGetter level, BlockPos pos, Direction startingFace, Direction spreadDirection, SpreadPredicate canSpreadInto);
-    public Optional<SpreadPos> spreadToFace(LevelAccessor level, SpreadPos spreadPos, boolean postProcess);
-    public static record SpreadPos(BlockPos pos, Direction face) {
-    }
-    public interface SpreadConfig {
-        BlockState getStateForPlacement(BlockState oldState, BlockGetter level, BlockPos placementPos, Direction placementDirection);
-        boolean canSpreadInto(BlockGetter level, BlockPos sourcePos, SpreadPos spreadPos);
-        default SpreadType[] getSpreadTypes();
-        default boolean hasFace(BlockState state, Direction face);
-        default boolean isOtherBlockValidAsSource(BlockState state);
-        default boolean canSpreadFrom(BlockState state, Direction face);
-        default boolean placeBlock(LevelAccessor level, SpreadPos spreadPos, BlockState oldState, boolean postProcess);
-    }
-    public static class DefaultSpreaderConfig implements SpreadConfig {
+    public Optional<MultifaceSpreader.SpreadPos> spreadFromFaceTowardRandomDirection(BlockState state, LevelAccessor level, BlockPos pos, Direction startingFace, RandomSource random, boolean postProcess);
+    public Optional<MultifaceSpreader.SpreadPos> spreadFromFaceTowardDirection(BlockState state, LevelAccessor level, BlockPos pos, Direction fromFace, Direction spreadDirection, boolean postProcess);
+    public Optional<MultifaceSpreader.SpreadPos> getSpreadFromFaceTowardDirection(BlockState state, BlockGetter level, BlockPos pos, Direction startingFace, Direction spreadDirection, MultifaceSpreader.SpreadPredicate canSpreadInto);
+    public Optional<MultifaceSpreader.SpreadPos> spreadToFace(LevelAccessor level, MultifaceSpreader.SpreadPos spreadPos, boolean postProcess);
+    public static class DefaultSpreaderConfig implements MultifaceSpreader.SpreadConfig {
         protected final MultifaceBlock block;
         public DefaultSpreaderConfig(MultifaceBlock block);
         public BlockState getStateForPlacement(BlockState oldState, BlockGetter level, BlockPos placementPos, Direction placementDirection);
         protected boolean stateCanBeReplaced(BlockGetter level, BlockPos sourcePos, BlockPos placementPos, Direction placementDirection, BlockState existingState);
-        public boolean canSpreadInto(BlockGetter level, BlockPos sourcePos, SpreadPos spreadPos);
+        public boolean canSpreadInto(BlockGetter level, BlockPos sourcePos, MultifaceSpreader.SpreadPos spreadPos);
     }
-    public static enum SpreadType {
-        SAME_POSITION, SAME_PLANE, WRAP_AROUND;
-        public abstract SpreadPos getSpreadPos(BlockPos pos, Direction spreadDirection, Direction fromFace);
+    public interface SpreadConfig {
+        BlockState getStateForPlacement(BlockState oldState, BlockGetter level, BlockPos placementPos, Direction placementDirection);
+        boolean canSpreadInto(BlockGetter level, BlockPos sourcePos, MultifaceSpreader.SpreadPos spreadPos);
+        default MultifaceSpreader.SpreadType[] getSpreadTypes();
+        default boolean hasFace(BlockState state, Direction face);
+        default boolean isOtherBlockValidAsSource(BlockState state);
+        default boolean canSpreadFrom(BlockState state, Direction face);
+        default boolean placeBlock(LevelAccessor level, MultifaceSpreader.SpreadPos spreadPos, BlockState oldState, boolean postProcess);
+    }
+    public record SpreadPos(BlockPos pos, Direction face) {
     }
     public interface SpreadPredicate {
-        boolean test(BlockGetter level, BlockPos sourcePos, SpreadPos spreadPos);
+        boolean test(BlockGetter level, BlockPos sourcePos, MultifaceSpreader.SpreadPos spreadPos);
+    }
+    public enum SpreadType {
+        SAME_POSITION, SAME_PLANE, WRAP_AROUND;
+        public abstract MultifaceSpreader.SpreadPos getSpreadPos(BlockPos pos, Direction spreadDirection, Direction fromFace);
     }
 }
 //// MushroomBlock.java
@@ -5899,12 +6063,14 @@ public class MushroomBlock extends VegetationBlock implements BonemealableBlock 
     public MushroomBlock(ResourceKey<Feature> feature, BlockBehaviour.Properties properties);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
-    protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos);
+    public static boolean canSpread(ServerLevel level, BlockPos pos);
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
+    public static boolean canSpreadTo(LevelReader level, BlockPos pos);
     public boolean growMushroom(ServerLevel level, BlockPos pos, BlockState state, RandomSource random);
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source);
     public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
+    protected static boolean canSupportCenter(LevelReader level, BlockPos pos);
 }
 //// MyceliumBlock.java
 import net.minecraft.core.BlockPos;
@@ -6066,6 +6232,7 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 public class NoteBlock extends Block {
+    public static final NoteBlockInstrument DEFAULT_INSTRUMENT;
     public static final EnumProperty<NoteBlockInstrument> INSTRUMENT;
     public static final BooleanProperty POWERED;
     public static final IntegerProperty NOTE;
@@ -6231,7 +6398,7 @@ public class PitcherCropBlock extends DoublePlantBlock implements BonemealableBl
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source);
     public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
-    static record PosAndState(BlockPos pos, BlockState state) {
+    record PosAndState(BlockPos pos, BlockState state) {
     }
 }
 //// PlainSignBlock.java
@@ -6239,11 +6406,11 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
 public interface PlainSignBlock {
-    Attachment attachmentPoint(BlockState state);
-    static Attachment getAttachmentPoint(BlockState blockState);
-    public static enum Attachment implements StringRepresentable {
+    PlainSignBlock.Attachment attachmentPoint(BlockState state);
+    static PlainSignBlock.Attachment getAttachmentPoint(BlockState blockState);
+    enum Attachment implements StringRepresentable {
         WALL, GROUND;
-        public static final Codec<Attachment> CODEC;
+        public static final Codec<PlainSignBlock.Attachment> CODEC;
         public String getSerializedName();
     }
 }
@@ -6259,6 +6426,7 @@ public class PlayerWallHeadBlock extends WallSkullBlock {
 }
 //// PointedDripstoneBlock.java
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -6268,6 +6436,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 public class PointedDripstoneBlock extends SpeleothemBlock {
+    public static final float MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK = 0.17578125F;
     public PointedDripstoneBlock(BlockState blockToGrowOn, BlockBehaviour.Properties properties);
     protected int getStalactiteLandingSound();
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance);
@@ -6278,8 +6447,10 @@ public class PointedDripstoneBlock extends SpeleothemBlock {
     public static BlockPos findStalactiteTipAboveCauldron(Level level, BlockPos cauldronPos);
     public static Fluid getCauldronFillFluidType(ServerLevel level, BlockPos stalactitePos);
     protected boolean canGrow(LevelReader level, BlockPos pos);
+    protected ParticleOptions getDripParticle(Level level, Fluid fluidAbove, BlockPos posAbove);
     protected boolean blocksStalagmiteScan(LevelReader level, BlockPos pos, BlockState state);
-    static record FluidInfo(BlockPos pos, Fluid fluid, BlockState sourceState) {
+    record FluidInfo(BlockPos pos, Fluid fluid, boolean source, BlockState sourceState) {
+        public boolean canFillCauldron();
     }
 }
 //// Portal.java
@@ -6290,8 +6461,8 @@ import net.minecraft.world.level.portal.TeleportTransition;
 public interface Portal {
     default int getPortalTransitionTime(ServerLevel level, Entity entity);
     TeleportTransition getPortalDestination(ServerLevel currentLevel, Entity entity, BlockPos portalEntryPos);
-    default Transition getLocalTransition();
-    public static enum Transition {
+    default Portal.Transition getLocalTransition();
+    enum Transition {
         CONFUSION, NONE;
     }
 }
@@ -6464,6 +6635,7 @@ public class RailState {
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -6475,15 +6647,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
-public class RedStoneOreBlock extends Block {
+public class RedStoneOreBlock extends DropExperienceBlock {
     public static final BooleanProperty LIT;
-    public RedStoneOreBlock(BlockBehaviour.Properties properties);
+    public RedStoneOreBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
     protected void attack(BlockState state, Level level, BlockPos pos, Player player);
     public void stepOn(Level level, BlockPos pos, BlockState onState, Entity entity);
     protected InteractionResult useItemOn(ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult);
     protected boolean isRandomlyTicking(BlockState state);
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
 }
@@ -6664,6 +6835,7 @@ public class RepeaterBlock extends DiodeBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
 }
 //// RespawnAnchorBlock.java
+import com.google.common.collect.ImmutableList.Builder;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -6751,14 +6923,12 @@ import com.mojang.math.OctahedralGroup;
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import java.util.function.IntFunction;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 public enum Rotation implements StringRepresentable {
     NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90;
-    public static final IntFunction<Rotation> BY_ID;
     public static final Codec<Rotation> CODEC;
     public static final StreamCodec<ByteBuf, Rotation> STREAM_CODEC;
     public static final Codec<Rotation> LEGACY_CODEC;
@@ -6814,6 +6984,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -6844,6 +7016,7 @@ public class ScaffoldingBlock extends Block implements SimpleWaterloggedBlock {
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     protected FluidState getFluidState(BlockState state);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
     public static int getDistance(BlockGetter level, BlockPos pos);
 }
 //// SculkBehaviour.java
@@ -6878,7 +7051,7 @@ public class SculkBlock extends DropExperienceBlock implements SculkBehaviour {
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -6887,22 +7060,21 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-public class SculkCatalystBlock extends BaseEntityBlock {
+public class SculkCatalystBlock extends DropExperienceEntityBlock {
     public static final BooleanProperty PULSE;
-    public SculkCatalystBlock(BlockBehaviour.Properties properties);
+    public SculkCatalystBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
 }
 //// SculkSensorBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -6922,13 +7094,13 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public class SculkSensorBlock extends DropExperienceEntityBlock implements SimpleWaterloggedBlock {
     public static final int ACTIVE_TICKS = 30;
     public static final int COOLDOWN_TICKS = 10;
     public static final EnumProperty<SculkSensorPhase> PHASE;
     public static final IntegerProperty POWER;
     public static final BooleanProperty WATERLOGGED;
-    public SculkSensorBlock(BlockBehaviour.Properties properties);
+    public SculkSensorBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected FluidState getFluidState(BlockState state);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
@@ -6954,15 +7126,14 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
     protected boolean useShapeForLightOcclusion(BlockState state);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
 }
 //// SculkShriekerBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -6978,12 +7149,12 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
+public class SculkShriekerBlock extends DropExperienceEntityBlock implements SimpleWaterloggedBlock {
     public static final BooleanProperty SHRIEKING;
     public static final BooleanProperty WATERLOGGED;
     public static final BooleanProperty CAN_SUMMON;
     public static final double TOP_Y;
-    public SculkShriekerBlock(BlockBehaviour.Properties properties);
+    public SculkShriekerBlock(IntProvider xpRange, BlockBehaviour.Properties properties);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     public void stepOn(Level level, BlockPos pos, BlockState onState, Entity entity);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
@@ -6994,7 +7165,6 @@ public class SculkShriekerBlock extends BaseEntityBlock implements SimpleWaterlo
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected FluidState getFluidState(BlockState state);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type);
 }
 //// SculkSpreader.java
@@ -7016,7 +7186,9 @@ public class SculkSpreader {
     public static final int SHRIEKER_PLACEMENT_RATE = 11;
     public static final int MAX_CURSOR_DISTANCE = 1024;
     public SculkSpreader(boolean isWorldGeneration, TagKey<Block> replaceableBlocks, int growthSpawnCost, int noGrowthRadius, int chargeDecayRate, int additionalDecayRate);
+    public SculkSpreader(boolean isWorldGeneration, TagKey<Block> replaceableBlocks, int growthSpawnCost, int noGrowthRadius, int chargeDecayRate, int additionalDecayRate, boolean canPlaceShriekers);
     public static SculkSpreader createLevelSpreader();
+    public static SculkSpreader createLevelSpreader(boolean canPlaceShriekers);
     public static SculkSpreader createWorldGenSpreader();
     public TagKey<Block> replaceableBlocks();
     public int growthSpawnCost();
@@ -7024,7 +7196,8 @@ public class SculkSpreader {
     public int chargeDecayRate();
     public int additionalDecayRate();
     public boolean isWorldGeneration();
-    public List<ChargeCursor> getCursors();
+    public boolean canPlaceShriekers();
+    public List<SculkSpreader.ChargeCursor> getCursors();
     public void clear();
     public void load(ValueInput input);
     public void save(ValueOutput output);
@@ -7032,7 +7205,7 @@ public class SculkSpreader {
     public void updateCursors(LevelAccessor level, BlockPos originPos, RandomSource random, boolean spreadVeins);
     public static class ChargeCursor {
         public static final int MAX_CURSOR_DECAY_DELAY = 1;
-        public static final Codec<ChargeCursor> CODEC;
+        public static final Codec<SculkSpreader.ChargeCursor> CODEC;
         private ChargeCursor(BlockPos pos, int charge, int decayDelay, int updateDelay, Optional<Set<Direction>> facings);
         public ChargeCursor(BlockPos pos, int charge);
         public BlockPos getPos();
@@ -7118,7 +7291,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -7132,7 +7304,7 @@ public class SeagrassBlock extends VegetationBlock implements BonemealableBlock,
     public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
     protected FluidState getFluidState(BlockState state);
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
 }
 //// SegmentableBlock.java
@@ -7335,13 +7507,12 @@ public interface SideChainPartBlock {
     default List<BlockPos> getAllBlocksConnectedTo(LevelAccessor level, BlockPos pos);
     default void updateNeighborsAfterPoweringDown(LevelAccessor level, BlockPos pos, BlockState state);
     default void updateSelfAndNeighborsOnPoweringUp(LevelAccessor level, BlockPos pos, BlockState state, BlockState oldState);
-    public static record Neighbors(SideChainPartBlock block, LevelAccessor level, Direction facing, BlockPos center, Map<BlockPos, Neighbor> cache) {
-        public Neighbor left(int steps);
-        public Neighbor right(int steps);
-        public Neighbor left();
-        public Neighbor right();
+    record EmptyNeighbor(BlockPos pos) implements SideChainPartBlock.Neighbor {
+        public boolean isConnectable();
+        public boolean isUnconnectableOrChainEnd();
+        public boolean connectsTowards(SideChainPart endPart);
     }
-    public interface Neighbor {
+    interface Neighbor {
         BlockPos pos();
         boolean isConnectable();
         boolean isUnconnectableOrChainEnd();
@@ -7351,12 +7522,13 @@ public interface SideChainPartBlock {
         default void disconnectFromRight();
         default void disconnectFromLeft();
     }
-    public static record EmptyNeighbor(BlockPos pos) implements Neighbor {
-        public boolean isConnectable();
-        public boolean isUnconnectableOrChainEnd();
-        public boolean connectsTowards(SideChainPart endPart);
+    record Neighbors(SideChainPartBlock block, LevelAccessor level, Direction facing, BlockPos center, Map<BlockPos, SideChainPartBlock.Neighbor> cache) {
+        public SideChainPartBlock.Neighbor left(int steps);
+        public SideChainPartBlock.Neighbor right(int steps);
+        public SideChainPartBlock.Neighbor left();
+        public SideChainPartBlock.Neighbor right();
     }
-    public static record SideChainNeighbor(LevelAccessor level, SideChainPartBlock block, BlockPos pos, SideChainPart part) implements Neighbor {
+    record SideChainNeighbor(LevelAccessor level, SideChainPartBlock block, BlockPos pos, SideChainPart part) implements SideChainPartBlock.Neighbor {
         public boolean isConnectable();
         public boolean isUnconnectableOrChainEnd();
         public boolean connectsTowards(SideChainPart endPart);
@@ -7420,10 +7592,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 public interface SimpleWaterloggedBlock extends BucketPickup, LiquidBlockContainer {
-    default boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    default boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     default boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
     default ItemStack pickupBlock(LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state);
     default Optional<SoundEvent> getPickupSound();
@@ -7444,7 +7615,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SkullBlock extends AbstractSkullBlock {
     public static final int MAX;
     public static final IntegerProperty ROTATION;
-    protected SkullBlock(Type type, BlockBehaviour.Properties properties);
+    protected SkullBlock(SkullBlock.Type type, BlockBehaviour.Properties properties);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     public BlockState getStateForPlacement(BlockPlaceContext context);
@@ -7452,10 +7623,10 @@ public class SkullBlock extends AbstractSkullBlock {
     protected BlockState mirror(BlockState state, Mirror mirror);
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
     public interface Type extends StringRepresentable {
-        Map<String, Type> TYPES;
-        Codec<Type> CODEC;
+        Map<String, SkullBlock.Type> TYPES;
+        Codec<SkullBlock.Type> CODEC;
     }
-    public static enum Types implements Type {
+    public enum Types implements SkullBlock.Type {
         SKELETON, WITHER_SKELETON, PLAYER, ZOMBIE, CREEPER, PIGLIN, DRAGON;
         public String getSerializedName();
     }
@@ -7476,7 +7647,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -7492,7 +7662,7 @@ public class SlabBlock extends Block implements SimpleWaterloggedBlock {
     protected boolean canBeReplaced(BlockState state, BlockPlaceContext context);
     protected FluidState getFluidState(BlockState state);
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
 }
@@ -7685,154 +7855,10 @@ public class SoulSandBlock extends Block {
     protected boolean isPathfindable(BlockState state, PathComputationType type);
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos);
 }
-//// SoundType.java
-import net.minecraft.sounds.SoundEvent;
-public class SoundType {
-    public static final SoundType EMPTY;
-    public static final SoundType WOOD;
-    public static final SoundType GRAVEL;
-    public static final SoundType GRASS;
-    public static final SoundType LILY_PAD;
-    public static final SoundType STONE;
-    public static final SoundType METAL;
-    public static final SoundType GLASS;
-    public static final SoundType WOOL;
-    public static final SoundType SAND;
-    public static final SoundType SNOW;
-    public static final SoundType POWDER_SNOW;
-    public static final SoundType LADDER;
-    public static final SoundType ANVIL;
-    public static final SoundType SLIME_BLOCK;
-    public static final SoundType HONEY_BLOCK;
-    public static final SoundType WET_GRASS;
-    public static final SoundType CORAL_BLOCK;
-    public static final SoundType BAMBOO;
-    public static final SoundType BAMBOO_SAPLING;
-    public static final SoundType SCAFFOLDING;
-    public static final SoundType SWEET_BERRY_BUSH;
-    public static final SoundType CROP;
-    public static final SoundType HARD_CROP;
-    public static final SoundType VINE;
-    public static final SoundType NETHER_WART;
-    public static final SoundType LANTERN;
-    public static final SoundType STEM;
-    public static final SoundType NYLIUM;
-    public static final SoundType FUNGUS;
-    public static final SoundType ROOTS;
-    public static final SoundType SHROOMLIGHT;
-    public static final SoundType WEEPING_VINES;
-    public static final SoundType TWISTING_VINES;
-    public static final SoundType SOUL_SAND;
-    public static final SoundType SOUL_SOIL;
-    public static final SoundType BASALT;
-    public static final SoundType WART_BLOCK;
-    public static final SoundType NETHERRACK;
-    public static final SoundType NETHER_BRICKS;
-    public static final SoundType NETHER_SPROUTS;
-    public static final SoundType NETHER_ORE;
-    public static final SoundType BONE_BLOCK;
-    public static final SoundType NETHERITE_BLOCK;
-    public static final SoundType ANCIENT_DEBRIS;
-    public static final SoundType LODESTONE;
-    public static final SoundType CHAIN;
-    public static final SoundType NETHER_GOLD_ORE;
-    public static final SoundType GILDED_BLACKSTONE;
-    public static final SoundType CANDLE;
-    public static final SoundType AMETHYST;
-    public static final SoundType AMETHYST_CLUSTER;
-    public static final SoundType SMALL_AMETHYST_BUD;
-    public static final SoundType MEDIUM_AMETHYST_BUD;
-    public static final SoundType LARGE_AMETHYST_BUD;
-    public static final SoundType TUFF;
-    public static final SoundType TUFF_BRICKS;
-    public static final SoundType POLISHED_TUFF;
-    public static final SoundType CALCITE;
-    public static final SoundType DRIPSTONE_BLOCK;
-    public static final SoundType POINTED_DRIPSTONE;
-    public static final SoundType COPPER;
-    public static final SoundType COPPER_BULB;
-    public static final SoundType COPPER_GRATE;
-    public static final SoundType COPPER_GOLEM_STATUE;
-    public static final SoundType CAVE_VINES;
-    public static final SoundType SPORE_BLOSSOM;
-    public static final SoundType CACTUS_FLOWER;
-    public static final SoundType AZALEA;
-    public static final SoundType FLOWERING_AZALEA;
-    public static final SoundType MOSS_CARPET;
-    public static final SoundType PINK_PETALS;
-    public static final SoundType LEAF_LITTER;
-    public static final SoundType MOSS;
-    public static final SoundType BIG_DRIPLEAF;
-    public static final SoundType SMALL_DRIPLEAF;
-    public static final SoundType ROOTED_DIRT;
-    public static final SoundType HANGING_ROOTS;
-    public static final SoundType AZALEA_LEAVES;
-    public static final SoundType SCULK_SENSOR;
-    public static final SoundType SCULK_CATALYST;
-    public static final SoundType SCULK;
-    public static final SoundType SCULK_VEIN;
-    public static final SoundType SCULK_SHRIEKER;
-    public static final SoundType GLOW_LICHEN;
-    public static final SoundType DEEPSLATE;
-    public static final SoundType DEEPSLATE_BRICKS;
-    public static final SoundType DEEPSLATE_TILES;
-    public static final SoundType POLISHED_DEEPSLATE;
-    public static final SoundType FROGLIGHT;
-    public static final SoundType FROGSPAWN;
-    public static final SoundType MANGROVE_ROOTS;
-    public static final SoundType MUDDY_MANGROVE_ROOTS;
-    public static final SoundType MUD;
-    public static final SoundType MUD_BRICKS;
-    public static final SoundType PACKED_MUD;
-    public static final SoundType HANGING_SIGN;
-    public static final SoundType NETHER_WOOD_HANGING_SIGN;
-    public static final SoundType BAMBOO_WOOD_HANGING_SIGN;
-    public static final SoundType BAMBOO_WOOD;
-    public static final SoundType NETHER_WOOD;
-    public static final SoundType CHERRY_WOOD;
-    public static final SoundType CHERRY_SAPLING;
-    public static final SoundType CHERRY_LEAVES;
-    public static final SoundType CHERRY_WOOD_HANGING_SIGN;
-    public static final SoundType CHISELED_BOOKSHELF;
-    public static final SoundType SHELF;
-    public static final SoundType SUSPICIOUS_SAND;
-    public static final SoundType SUSPICIOUS_GRAVEL;
-    public static final SoundType DECORATED_POT;
-    public static final SoundType DECORATED_POT_CRACKED;
-    public static final SoundType TRIAL_SPAWNER;
-    public static final SoundType SPONGE;
-    public static final SoundType WET_SPONGE;
-    public static final SoundType VAULT;
-    public static final SoundType CREAKING_HEART;
-    public static final SoundType HEAVY_CORE;
-    public static final SoundType COBWEB;
-    public static final SoundType SPAWNER;
-    public static final SoundType RESIN;
-    public static final SoundType RESIN_BRICKS;
-    public static final SoundType IRON;
-    public static final SoundType DRIED_GHAST;
-    public static final SoundType SULFUR;
-    public static final SoundType POTENT_SULFUR;
-    public static final SoundType SULFUR_SPIKE;
-    public static final SoundType CINNABAR;
-    public static final SoundType SHELF_MUSHROOM;
-    public static final SoundType POPLAR_LEAVES;
-    public static final SoundType STRAW_BED;
-    public static final SoundType RED_SHRUB;
-    public final float volume;
-    public final float pitch;
-    public SoundType(float volume, float pitch, SoundEvent breakSound, SoundEvent stepSound, SoundEvent placeSound, SoundEvent hitSound, SoundEvent fallSound);
-    public float getVolume();
-    public float getPitch();
-    public SoundEvent getBreakSound();
-    public SoundEvent getStepSound();
-    public SoundEvent getPlaceSound();
-    public SoundEvent getHitSound();
-    public SoundEvent getFallSound();
-}
 //// SpawnerBlock.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -7844,14 +7870,16 @@ public class SpawnerBlock extends BaseEntityBlock {
     protected SpawnerBlock(BlockBehaviour.Properties properties);
     public BlockEntity newBlockEntity(BlockPos worldPosition, BlockState blockState);
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState blockState, BlockEntityType<T> type);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
 }
 //// SpeleothemBlock.java
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -7870,6 +7898,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -7888,7 +7917,10 @@ public abstract class SpeleothemBlock extends Block implements SimpleWaterlogged
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult blockHit, Projectile projectile);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
+    protected static void spawnFallingStalactite(BlockState state, ServerLevel level, BlockPos pos);
+    protected static boolean isStalagmite(BlockState state);
     protected static boolean isStalactite(BlockState state);
+    protected static boolean isTip(BlockState state, boolean includeMergedTip);
     public void onBrokenAfterFall(Level level, BlockPos pos, FallingBlockEntity entity);
     protected abstract int getStalactiteLandingSound();
     public DamageSource getFallDamageSource(Entity entity);
@@ -7899,13 +7931,19 @@ public abstract class SpeleothemBlock extends Block implements SimpleWaterlogged
     protected boolean isPathfindable(BlockState state, PathComputationType type);
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected static boolean isStalactiteStartPos(BlockState state, LevelReader level, BlockPos pos);
+    protected static boolean isStalagmiteStartPos(BlockState state, LevelReader level, BlockPos pos);
     public void growStalactiteOrStalagmiteIfPossible(BlockState stalactiteStartState, ServerLevel level, BlockPos stalactiteStartPos, RandomSource random);
+    protected List<Direction> getNaturalGrowthDirections();
     protected boolean canGrow(LevelReader level, BlockPos pos);
     protected static BlockPos findTip(BlockState speleothemState, LevelAccessor level, BlockPos speleothemPos, int maxSearchLength, boolean includeMergedTip);
     protected static Optional<BlockPos> findBlockVertical(LevelAccessor level, BlockPos pos, Direction.AxisDirection axisDirection, BiPredicate<BlockPos, BlockState> pathPredicate, Predicate<BlockState> targetPredicate, int maxSteps);
+    protected boolean shouldMergeTips();
     protected boolean blocksStalagmiteScan(LevelReader level, BlockPos pos, BlockState state);
     protected static boolean isFreeHangingStalactite(BlockState state);
     protected int getMaxGrowthLength();
+    protected void spawnDripParticle(Level level, BlockPos stalactiteTipPos, BlockState stalactiteTipState, BlockPos posAbove, Fluid fluidAbove);
+    protected ParticleOptions getDripParticle(Level level, Fluid fluidAbove, BlockPos posAbove);
+    protected void fallOnDamage(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance);
 }
 //// SpongeBlock.java
 import net.minecraft.core.BlockPos;
@@ -7956,14 +7994,14 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 public class StainedGlassBlock extends TransparentBlock implements BeaconBeamBlock {
     public StainedGlassBlock(DyeColor color, BlockBehaviour.Properties properties);
-    public DyeColor getColor();
+    public int getColor();
 }
 //// StainedGlassPaneBlock.java
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 public class StainedGlassPaneBlock extends IronBarsBlock implements BeaconBeamBlock {
     public StainedGlassPaneBlock(DyeColor color, BlockBehaviour.Properties properties);
-    public DyeColor getColor();
+    public int getColor();
 }
 //// StairBlock.java
 import net.minecraft.core.BlockPos;
@@ -8297,7 +8335,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -8310,7 +8347,7 @@ public class TallSeagrassBlock extends DoublePlantBlock implements LiquidBlockCo
     public BlockState getStateForPlacement(BlockPlaceContext context);
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
     protected FluidState getFluidState(BlockState state);
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type);
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidState);
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState);
 }
 //// TargetBlock.java
@@ -8487,6 +8524,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -8516,6 +8555,7 @@ public class TrapDoorBlock extends HorizontalDirectionalBlock implements SimpleW
     protected TrapDoorBlock(BlockSetType type, BlockBehaviour.Properties properties);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult);
     protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit);
     protected void playSound(Player player, Level level, BlockPos pos, boolean opening);
@@ -8683,7 +8723,11 @@ public class TurtleEggBlock extends Block {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder);
 }
 //// TwistingVinesBlock.java
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class TwistingVinesBlock extends GrowingPlantHeadBlock {
@@ -8691,14 +8735,22 @@ public class TwistingVinesBlock extends GrowingPlantHeadBlock {
     protected int getBlocksToGrowWhenBonemealed(RandomSource random);
     protected Block getBodyBlock();
     protected boolean canGrowInto(BlockState state);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
 }
 //// TwistingVinesPlantBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 public class TwistingVinesPlantBlock extends GrowingPlantBodyBlock {
     public TwistingVinesPlantBlock(BlockBehaviour.Properties properties);
     protected GrowingPlantHeadBlock getHeadBlock();
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
 }
 //// UntintedParticleLeavesBlock.java
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.RandomSource;
@@ -8707,7 +8759,7 @@ import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 public class UntintedParticleLeavesBlock extends FallingParticlesLeavesBlock {
     protected final ParticleOptions leafParticle;
-    public UntintedParticleLeavesBlock(float leafParticleChance, ParticleOptions leafParticle, AmbientLeavesBlockSoundPlayer ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
+    public UntintedParticleLeavesBlock(float leafParticleChance, ParticleOptions leafParticle, Optional<AmbientLeavesBlockSoundPlayer> ambientLeavesBlockSoundPlayer, BlockBehaviour.Properties properties);
     protected void spawnFallingLeavesParticle(Level level, BlockPos pos, RandomSource random);
 }
 //// VaultBlock.java
@@ -8767,8 +8819,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -8787,6 +8842,7 @@ public class VineBlock extends Block {
     public VineBlock(BlockBehaviour.Properties properties);
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
     protected boolean propagatesSkylightDown(BlockState state);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos);
     public static boolean isAcceptableNeighbour(BlockGetter level, BlockPos neighbourPos, Direction directionToNeighbour);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
@@ -9011,15 +9067,13 @@ public class WaterloggedTransparentBlock extends TransparentBlock implements Sim
 //// WeatheringCopper.java
 import com.google.common.collect.BiMap;
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.function.IntFunction;
 import java.util.function.Supplier;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.BlockState;
-public interface WeatheringCopper extends ChangeOverTimeBlock<WeatherState> {
+public interface WeatheringCopper extends ChangeOverTimeBlock<WeatheringCopper.WeatherState> {
     Supplier<BiMap<Block, Block>> NEXT_BY_BLOCK;
     Supplier<BiMap<Block, Block>> PREVIOUS_BY_BLOCK;
     static Optional<Block> getPrevious(Block block);
@@ -9029,15 +9083,15 @@ public interface WeatheringCopper extends ChangeOverTimeBlock<WeatherState> {
     static BlockState getFirst(BlockState state);
     default Optional<BlockState> getNext(BlockState state);
     default float getChanceModifier();
-    public static enum WeatherState implements StringRepresentable {
+    enum WeatherState implements StringRepresentable {
         UNAFFECTED, EXPOSED, WEATHERED, OXIDIZED;
-        public static final IntFunction<WeatherState> BY_ID;
-        public static final Codec<WeatherState> CODEC;
-        public static final StreamCodec<ByteBuf, WeatherState> STREAM_CODEC;
+        public static final Codec<WeatheringCopper.WeatherState> CODEC;
+        public static final EnumStreamCodec<WeatheringCopper.WeatherState> STREAM_CODEC;
+        public int getId();
         public String getSerializedName();
-        public static void forEach(Consumer<WeatherState> consumer);
-        public WeatherState next();
-        public WeatherState previous();
+        public static void forEach(Consumer<WeatheringCopper.WeatherState> consumer);
+        public WeatheringCopper.WeatherState next();
+        public WeatheringCopper.WeatherState previous();
     }
 }
 //// WeatheringCopperBarsBlock.java
@@ -9100,28 +9154,28 @@ import net.minecraft.data.BlockFamily;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.apache.commons.lang3.function.TriFunction;
-public record WeatheringCopperCollection<T>(ByState<T> weathering, ByState<T> waxed) {
-    public static final ByState<WeatheringCopper.WeatherState> STATES;
+public record WeatheringCopperCollection<T>(WeatheringCopperCollection.ByState<T> weathering, WeatheringCopperCollection.ByState<T> waxed) implements Group<T> {
+    public static final WeatheringCopperCollection.ByState<WeatheringCopper.WeatherState> STATES;
     public static final WeatheringCopperCollection<String> PREFIXES;
     public static WeatheringCopperCollection<String> prefixWithState(WeatheringCopperCollection<String> ids);
     public static WeatheringCopperCollection<String> create(String name);
-    public static WeatheringCopperCollection<String> same(ByState<String> byState);
+    public static WeatheringCopperCollection<String> same(WeatheringCopperCollection.ByState<String> byState);
     public static <WaxedBlock extends Block, WeatheringBlock extends Block & WeatheringCopper, Id> WeatheringCopperCollection<Block> registerBlocks(WeatheringCopperCollection<Id> ids, TriFunction<Id, Function<BlockBehaviour.Properties, Block>, BlockBehaviour.Properties, Block> register, BiFunction<WeatheringCopper.WeatherState, BlockBehaviour.Properties, WaxedBlock> waxedBlockFactory, BiFunction<WeatheringCopper.WeatherState, BlockBehaviour.Properties, WeatheringBlock> weatheringFactory, Function<WeatheringCopper.WeatherState, BlockBehaviour.Properties> propertiesSupplier);
     public static <Id> WeatheringCopperCollection<Item> registerItems(WeatheringCopperCollection<Id> ids, WeatheringCopperCollection<Block> blocks, BiFunction<Id, Block, Item> itemFactory);
     public static WeatheringCopperCollection<BlockFamily> createFamily(BiFunction<String, WeatheringCopper.WeatherState, BlockFamily> waxedProvider, BiFunction<String, WeatheringCopper.WeatherState, BlockFamily> weatheringProvider);
     public List<T> asList();
     public void forEach(Consumer<T> consumer);
     public <U> WeatheringCopperCollection<U> map(Function<T, U> mapper);
-    public <U> WeatheringCopperCollection<U> apply(Function<ByState<T>, ByState<U>> mapper);
-    public <U> WeatheringCopperCollection<U> apply(Function<ByState<T>, ByState<U>> weatheringMapper, Function<ByState<T>, ByState<U>> waxedMapper);
+    public <U> WeatheringCopperCollection<U> apply(Function<WeatheringCopperCollection.ByState<T>, WeatheringCopperCollection.ByState<U>> mapper);
+    public <U> WeatheringCopperCollection<U> apply(Function<WeatheringCopperCollection.ByState<T>, WeatheringCopperCollection.ByState<U>> weatheringMapper, Function<WeatheringCopperCollection.ByState<T>, WeatheringCopperCollection.ByState<U>> waxedMapper);
     public static <T, U> void zipApply(WeatheringCopperCollection<T> first, WeatheringCopperCollection<U> second, BiConsumer<T, U> consumer);
     public static <T, U, R> WeatheringCopperCollection<R> zipMap(WeatheringCopperCollection<T> first, WeatheringCopperCollection<U> second, BiFunction<T, U, R> operation);
     public void zipUnwaxedWaxed(BiConsumer<T, T> consumer);
-    public static <T, U> void zipApply(ByState<T> first, ByState<U> second, BiConsumer<T, U> consumer);
-    public static <T, U, R> ByState<R> zipMap(ByState<T> first, ByState<U> second, BiFunction<T, U, R> operation);
-    public static record ByState<T>(T unaffected, T exposed, T weathered, T oxidized) {
-        public static <T> ByState<T> create(T value);
-        public <U> ByState<U> map(Function<T, U> mapper);
+    public static <T, U> void zipApply(WeatheringCopperCollection.ByState<T> first, WeatheringCopperCollection.ByState<U> second, BiConsumer<T, U> consumer);
+    public static <T, U, R> WeatheringCopperCollection.ByState<R> zipMap(WeatheringCopperCollection.ByState<T> first, WeatheringCopperCollection.ByState<U> second, BiFunction<T, U, R> operation);
+    public record ByState<T>(T unaffected, T exposed, T weathered, T oxidized) {
+        public static <T> WeatheringCopperCollection.ByState<T> create(T value);
+        public <U> WeatheringCopperCollection.ByState<U> map(Function<T, U> mapper);
         public T pick(WeatheringCopper.WeatherState state);
         public void forEach(Consumer<T> consumer);
         public void progressMapping(BiConsumer<T, T> consumer);
@@ -9256,7 +9310,11 @@ public class WebBlock extends Block {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
 }
 //// WeepingVinesBlock.java
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 public class WeepingVinesBlock extends GrowingPlantHeadBlock {
@@ -9264,12 +9322,19 @@ public class WeepingVinesBlock extends GrowingPlantHeadBlock {
     protected int getBlocksToGrowWhenBonemealed(RandomSource random);
     protected Block getBodyBlock();
     protected boolean canGrowInto(BlockState state);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
 }
 //// WeepingVinesPlantBlock.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.damagesource.FellFromLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 public class WeepingVinesPlantBlock extends GrowingPlantBodyBlock {
     public WeepingVinesPlantBlock(BlockBehaviour.Properties properties);
     protected GrowingPlantHeadBlock getHeadBlock();
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
 }
 //// WeightedPressurePlateBlock.java
 import net.minecraft.core.BlockPos;

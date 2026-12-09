@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.core.HolderGetter;
 public class SavedDataStorage implements AutoCloseable {
     public Map cache = new ConcurrentHashMap<Identifier, SavedData>();
     private final Map<Identifier, SavedDataType<?>> types = new ConcurrentHashMap<>();
@@ -111,4 +112,5 @@ public class SavedDataStorage implements AutoCloseable {
     public void close() {
         saveAndJoin();
     }
+    public static final int LEGACY_DATA_VERSION = 1343;
 }

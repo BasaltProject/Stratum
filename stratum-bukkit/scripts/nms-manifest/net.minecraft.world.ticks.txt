@@ -20,7 +20,7 @@ public interface ContainerSingleItem extends Container {
     default ItemStack getItem(int slot);
     default ItemStack removeItem(int slot, int count);
     default void setItem(int slot, ItemStack itemStack);
-    public interface BlockContainerSingleItem extends ContainerSingleItem {
+    interface BlockContainerSingleItem extends ContainerSingleItem {
         BlockEntity getContainerBlockEntity();
         default boolean stillValid(Player player);
     }
@@ -77,7 +77,6 @@ public class LevelTicks<T> implements LevelTickAccess<T> {
 import java.util.List;
 import net.minecraft.core.BlockPos;
 public class ProtoChunkTicks<T> implements TickContainerAccess<T>, SerializableTickContainer<T> {
-    public ProtoChunkTicks();
     public void schedule(ScheduledTick<T> tick);
     public boolean hasScheduledTick(BlockPos pos, T type);
     public int count();
@@ -87,27 +86,26 @@ public class ProtoChunkTicks<T> implements TickContainerAccess<T>, SerializableT
 }
 //// SavedTick.java
 import com.mojang.serialization.Codec;
-import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.Hash.Strategy;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 public record SavedTick<T>(T type, BlockPos pos, int delay, TickPriority priority) {
-    public static final Hash.Strategy<SavedTick<?>> UNIQUE_TICK_HASH;
+    public static final Strategy<SavedTick<?>> UNIQUE_TICK_HASH;
     public static <T> Codec<SavedTick<T>> codec(Codec<T> typeCodec);
     public static <T> List<SavedTick<T>> filterTickListForChunk(List<SavedTick<T>> savedTicks, ChunkPos chunkPos);
     public ScheduledTick<T> unpack(long currentTick, long currentSubTick);
     public static <T> SavedTick<T> probe(T type, BlockPos pos);
 }
 //// ScheduledTick.java
-import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.Hash.Strategy;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 public record ScheduledTick<T>(T type, BlockPos pos, long triggerTick, TickPriority priority, long subTickOrder) {
     public static final Comparator<ScheduledTick<?>> DRAIN_ORDER;
     public static final Comparator<ScheduledTick<?>> INTRA_TICK_DRAIN_ORDER;
-    public static final Hash.Strategy<ScheduledTick<?>> UNIQUE_TICK_HASH;
+    public static final Strategy<ScheduledTick<?>> UNIQUE_TICK_HASH;
     public ScheduledTick(T type, BlockPos pos, long triggerTick, long subTickOrder);
-    public ScheduledTick(T type, BlockPos pos, long triggerTick, TickPriority priority, long subTickOrder);
     public static <T> ScheduledTick<T> probe(T type, BlockPos pos);
     public SavedTick<T> toSavedTick(long currentTick);
 }

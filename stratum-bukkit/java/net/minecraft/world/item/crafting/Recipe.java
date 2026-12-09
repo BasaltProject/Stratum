@@ -47,7 +47,7 @@ public interface Recipe<T extends RecipeInput> {
         static <CategoryType, SelfType extends BookInfo<CategoryType>> StreamCodec<RegistryFriendlyByteBuf, SelfType> streamCodec(StreamCodec<? super RegistryFriendlyByteBuf, CategoryType> categoryCodec, Constructor<CategoryType, SelfType> constructor) {
             return StreamCodec.composite(categoryCodec, BookInfo::category, net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, BookInfo::group, constructor);
         }
-        public interface Constructor<CategoryType, SelfType extends BookInfo<CategoryType>> extends BiFunction<CategoryType, String, SelfType> {
+        public interface Constructor<CategoryType, SelfType extends Recipe.BookInfo<CategoryType>> extends BiFunction<CategoryType, String, SelfType> {
         }
     }
 }

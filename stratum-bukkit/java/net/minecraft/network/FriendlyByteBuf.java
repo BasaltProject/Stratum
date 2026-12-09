@@ -1119,4 +1119,7 @@ public class FriendlyByteBuf extends ByteBuf {
     public boolean release(int decrement) {
         return source.release(decrement);
     }
+    public static byte[] readFixedSizeByteArray(ByteBuf input, int size) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.FriendlyByteBuf#readFixedSizeByteArray");
+    }
 }

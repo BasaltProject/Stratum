@@ -19,6 +19,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import java.util.Optional;
+import net.minecraft.world.level.levelgen.structure.templatesystem.CornerConstraint;
 public class FeaturePoolElement extends StructurePoolElement {
     private final Holder<PlacedFeature> feature;
     public static final MapCodec<FeaturePoolElement> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.structure.pools.FeaturePoolElement.class, "CODEC");
@@ -47,5 +49,9 @@ public class FeaturePoolElement extends StructurePoolElement {
     }
     public String toString() {
         return super.toString();
+    }
+    protected FeaturePoolElement(Holder<PlacedFeature> feature, StructureTemplatePool.Projection projection, Optional<CornerConstraint> cornerConstraint) {
+        super((net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection) null);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.structure.pools.FeaturePoolElement#<init>");
     }
 }

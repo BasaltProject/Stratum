@@ -31,6 +31,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import org.joml.Quaternionfc;
 import org.joml.Vector3fc;
+import java.util.regex.Pattern;
+import net.minecraft.core.registries.IdMapProvider;
+import net.minecraft.util.ByIdMap;
 
 public interface ByteBufCodecs {
     int MAX_INITIAL_COLLECTION_SIZE = 65536;
@@ -433,5 +436,29 @@ public interface ByteBufCodecs {
             out[i] = buf.readLong();
         }
         return out;
+    }
+    StreamCodec<ByteBuf, PublicKey> X509_RSA_PUBLIC_KEY = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.network.codec.ByteBufCodecs.class, "X509_RSA_PUBLIC_KEY");
+    StreamCodec<ByteBuf, PublicKey> X509_XDH_PUBLIC_KEY = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.network.codec.ByteBufCodecs.class, "X509_XDH_PUBLIC_KEY");
+    StreamCodec<ByteBuf, Pattern> PATTERN = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.network.codec.ByteBufCodecs.class, "PATTERN");
+    static StreamCodec<ByteBuf, byte[]> fixedSizeByteArray(int size) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs#fixedSizeByteArray");
+    }
+    static <T extends Enum<T>> EnumStreamCodec<T> enumCodec(Class<T> enumClass, ToIntFunction<T> toId) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs#enumCodec");
+    }
+    static <T extends Enum<T>> EnumStreamCodec<T> enumCodec(Class<T> enumClass, ToIntFunction<T> toId, ByIdMap.OutOfBoundsStrategy strategy) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs#enumCodec");
+    }
+    static <T extends Enum<T>> EnumStreamCodec<T> sparseEnumCodec(Class<T> enumClass, ToIntFunction<T> toId, T defaultEntry) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs#sparseEnumCodec");
+    }
+    abstract class RegistryEntryStreamCodec<T> implements StreamCodec<RegistryFriendlyByteBuf, T> {
+        protected abstract IdMap<T> getRegistryOrThrow(IdMapProvider input);
+        public T decode(RegistryFriendlyByteBuf input) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs.RegistryEntryStreamCodec#decode");
+        }
+        public void encode(RegistryFriendlyByteBuf output, T value) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.ByteBufCodecs.RegistryEntryStreamCodec#encode");
+        }
     }
 }

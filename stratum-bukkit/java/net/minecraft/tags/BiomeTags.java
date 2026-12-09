@@ -94,4 +94,7 @@ public final class BiomeTags {
     public static final TagKey<Biome> SPAWNS_CORAL_VARIANT_ZOMBIE_NAUTILUS = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.BIOME, "spawns_coral_variant_zombie_nautilus");
 
     private BiomeTags() {}
+    public static final TagKey<Biome> IS_CAVE = null;
+    public static final TagKey<Biome> GENERATED_IN_BELOW_ZERO_RETROGEN = null;
+    public static final TagKey<Biome> SPAWNS_COLD_VARIANTS_UNDERGROUND = null;
 }

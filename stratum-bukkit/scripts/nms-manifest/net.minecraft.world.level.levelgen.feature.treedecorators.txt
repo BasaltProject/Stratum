@@ -112,7 +112,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 public abstract class TreeDecorator {
     public static final Codec<TreeDecorator> CODEC;
     protected abstract TreeDecoratorType<?> type();
-    public abstract void place(Context context);
+    public abstract void place(TreeDecorator.Context context);
     public static final class Context {
         public Context(WorldGenLevel level, BiConsumer<BlockPos, BlockState> decorationSetter, RandomSource random, Set<BlockPos> trunkSet, Set<BlockPos> foliageSet, Set<BlockPos> rootSet);
         public void placeVine(BlockPos pos, BooleanProperty direction);

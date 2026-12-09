@@ -112,4 +112,7 @@ public class StonecutterMenu extends AbstractContainerMenu {
     public boolean canTakeItemForPickAll(ItemStack carried, Slot target) {
         return super.canTakeItemForPickAll(carried, target);
     }
+    public ItemStack getInputItem() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.inventory.StonecutterMenu#getInputItem");
+    }
 }

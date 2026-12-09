@@ -38,6 +38,7 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.network.protocol.login.ServerboundOptionsAppliedPacket;
 
 public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
     private static final Logger LOG = LoggerFactory.getLogger(ServerLoginPacketListenerImpl.class);
@@ -140,7 +141,7 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
 
     private void finishLoginAndWaitForClient(GameProfile profile) {
         state = State.PROTOCOL_SWITCHING;
-        connection.send(new ClientboundLoginFinishedPacket(profile, server.getConnection().getSessionId()));
+        connection.send(new ClientboundLoginFinishedPacket(profile, server.getConnection().getSessionId(), (byte) 0));
     }
 
     public void handleKey(ServerboundKeyPacket packet) {
@@ -246,5 +247,9 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
 
     static enum State {
         HELLO, KEY, AUTHENTICATING, NEGOTIATING, VERIFYING, WAITING_FOR_DUPE_DISCONNECT, PROTOCOL_SWITCHING, ACCEPTED;
+    }
+    public static final boolean SHOULD_AUTHENTICATE = true;
+    public void handleOptionsEnabled(ServerboundOptionsAppliedPacket packet) {
+        ServerLoginPacketListener.super.handleOptionsEnabled(packet);
     }
 }

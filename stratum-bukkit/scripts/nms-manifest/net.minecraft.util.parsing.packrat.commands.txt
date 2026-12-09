@@ -1,5 +1,6 @@
 //// CommandArgumentParser.java
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -8,114 +9,126 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-public interface CommandArgumentParser<T> {
-    T parseForCommands(StringReader reader) throws CommandSyntaxException;
-    CompletableFuture<Suggestions> parseForSuggestions(SuggestionsBuilder suggestionsBuilder);
-    default <S> CommandArgumentParser<S> mapResult(Function<T, S> mapper);
-    default <T, O> CommandArgumentParser<T> withCodec(DynamicOps<O> ops, CommandArgumentParser<O> valueParser, Codec<T> codec, DynamicCommandExceptionType exceptionType);
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.core.HolderGetter;
+public interface CommandArgumentParser<S extends CommandParserState, T> {
+    T parseForCommands(S reader) throws CommandSyntaxException;
+    CompletableFuture<Suggestions> parseForSuggestions(CommandContext<? extends SuggestionContext> context, CommandParserState.Factory<? extends S> stateFactory, SuggestionsBuilder builder) throws CommandSyntaxException;
+    default <U> CommandArgumentParser<S, U> mapResult(Function<T, U> mapper);
+    static <S extends CommandArgumentParser.RegistryAwareState, T, O> CommandArgumentParser<S, T> withCodec(DynamicOps<O> ops, CommandArgumentParser<? super S, O> valueParser, Codec<T> codec, DynamicCommandExceptionType exceptionType);
+    interface RegistryAwareState extends CommandParserState {
+        CommandParserState.Factory<CommandArgumentParser.RegistryAwareState> FACTORY;
+        HolderGetter.Provider registries();
+        record Simple(StringReader reader, HolderGetter.Provider registries) implements CommandArgumentParser.RegistryAwareState {
+        }
+    }
+}
+//// CommandParserState.java
+import com.mojang.brigadier.StringReader;
+import net.minecraft.commands.ParseContext;
+public interface CommandParserState {
+    StringReader reader();
+    static CommandParserState simple(StringReader reader);
+    static CommandParserState simple(String value);
+    interface Factory<S extends CommandParserState> {
+        default S create(ParseContext parseContext, String input);
+        S create(ParseContext parseContext, StringReader reader);
+    }
+    record Simple(StringReader reader) implements CommandParserState {
+        public static final CommandParserState.Factory<CommandParserState.Simple> FACTORY;
+    }
 }
 //// Grammar.java
-import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.util.parsing.packrat.Dictionary;
 import net.minecraft.util.parsing.packrat.NamedRule;
 import net.minecraft.util.parsing.packrat.ParseState;
-public record Grammar<T>(Dictionary<StringReader> rules, NamedRule<StringReader, T> top) implements CommandArgumentParser<T> {
-    public Optional<T> parse(ParseState<StringReader> state);
-    public T parseForCommands(StringReader reader) throws CommandSyntaxException;
-    public CompletableFuture<Suggestions> parseForSuggestions(SuggestionsBuilder suggestionsBuilder);
+public record Grammar<S extends CommandParserState, T>(Dictionary<S> rules, NamedRule<S, T> top) implements CommandArgumentParser<S, T> {
+    public Optional<T> parse(ParseState<S> state);
+    public T parseForCommands(S reader) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> parseForSuggestions(CommandContext<? extends SuggestionContext> context, CommandParserState.Factory<? extends S> stateFactory, SuggestionsBuilder builder) throws CommandSyntaxException;
 }
 //// GreedyPatternParseRule.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.regex.Pattern;
 import net.minecraft.util.parsing.packrat.DelayedException;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public final class GreedyPatternParseRule implements Rule<StringReader, String> {
+public final class GreedyPatternParseRule<S extends CommandParserState> implements Rule<S, String> {
     public GreedyPatternParseRule(Pattern pattern, DelayedException<CommandSyntaxException> error);
-    public String parse(ParseState<StringReader> state);
+    public String parse(ParseState<S> state);
 }
 //// GreedyPredicateParseRule.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.util.parsing.packrat.DelayedException;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public abstract class GreedyPredicateParseRule implements Rule<StringReader, String> {
+public abstract class GreedyPredicateParseRule<S extends CommandParserState> implements Rule<S, String> {
     public GreedyPredicateParseRule(int minSize, DelayedException<CommandSyntaxException> error);
     public GreedyPredicateParseRule(int minSize, int maxSize, DelayedException<CommandSyntaxException> error);
-    public String parse(ParseState<StringReader> state);
+    public String parse(ParseState<S> state);
     protected abstract boolean isAccepted(char c);
 }
 //// IdentifierParseRule.java
-import com.mojang.brigadier.StringReader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public class IdentifierParseRule implements Rule<StringReader, Identifier> {
-    public static final Rule<StringReader, Identifier> INSTANCE;
+public class IdentifierParseRule implements Rule<CommandParserState, Identifier> {
+    public static final Rule<CommandParserState, Identifier> INSTANCE;
+    public static <S extends CommandParserState> Rule<S, Identifier> instance();
     private IdentifierParseRule();
-    public Identifier parse(ParseState<StringReader> state);
+    public Identifier parse(ParseState<CommandParserState> state);
 }
 //// NumberRunParseRule.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.util.parsing.packrat.DelayedException;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public abstract class NumberRunParseRule implements Rule<StringReader, String> {
+public abstract class NumberRunParseRule<S extends CommandParserState> implements Rule<S, String> {
     public NumberRunParseRule(DelayedException<CommandSyntaxException> noValueError, DelayedException<CommandSyntaxException> underscoreNotAllowedError);
-    public String parse(ParseState<StringReader> state);
+    public String parse(ParseState<S> state);
     protected abstract boolean isAccepted(char c);
 }
 //// ParserBasedArgument.java
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
-public abstract class ParserBasedArgument<T> implements ArgumentType<T> {
-    public ParserBasedArgument(CommandArgumentParser<T> parser);
-    public T parse(StringReader reader) throws CommandSyntaxException;
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder);
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+public abstract class ParserBasedArgument<S extends CommandParserState, T> implements SerializableArgument<T> {
+    protected ParserBasedArgument(CommandParserState.Factory<? extends S> factory, CommandArgumentParser<S, T> parser);
+    public abstract SerializableArgument.Type<? extends ParserBasedArgument<S, T>> type();
+    public T parse(StringReader reader, ParseContext context) throws CommandSyntaxException;
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException;
 }
 //// ResourceLookupRule.java
-import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.StringReader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.parsing.packrat.NamedRule;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public abstract class ResourceLookupRule<C, V> implements Rule<StringReader, V>, ResourceSuggestion {
-    protected final C context;
-    protected ResourceLookupRule(NamedRule<StringReader, Identifier> idParser, C context);
-    public V parse(ParseState<StringReader> state);
-    protected abstract V validateElement(ImmutableStringReader reader, Identifier id) throws Exception;
-}
-//// ResourceSuggestion.java
-import com.mojang.brigadier.StringReader;
-import java.util.stream.Stream;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.parsing.packrat.ParseState;
-import net.minecraft.util.parsing.packrat.SuggestionSupplier;
-public interface ResourceSuggestion extends SuggestionSupplier<StringReader> {
-    Stream<Identifier> possibleResources();
-    default Stream<String> possibleValues(ParseState<StringReader> state);
+import net.minecraft.util.parsing.packrat.Suggestion;
+public abstract class ResourceLookupRule<S extends CommandParserState, V> implements Rule<S, V> {
+    protected ResourceLookupRule(NamedRule<S, Identifier> idParser);
+    public V parse(ParseState<S> state);
+    protected abstract V validateElement(S context, Identifier id) throws Exception;
+    protected abstract Suggestion suggestion(S context);
 }
 //// StringReaderParserState.java
-import com.mojang.brigadier.StringReader;
 import net.minecraft.util.parsing.packrat.CachedParseState;
 import net.minecraft.util.parsing.packrat.ErrorCollector;
-public class StringReaderParserState extends CachedParseState<StringReader> {
-    public StringReaderParserState(ErrorCollector<StringReader> errorCollector, StringReader input);
-    public StringReader input();
+public class StringReaderParserState<S extends CommandParserState> extends CachedParseState<S> {
+    public StringReaderParserState(ErrorCollector errorCollector, S input);
+    public S input();
     public int mark();
     public void restore(int mark);
 }
@@ -127,38 +140,36 @@ import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Scope;
 import net.minecraft.util.parsing.packrat.Term;
 public interface StringReaderTerms {
-    static Term<StringReader> word(String value);
-    static Term<StringReader> character(char value);
-    static Term<StringReader> characters(char v1, char v2);
+    static <S extends CommandParserState> Term<S> word(String value);
+    static <S extends CommandParserState> Term<S> character(char value);
+    static <S extends CommandParserState> Term<S> characters(char v1, char v2);
     static StringReader createReader(String contents, int cursor);
-    public static final class TerminalWord implements Term<StringReader> {
-        public TerminalWord(String value);
-        public boolean parse(ParseState<StringReader> state, Scope scope, Control control);
-        public String toString();
-    }
-    public static abstract class TerminalCharacters implements Term<StringReader> {
+    abstract class TerminalCharacters<S extends CommandParserState> implements Term<S> {
         public TerminalCharacters(CharList values);
-        public boolean parse(ParseState<StringReader> state, Scope scope, Control control);
+        public boolean parse(ParseState<S> state, Scope scope, Control control);
         protected abstract boolean isAccepted(char value);
+    }
+    final class TerminalWord<S extends CommandParserState> implements Term<S> {
+        public TerminalWord(String value);
+        public boolean parse(ParseState<S> state, Scope scope, Control control);
+        public String toString();
     }
 }
 //// TagParseRule.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public class TagParseRule<T> implements Rule<StringReader, Dynamic<?>> {
+public class TagParseRule<S extends CommandParserState, T> implements Rule<S, Dynamic<?>> {
     public TagParseRule(DynamicOps<T> ops);
-    public Dynamic<T> parse(ParseState<StringReader> state);
+    public Dynamic<T> parse(ParseState<S> state);
 }
 //// UnquotedStringParseRule.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.util.parsing.packrat.DelayedException;
 import net.minecraft.util.parsing.packrat.ParseState;
 import net.minecraft.util.parsing.packrat.Rule;
-public class UnquotedStringParseRule implements Rule<StringReader, String> {
+public class UnquotedStringParseRule<S extends CommandParserState> implements Rule<S, String> {
     public UnquotedStringParseRule(int minSize, DelayedException<CommandSyntaxException> error);
-    public String parse(ParseState<StringReader> state);
+    public String parse(ParseState<S> state);
 }

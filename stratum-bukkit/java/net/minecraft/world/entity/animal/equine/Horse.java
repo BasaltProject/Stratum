@@ -25,6 +25,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 public class Horse extends AbstractHorse {
     private int typeVariantBits;
     protected int getTypeVariant() {
@@ -98,4 +99,6 @@ public class Horse extends AbstractHorse {
             super(false);
         }
     }
+    protected void playGallopSound(BlockSoundSet blockSoundSet) {
+        }
 }

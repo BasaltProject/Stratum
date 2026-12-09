@@ -8,53 +8,6 @@ public abstract class AbstractPackMetadataResources implements PackMetadataResou
     public static ResourceMetadata loadMetadata(PackMetadataResources packResources) throws IOException;
     public PackLocationInfo location();
 }
-//// DownloadCacheCleaner.java
-import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
-import java.util.Comparator;
-public class DownloadCacheCleaner {
-    public static void vacuumCacheDir(Path cacheDir, int maxFiles);
-    static record PathAndTime(Path path, FileTime modifiedTime) {
-        public static final Comparator<PathAndTime> NEWEST_FIRST;
-    }
-    static record PathAndPriority(Path path, int removalPriority) {
-        public static final Comparator<PathAndPriority> HIGHEST_PRIORITY_FIRST;
-    }
-}
-//// DownloadQueue.java
-import com.google.common.hash.HashCode;
-import com.google.common.hash.HashFunction;
-import com.mojang.datafixers.util.Either;
-import com.mojang.serialization.Codec;
-import java.io.IOException;
-import java.net.Proxy;
-import java.net.URL;
-import java.nio.file.Path;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import net.minecraft.util.HttpUtil;
-public class DownloadQueue implements AutoCloseable {
-    public DownloadQueue(Path cacheDir) throws IOException;
-    public CompletableFuture<BatchResult> downloadBatch(BatchConfig config, Map<UUID, DownloadRequest> requests);
-    public void close() throws IOException;
-    static record FileInfoEntry(String name, long size) {
-        public static final Codec<FileInfoEntry> CODEC;
-    }
-    static record LogEntry(UUID id, String url, Instant time, Optional<String> hash, Either<String, FileInfoEntry> errorOrFileInfo) {
-        public static final Codec<LogEntry> CODEC;
-    }
-    public static record BatchResult(Map<UUID, Path> downloaded, Set<UUID> failed) {
-        public BatchResult();
-    }
-    public static record DownloadRequest(URL url, HashCode hash) {
-    }
-    public static record BatchConfig(HashFunction hashFunction, int maxSize, Map<String, String> headers, Proxy proxy, HttpUtil.DownloadProgressListener listener) {
-    }
-}
 //// FeatureFlagsMetadataSection.java
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -71,23 +24,23 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.resources.IoSupplier;
 public class FilePackResources extends AbstractPackMetadataResources implements PackResources {
-    private FilePackResources(PackLocationInfo location, SharedZipFileAccess zipFileAccess, String prefix);
+    private FilePackResources(PackLocationInfo location, FilePackResources.SharedZipFileAccess zipFileAccess, String prefix);
     public IoSupplier<InputStream> getRootResource(String... path);
     public IoSupplier<InputStream> getResource(PackType type, Identifier location);
     public Set<String> getNamespaces(PackType type);
     public static String extractNamespace(String prefix, String name);
     public void close();
     public void listResources(PackType type, String namespace, String directory, PackResources.ResourceOutput output);
-    static class SharedZipFileAccess implements AutoCloseable {
-        private SharedZipFileAccess(File file);
-        public void close();
-        protected void finalize() throws Throwable;
-    }
     public static class FileResourcesSupplier implements Pack.ResourcesSupplier {
         public FileResourcesSupplier(Path content);
         public FileResourcesSupplier(File content);
         public PackMetadataResources openMetadata(PackLocationInfo location);
         public Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata);
+    }
+    static class SharedZipFileAccess implements AutoCloseable {
+        private SharedZipFileAccess(File file);
+        public void close();
+        protected void finalize() throws Throwable;
     }
 }
 //// FixedPathPackResources.java
@@ -113,7 +66,6 @@ public class FixedPathPackResources implements PackResources {
     public PackLocationInfo location();
     public void close();
     public static class Builder {
-        public Builder();
         public void pushRootPath(Path path);
         public void pushPathForType(PackType packType, Path path);
         public void setMetadata(ResourceMetadata metadata);
@@ -127,15 +79,15 @@ import java.util.List;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.util.InclusiveRange;
-public record OverlayMetadataSection(List<OverlayEntry> overlays) {
+public record OverlayMetadataSection(List<OverlayMetadataSection.OverlayEntry> overlays) {
     public static final MetadataSectionType<OverlayMetadataSection> CLIENT_TYPE;
     public static final MetadataSectionType<OverlayMetadataSection> SERVER_TYPE;
     public static Codec<OverlayMetadataSection> codecForPackType(PackType packType);
     public static MetadataSectionType<OverlayMetadataSection> forPackType(PackType packType);
     public List<String> overlaysForVersion(PackFormat version);
-    public static record OverlayEntry(InclusiveRange<PackFormat> format, String overlay) {
+    public record OverlayEntry(InclusiveRange<PackFormat> format, String overlay) {
         public boolean isApplicable(PackFormat formatToTest);
-        static record IntermediateEntry(PackFormat.IntermediaryFormat format, String overlay) implements PackFormat.IntermediaryFormatHolder {
+        record IntermediateEntry(PackFormat.IntermediaryFormat format, String overlay) implements PackFormat.IntermediaryFormatHolder {
             public String toString();
         }
     }
@@ -189,14 +141,14 @@ public interface PackResources extends PackMetadataResources {
     String METADATA_EXTENSION;
     String PACK_META;
     IoSupplier<InputStream> getResource(PackType type, Identifier location);
-    void listResources(PackType type, String namespace, String directory, ResourceOutput output);
+    void listResources(PackType type, String namespace, String directory, PackResources.ResourceOutput output);
     Set<String> getNamespaces(PackType type);
     default String packId();
     default Optional<KnownPack> knownPackInfo();
-    public interface Filter {
+    interface Filter {
         boolean isFiltered(Identifier resourceId);
     }
-    public interface ResourceOutput extends BiConsumer<Identifier, IoSupplier<InputStream>> {
+    interface ResourceOutput extends BiConsumer<Identifier, IoSupplier<InputStream>> {
     }
 }
 //// PackSelectionConfig.java

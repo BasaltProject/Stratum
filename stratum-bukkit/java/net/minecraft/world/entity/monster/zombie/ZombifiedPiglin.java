@@ -90,4 +90,7 @@ public class ZombifiedPiglin extends Zombie implements NeutralMob {
     public boolean wantsToPickUp(ServerLevel level, ItemStack itemStack) {
         return canHoldItem(itemStack);
     }
+    protected boolean convertsWhenFreezing() {
+        return false;
+    }
 }

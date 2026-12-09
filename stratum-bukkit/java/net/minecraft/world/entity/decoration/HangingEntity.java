@@ -12,6 +12,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.world.phys.Vec3;
 public abstract class HangingEntity extends BlockAttachedEntity {
     protected HangingEntity(EntityType<? extends HangingEntity> type, Level level) {
         super(type, level);
@@ -61,5 +66,20 @@ public abstract class HangingEntity extends BlockAttachedEntity {
     }
     public float mirror(Mirror mirror) {
         return getYRot();
+    }
+    public Vec3 trackingPosition() {
+        return super.trackingPosition();
+    }
+    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
+        return super.getAddEntityPacket(serverEntity);
+    }
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+    }
+    public boolean canBePlaced() {
+        return false;
+    }
+    protected boolean collidesWithBlocks(AABB popBox) {
+        return false;
     }
 }

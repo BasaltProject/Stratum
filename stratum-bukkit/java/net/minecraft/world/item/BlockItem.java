@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 public class BlockItem extends Item {
     private final Block block;
@@ -177,5 +179,8 @@ public class BlockItem extends Item {
         }
         BlockEntity.addEntityType(output, type);
         stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(type, output.buildResult()));
+    }
+    protected Holder<SoundEvent> getPlaceSound(BlockSoundSet blockSoundSet) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.BlockItem#getPlaceSound");
     }
 }

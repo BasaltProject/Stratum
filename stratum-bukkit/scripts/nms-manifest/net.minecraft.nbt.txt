@@ -31,7 +31,6 @@ public record ByteTag(byte value) implements NumericTag {
     public static final TagType<ByteTag> TYPE;
     public static final ByteTag ZERO;
     public static final ByteTag ONE;
-    public ByteTag(byte value);
     public static ByteTag valueOf(byte data);
     public static ByteTag valueOf(boolean data);
     public void write(DataOutput output) throws IOException;
@@ -76,6 +75,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map.Entry;
 import java.util.function.BiConsumer;
 public final class CompoundTag implements Tag {
     public static final Codec<CompoundTag> CODEC;
@@ -85,7 +85,7 @@ public final class CompoundTag implements Tag {
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
     public Set<String> keySet();
-    public Set<Map.Entry<String, Tag>> entrySet();
+    public Set<Entry<String, Tag>> entrySet();
     public Collection<Tag> values();
     public void forEach(BiConsumer<String, Tag> consumer);
     public byte getId();
@@ -156,7 +156,6 @@ import java.io.IOException;
 public record DoubleTag(double value) implements NumericTag {
     public static final DoubleTag ZERO;
     public static final TagType<DoubleTag> TYPE;
-    public DoubleTag(double value);
     public static DoubleTag valueOf(double data);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
@@ -196,7 +195,6 @@ import java.io.IOException;
 public record FloatTag(float value) implements NumericTag {
     public static final FloatTag ZERO;
     public static final TagType<FloatTag> TYPE;
-    public FloatTag(float value);
     public static FloatTag valueOf(float data);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
@@ -245,7 +243,6 @@ import java.io.DataOutput;
 import java.io.IOException;
 public record IntTag(int value) implements NumericTag {
     public static final TagType<IntTag> TYPE;
-    public IntTag(int value);
     public static IntTag valueOf(int i);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
@@ -348,7 +345,6 @@ import java.io.DataOutput;
 import java.io.IOException;
 public record LongTag(long value) implements NumericTag {
     public static final TagType<LongTag> TYPE;
-    public LongTag(long value);
     public static LongTag valueOf(long i);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
@@ -494,7 +490,6 @@ import java.io.DataOutput;
 import java.io.IOException;
 public record ShortTag(short value) implements NumericTag {
     public static final TagType<ShortTag> TYPE;
-    public ShortTag(short value);
     public static ShortTag valueOf(short i);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
@@ -518,62 +513,62 @@ public record ShortTag(short value) implements NumericTag {
 import com.mojang.serialization.DynamicOps;
 import java.util.List;
 import net.minecraft.util.parsing.packrat.ParseState;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 import net.minecraft.util.parsing.packrat.commands.Grammar;
 import net.minecraft.util.parsing.packrat.commands.GreedyPredicateParseRule;
 public class SnbtGrammar {
-    public static String escapeControlCharacters(char c);
-    public static <T> Grammar<T> createParser(DynamicOps<T> ops);
-    static enum Sign {
+    public static <T> Grammar<CommandParserState, T> createParser(DynamicOps<T> ops);
+    enum ArrayPrefix {
+        BYTE, INT, LONG;
+        public boolean isAllowed(SnbtGrammar.TypeSuffix type);
+        public abstract <T> T create(DynamicOps<T> ops);
+        public abstract <T> T create(DynamicOps<T> ops, List<SnbtGrammar.IntegerLiteral> entries, ParseState<?> state);
+        protected Number buildNumber(SnbtGrammar.IntegerLiteral entry, ParseState<?> state);
+    }
+    enum Base {
+        BINARY, DECIMAL, HEX;
+    }
+    record IntegerLiteral(SnbtGrammar.Sign sign, SnbtGrammar.Base base, String digits, SnbtGrammar.IntegerSuffix suffix) {
+        public <T> T create(DynamicOps<T> ops, ParseState<?> state);
+        public <T> T create(DynamicOps<T> ops, SnbtGrammar.TypeSuffix type, ParseState<?> state);
+    }
+    record IntegerSuffix(SnbtGrammar. SignedPrefix signed, SnbtGrammar. TypeSuffix type) {
+        public static final SnbtGrammar.IntegerSuffix EMPTY;
+    }
+    enum Sign {
         PLUS, MINUS;
         public void append(StringBuilder output);
     }
-    static enum Base {
-        BINARY, DECIMAL, HEX;
+    record Signed<T>(SnbtGrammar.Sign sign, T value) {
     }
-    static enum TypeSuffix {
-        FLOAT, DOUBLE, BYTE, SHORT, INT, LONG;
-    }
-    static enum SignedPrefix {
+    enum SignedPrefix {
         SIGNED, UNSIGNED;
     }
-    static record IntegerSuffix(SignedPrefix signed, TypeSuffix type) {
-        public static final IntegerSuffix EMPTY;
-    }
-    static enum ArrayPrefix {
-        BYTE, INT, LONG;
-        public boolean isAllowed(TypeSuffix type);
-        public abstract <T> T create(DynamicOps<T> ops);
-        public abstract <T> T create(DynamicOps<T> ops, List<IntegerLiteral> entries, ParseState<?> state);
-        protected Number buildNumber(IntegerLiteral entry, ParseState<?> state);
-    }
-    static class SimpleHexLiteralParseRule extends GreedyPredicateParseRule {
+    static class SimpleHexLiteralParseRule extends GreedyPredicateParseRule<CommandParserState> {
         public SimpleHexLiteralParseRule(int size);
         protected boolean isAccepted(char c);
     }
-    static record IntegerLiteral(Sign sign, Base base, String digits, IntegerSuffix suffix) {
-        public <T> T create(DynamicOps<T> ops, ParseState<?> state);
-        public <T> T create(DynamicOps<T> ops, TypeSuffix type, ParseState<?> state);
-    }
-    static record Signed<T>(Sign sign, T value) {
+    enum TypeSuffix {
+        FLOAT, DOUBLE, BYTE, SHORT, INT, LONG;
     }
 }
 //// SnbtOperations.java
-import com.mojang.brigadier.StringReader;
 import com.mojang.serialization.DynamicOps;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.util.parsing.packrat.ParseState;
-import net.minecraft.util.parsing.packrat.SuggestionSupplier;
+import net.minecraft.util.parsing.packrat.Suggestion;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 public class SnbtOperations {
     public static final String BUILTIN_TRUE = "true";
     public static final String BUILTIN_FALSE = "false";
-    public static final Map<BuiltinKey, BuiltinOperation> BUILTIN_OPERATIONS;
-    public static final SuggestionSupplier<StringReader> BUILTIN_IDS;
-    public static record BuiltinKey(String id, int argCount) {
+    public static final Map<SnbtOperations.BuiltinKey, SnbtOperations.BuiltinOperation> BUILTIN_OPERATIONS;
+    public static final Suggestion BUILTIN_IDS;
+    public record BuiltinKey(String id, int argCount) {
         public String toString();
     }
     public interface BuiltinOperation {
-        <T> T run(DynamicOps<T> ops, List<T> arguments, ParseState<StringReader> state);
+        <T> T run(DynamicOps<T> ops, List<T> arguments, ParseState<CommandParserState> state);
     }
 }
 //// SnbtPrinterTagVisitor.java
@@ -601,28 +596,28 @@ public class SnbtPrinterTagVisitor implements TagVisitor {
 }
 //// StreamTagVisitor.java
 public interface StreamTagVisitor {
-    ValueResult visitEnd();
-    ValueResult visit(String value);
-    ValueResult visit(byte value);
-    ValueResult visit(short value);
-    ValueResult visit(int value);
-    ValueResult visit(long value);
-    ValueResult visit(float value);
-    ValueResult visit(double value);
-    ValueResult visit(byte[] value);
-    ValueResult visit(int[] value);
-    ValueResult visit(long[] value);
-    ValueResult visitList(TagType<?> elementType, int size);
-    EntryResult visitEntry(TagType<?> type);
-    EntryResult visitEntry(TagType<?> type, String id);
-    EntryResult visitElement(TagType<?> type, int index);
-    ValueResult visitContainerEnd();
-    ValueResult visitRootEntry(TagType<?> type);
-    public static enum ValueResult {
-        CONTINUE, BREAK, HALT;
-    }
-    public static enum EntryResult {
+    StreamTagVisitor.ValueResult visitEnd();
+    StreamTagVisitor.ValueResult visit(String value);
+    StreamTagVisitor.ValueResult visit(byte value);
+    StreamTagVisitor.ValueResult visit(short value);
+    StreamTagVisitor.ValueResult visit(int value);
+    StreamTagVisitor.ValueResult visit(long value);
+    StreamTagVisitor.ValueResult visit(float value);
+    StreamTagVisitor.ValueResult visit(double value);
+    StreamTagVisitor.ValueResult visit(byte[] value);
+    StreamTagVisitor.ValueResult visit(int[] value);
+    StreamTagVisitor.ValueResult visit(long[] value);
+    StreamTagVisitor.ValueResult visitList(TagType<?> elementType, int size);
+    StreamTagVisitor.EntryResult visitEntry(TagType<?> type);
+    StreamTagVisitor.EntryResult visitEntry(TagType<?> type, String id);
+    StreamTagVisitor.EntryResult visitElement(TagType<?> type, int index);
+    StreamTagVisitor.ValueResult visitContainerEnd();
+    StreamTagVisitor.ValueResult visitRootEntry(TagType<?> type);
+    enum EntryResult {
         ENTER, SKIP, BREAK, HALT;
+    }
+    enum ValueResult {
+        CONTINUE, BREAK, HALT;
     }
 }
 //// StringTag.java
@@ -632,9 +627,9 @@ import java.io.IOException;
 import java.util.Optional;
 public record StringTag(String value) implements PrimitiveTag {
     public static final TagType<StringTag> TYPE;
-    public StringTag(String value);
     public static void skipString(DataInput input) throws IOException;
     public static StringTag valueOf(String data);
+    public static String escapeControlCharacters(char c);
     public void write(DataOutput output) throws IOException;
     public int sizeInBytes();
     public byte getId();
@@ -719,20 +714,19 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
+import net.minecraft.util.parsing.packrat.commands.CommandParserState;
 import net.minecraft.util.parsing.packrat.commands.Grammar;
 public class TagParser<T> {
     public static final SimpleCommandExceptionType ERROR_TRAILING_DATA;
     public static final SimpleCommandExceptionType ERROR_EXPECTED_COMPOUND;
-    public static final char ELEMENT_SEPARATOR;
-    public static final char NAME_VALUE_SEPARATOR;
     public static final Codec<CompoundTag> FLATTENED_CODEC;
     public static final Codec<CompoundTag> LENIENT_CODEC;
-    private TagParser(DynamicOps<T> ops, Grammar<T> grammar);
+    private TagParser(DynamicOps<T> ops, Grammar<CommandParserState, T> grammar);
     public DynamicOps<T> getOps();
     public static <T> TagParser<T> create(DynamicOps<T> ops);
     public static CompoundTag parseCompoundFully(String input) throws CommandSyntaxException;
     public T parseFully(String input) throws CommandSyntaxException;
-    public T parseFully(StringReader reader) throws CommandSyntaxException;
+    public T parseFully(CommandParserState state) throws CommandSyntaxException;
     public T parseAsArgument(StringReader reader) throws CommandSyntaxException;
     public static CompoundTag parseCompoundAsArgument(StringReader reader) throws CommandSyntaxException;
 }
@@ -748,18 +742,23 @@ public interface TagType<T extends Tag> {
     String getName();
     String getPrettyName();
     static TagType<EndTag> createInvalid(int id);
-    public interface StaticSize<T extends Tag> extends TagType<T> {
+    interface StaticSize<T extends Tag> extends TagType<T> {
         default void skip(DataInput input, NbtAccounter accounter) throws IOException;
         default void skip(DataInput input, int count, NbtAccounter accounter) throws IOException;
         int size();
     }
-    public interface VariableSize<T extends Tag> extends TagType<T> {
+    interface VariableSize<T extends Tag> extends TagType<T> {
         default void skip(DataInput input, int count, NbtAccounter accounter) throws IOException;
     }
 }
 //// TagTypes.java
 public class TagTypes {
     public static TagType<?> getType(int typeId);
+}
+//// TagUtil.java
+public class TagUtil {
+    public static final char ELEMENT_SEPARATOR;
+    public static final char NAME_VALUE_SEPARATOR;
 }
 //// TagVisitor.java
 public interface TagVisitor {
@@ -782,8 +781,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 public class TextComponentTagVisitor implements TagVisitor {
     public TextComponentTagVisitor(String indentation);
-    public TextComponentTagVisitor(String indentation, Styling styling);
-    public TextComponentTagVisitor(String indentation, Styling styling, boolean sortKeys);
+    public TextComponentTagVisitor(String indentation, TextComponentTagVisitor.Styling styling);
+    public TextComponentTagVisitor(String indentation, TextComponentTagVisitor.Styling styling, boolean sortKeys);
     public Component visit(Tag tag);
     public void visitString(StringTag tag);
     public void visitByte(ByteTag tag);
@@ -798,30 +797,30 @@ public class TextComponentTagVisitor implements TagVisitor {
     public void visitList(ListTag tag);
     public void visitCompound(CompoundTag tag);
     public void visitEnd(EndTag tag);
-    public static enum Token {
-        FOLDED, ELEMENT_SEPARATOR, LIST_CLOSE, LIST_OPEN, LIST_TYPE_SEPARATOR, STRUCT_CLOSE, STRUCT_OPEN, NAME_VALUE_SEPARATOR, BYTE_SUFFIX, BYTE_ARRAY_PREFIX, SHORT_SUFFIX, INT_ARRAY_PREFIX, LONG_SUFFIX, LONG_ARRAY_PREFIX, FLOAT_SUFFIX, DOUBLE_SUFFIX;
-        public final String text;
-    }
-    public static class RichStyling implements Styling {
-        public static final Styling INSTANCE;
-        private RichStyling();
-        public Style keyStyle();
-        public Style stringStyle();
-        public Style numberStyle();
-        public Component token(Token token);
-    }
-    public static class PlainStyling implements Styling {
-        public static final Styling INSTANCE;
+    public static class PlainStyling implements TextComponentTagVisitor.Styling {
+        public static final TextComponentTagVisitor.Styling INSTANCE;
         private PlainStyling();
         public Style keyStyle();
         public Style stringStyle();
         public Style numberStyle();
-        public Component token(Token token);
+        public Component token(TextComponentTagVisitor.Token token);
+    }
+    public static class RichStyling implements TextComponentTagVisitor.Styling {
+        public static final TextComponentTagVisitor.Styling INSTANCE;
+        private RichStyling();
+        public Style keyStyle();
+        public Style stringStyle();
+        public Style numberStyle();
+        public Component token(TextComponentTagVisitor.Token token);
     }
     public interface Styling {
         Style keyStyle();
         Style stringStyle();
         Style numberStyle();
-        Component token(Token token);
+        Component token(TextComponentTagVisitor.Token token);
+    }
+    public enum Token {
+        FOLDED, ELEMENT_SEPARATOR, LIST_CLOSE, LIST_OPEN, LIST_TYPE_SEPARATOR, STRUCT_CLOSE, STRUCT_OPEN, NAME_VALUE_SEPARATOR, BYTE_SUFFIX, BYTE_ARRAY_PREFIX, SHORT_SUFFIX, INT_ARRAY_PREFIX, LONG_SUFFIX, LONG_ARRAY_PREFIX, FLOAT_SUFFIX, DOUBLE_SUFFIX;
+        public final String text;
     }
 }

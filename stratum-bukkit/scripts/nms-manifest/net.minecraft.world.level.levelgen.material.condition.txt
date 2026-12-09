@@ -40,9 +40,9 @@ public interface MaterialCondition {
     Codec<MaterialCondition> CODEC;
     ConditionEvaluator compile(MaterialRuleContext context);
     MapCodec<? extends MaterialCondition> codec();
-    public static record HolderHolder(Holder<MaterialCondition> holder) implements MaterialCondition {
+    record HolderHolder(Holder<MaterialCondition> holder) implements MaterialCondition {
         public ConditionEvaluator compile(MaterialRuleContext context);
-        public MapCodec<HolderHolder> codec();
+        public MapCodec<MaterialCondition.HolderHolder> codec();
     }
 }
 //// NoiseThresholdCondition.java

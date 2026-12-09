@@ -273,7 +273,7 @@ public abstract class Display extends Entity {
         }
         T get(float progress);
     }
-    static record TransformationInterpolator(Transformation previous, Transformation current) implements GenericInterpolator<Transformation> {
+    static record TransformationInterpolator(Transformation previous, Transformation current) implements Display.GenericInterpolator<Transformation> {
         public Transformation get(float progress) {
             return previous.slerp(current, progress);
         }
@@ -284,12 +284,12 @@ public abstract class Display extends Entity {
         }
         int get(float progress);
     }
-    static record LinearIntInterpolator(int previous, int current) implements IntInterpolator {
+    static record LinearIntInterpolator(int previous, int current) implements Display.IntInterpolator {
         public int get(float progress) {
             return (int) Math.floor(previous + (current - previous) * (double) progress);
         }
     }
-    static record ColorInterpolator(int previous, int current) implements IntInterpolator {
+    static record ColorInterpolator(int previous, int current) implements Display.IntInterpolator {
         public int get(float progress) {
             int a = Math.round(((previous >>> 24) & 0xFF) + (((current >>> 24) & 0xFF) - ((previous >>> 24) & 0xFF)) * progress);
             int r = Math.round(((previous >> 16) & 0xFF) + (((current >> 16) & 0xFF) - ((previous >> 16) & 0xFF)) * progress);
@@ -304,7 +304,7 @@ public abstract class Display extends Entity {
         }
         float get(float progress);
     }
-    static record LinearFloatInterpolator(float previous, float current) implements FloatInterpolator {
+    static record LinearFloatInterpolator(float previous, float current) implements Display.FloatInterpolator {
         public float get(float progress) {
             return previous + (current - previous) * progress;
         }

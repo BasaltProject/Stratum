@@ -9,6 +9,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 
 public class UseOnContext {
     private final Player player;
@@ -75,5 +77,14 @@ public class UseOnContext {
 
     public float getRotation() {
         return player == null ? 0.0F : player.getYRot();
+    }
+    public static UseOnContext nonPlayer(Level level, ItemStack stack, BlockHitResult hitResult) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.context.UseOnContext#nonPlayer");
+    }
+    public BlockState getClickedBlockState() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.context.UseOnContext#getClickedBlockState");
+    }
+    public FluidState getClickedFluidState() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.context.UseOnContext#getClickedFluidState");
     }
 }

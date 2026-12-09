@@ -1,23 +1,22 @@
 //// EmptyFluid.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public class EmptyFluid extends Fluid {
-    public Item getBucket();
-    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction);
+    protected EmptyFluid(Fluid.Properties properties);
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction);
     public Vec3 getFlow(BlockGetter level, BlockPos pos, FluidState fluidState);
     public int getTickDelay(LevelReader level);
     protected boolean isEmpty();
-    protected float getExplosionResistance();
     public float getHeight(FluidState fluidState, BlockGetter level, BlockPos pos);
     public float getOwnHeight(FluidState fluidState);
     protected BlockState createLegacyBlock(FluidState fluidState);
     public boolean isSource(FluidState fluidState);
+    public boolean isFalling(FluidState fluidState);
     public int getAmount(FluidState fluidState);
     public VoxelShape getShape(FluidState state, BlockGetter level, BlockPos pos);
 }
@@ -37,21 +36,23 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 public abstract class FlowingFluid extends Fluid {
-    public static final BooleanProperty FALLING;
+    public static final BooleanProperty SOURCE;
     public static final IntegerProperty LEVEL;
+    protected FlowingFluid(Fluid.Properties properties);
     protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder);
+    protected FluidState makeDefaultState(FluidState state);
     public Vec3 getFlow(BlockGetter level, BlockPos pos, FluidState fluidState);
     protected boolean isSolidFace(BlockGetter level, BlockPos pos, Direction direction);
     protected void spread(ServerLevel level, BlockPos pos, BlockState state, FluidState fluidState);
     protected FluidState getNewLiquid(ServerLevel level, BlockPos pos, BlockState state);
-    public abstract Fluid getFlowing();
-    public FluidState getFlowing(int amount, boolean falling);
-    public abstract Fluid getSource();
-    public FluidState getSource(boolean falling);
+    public FluidState getFlowing(int amount);
+    public FluidState getSource();
+    public boolean isSource(FluidState fluidState);
+    public boolean isFalling(FluidState fluidState);
     protected abstract boolean canConvertToSource(ServerLevel level);
     protected void spreadTo(LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target);
-    protected abstract void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state);
-    protected int getSlopeDistance(LevelReader level, BlockPos pos, int pass, Direction from, BlockState state, SpreadContext context);
+    protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state);
+    protected int getSlopeDistance(LevelReader level, BlockPos pos, int pass, Direction from, BlockState state, FlowingFluid.SpreadContext context);
     protected abstract int getSlopeFindDistance(LevelReader level);
     protected Map<Direction, FluidState> getSpread(ServerLevel level, BlockPos pos, BlockState state);
     protected abstract int getDropOff(LevelReader level);
@@ -60,9 +61,9 @@ public abstract class FlowingFluid extends Fluid {
     protected static int getLegacyLevel(FluidState fluidState);
     public float getHeight(FluidState fluidState, BlockGetter level, BlockPos pos);
     public float getOwnHeight(FluidState fluidState);
-    public abstract int getAmount(FluidState fluidState);
+    public int getAmount(FluidState fluidState);
     public VoxelShape getShape(FluidState state, BlockGetter level, BlockPos pos);
-    static record BlockStatePairKey(BlockState first, BlockState second, Direction direction) {
+    record BlockStatePairKey(BlockState first, BlockState second, Direction direction) {
         public boolean equals(Object o);
         public int hashCode();
     }
@@ -74,14 +75,15 @@ public abstract class FlowingFluid extends Fluid {
 }
 //// Fluid.java
 import java.util.Optional;
+import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.IdMapper;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
@@ -97,42 +99,62 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public abstract class Fluid {
     public static final IdMapper<FluidState> FLUID_STATE_REGISTRY;
     protected final StateDefinition<Fluid, FluidState> stateDefinition;
-    protected Fluid();
+    protected Fluid(Fluid.Properties properties);
     protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder);
+    protected FluidState makeDefaultState(FluidState state);
     public StateDefinition<Fluid, FluidState> getStateDefinition();
     protected final void registerDefaultState(FluidState state);
     public final FluidState defaultFluidState();
-    public abstract Item getBucket();
+    public ResourceKey<Item> getBucket();
+    public float getFallDistanceMultiplier();
     protected void animateTick(Level level, BlockPos pos, FluidState fluidState, RandomSource random);
     protected void tick(ServerLevel level, BlockPos pos, BlockState blockState, FluidState fluidState);
     protected void randomTick(ServerLevel level, BlockPos pos, FluidState fluidState, RandomSource random);
     protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier);
     protected ParticleOptions getDripParticle();
-    protected abstract boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction);
+    protected abstract boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction);
     protected abstract Vec3 getFlow(BlockGetter level, BlockPos pos, FluidState fluidState);
+    public double getFlowScale(Level level);
     public abstract int getTickDelay(LevelReader level);
     protected boolean isRandomlyTicking();
     protected boolean isEmpty();
-    protected abstract float getExplosionResistance();
+    protected float getExplosionResistance();
     public abstract float getHeight(FluidState fluidState, BlockGetter level, BlockPos pos);
     public abstract float getOwnHeight(FluidState fluidState);
     protected abstract BlockState createLegacyBlock(FluidState fluidState);
     public abstract boolean isSource(FluidState fluidState);
+    public abstract boolean isFalling(FluidState fluidState);
     public abstract int getAmount(FluidState fluidState);
-    public boolean isSame(Fluid other);
-    public boolean is(TagKey<Fluid> tag);
     public abstract VoxelShape getShape(FluidState state, BlockGetter level, BlockPos pos);
     public AABB getAABB(FluidState state, BlockGetter level, BlockPos pos);
     public Optional<SoundEvent> getPickupSound();
     public Holder.Reference<Fluid> builtInRegistryHolder();
+    public float getDrag();
+    public FogType getFogType();
+    public boolean getUseCameraPositionForFogDetection();
+    public OptionalDouble dripstoneTransferProbability();
+    public boolean isPathfindable();
+    public static class Properties {
+        private Properties();
+        public static Fluid.Properties of();
+        public Fluid.Properties bucketItem(ResourceKey<Item> bucketItem);
+        public Fluid.Properties soundEvent(SoundEvent pickupSound);
+        public Fluid.Properties dripParticle(ParticleOptions dripParticle);
+        public Fluid.Properties explosionResistance(float explosionResistance);
+        public Fluid.Properties randomTicking();
+        public Fluid.Properties drag(float drag);
+        public Fluid.Properties fogType(FogType fogType);
+        public Fluid.Properties useCameraPositionForFogDetection();
+        public Fluid.Properties fallDistanceMultiplier(float fallDistanceMultiplier);
+        public Fluid.Properties dripstoneTransferProbability(double dripstoneTransferProbability);
+        public Fluid.Properties pathfindable();
+    }
 }
 //// FluidIds.java
 import net.minecraft.resources.ResourceKey;
 public class FluidIds {
     public static final ResourceKey<Fluid> EMPTY;
-    public static final ResourceKey<Fluid> FLOWING_WATER;
     public static final ResourceKey<Fluid> WATER;
-    public static final ResourceKey<Fluid> FLOWING_LAVA;
     public static final ResourceKey<Fluid> LAVA;
 }
 //// FluidState.java
@@ -143,6 +165,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.TypedInstance;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
@@ -162,6 +185,8 @@ public final class FluidState extends StateHolder<Fluid, FluidState> implements 
     public Fluid getType();
     public boolean isSource();
     public boolean isSourceOfType(Fluid fluidType);
+    public boolean isSourceOfType(TagKey<Fluid> fluidTag);
+    public boolean isFalling();
     public boolean isEmpty();
     public float getHeight(BlockGetter level, BlockPos pos);
     public float getHeightForCamera(BlockGetter level, BlockPos pos);
@@ -178,7 +203,7 @@ public final class FluidState extends StateHolder<Fluid, FluidState> implements 
     public ParticleOptions getDripParticle();
     public Holder<Fluid> typeHolder();
     public float getExplosionResistance();
-    public boolean canBeReplacedWith(BlockGetter level, BlockPos pos, Fluid other, Direction direction);
+    public boolean canBeReplacedWith(BlockGetter level, BlockPos pos, FluidState other, Direction direction);
     public VoxelShape getShape(BlockGetter level, BlockPos pos);
     public AABB getAABB(BlockGetter level, BlockPos pos);
     public void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier);
@@ -186,9 +211,7 @@ public final class FluidState extends StateHolder<Fluid, FluidState> implements 
 //// Fluids.java
 public class Fluids {
     public static final Fluid EMPTY;
-    public static final FlowingFluid FLOWING_WATER;
     public static final FlowingFluid WATER;
-    public static final FlowingFluid FLOWING_LAVA;
     public static final FlowingFluid LAVA;
 }
 //// FogType.java
@@ -196,56 +219,37 @@ public enum FogType {
     LAVA, WATER, POWDER_SNOW, ATMOSPHERIC, NONE;
 }
 //// LavaFluid.java
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-public abstract class LavaFluid extends FlowingFluid {
+public class LavaFluid extends FlowingFluid {
     public static final int LIGHT_EMISSION = 15;
     public static final float MIN_LEVEL_CUTOFF = 0.44444445F;
-    public Fluid getFlowing();
-    public Fluid getSource();
-    public Item getBucket();
+    public LavaFluid(Fluid.Properties properties);
     public void animateTick(Level level, BlockPos pos, FluidState fluidState, RandomSource random);
     public void randomTick(ServerLevel level, BlockPos pos, FluidState fluidState, RandomSource random);
     protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier);
-    public ParticleOptions getDripParticle();
+    public double getFlowScale(Level level);
     protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state);
     public int getSlopeFindDistance(LevelReader level);
     public BlockState createLegacyBlock(FluidState fluidState);
-    public boolean isSame(Fluid other);
     public int getDropOff(LevelReader level);
-    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction);
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction);
     public int getTickDelay(LevelReader level);
     public int getSpreadDelay(Level level, BlockPos pos, FluidState oldFluidState, FluidState newFluidState);
     protected boolean canConvertToSource(ServerLevel level);
     protected void spreadTo(LevelAccessor level, BlockPos pos, BlockState state, Direction direction, FluidState target);
-    protected boolean isRandomlyTicking();
-    protected float getExplosionResistance();
-    public Optional<SoundEvent> getPickupSound();
-    public static class Source extends LavaFluid {
-        public int getAmount(FluidState fluidState);
-        public boolean isSource(FluidState fluidState);
-    }
-    public static class Flowing extends LavaFluid {
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder);
-        public int getAmount(FluidState fluidState);
-        public boolean isSource(FluidState fluidState);
-    }
 }
 //// MapColor.java
+import net.minecraft.world.level.block.ColorCollection;
 public class MapColor {
     public static final MapColor NONE;
     public static final MapColor GRASS;
@@ -309,18 +313,20 @@ public class MapColor {
     public static final MapColor DEEPSLATE;
     public static final MapColor RAW_IRON;
     public static final MapColor GLOW_LICHEN;
+    public static final ColorCollection<MapColor> DYE_TO_DEFAULT_COLOR;
+    public static final ColorCollection<MapColor> DYE_TO_TERRACOTTA_COLOR;
     public final int col;
     public final int id;
     private MapColor(int id, int col);
-    public int calculateARGBColor(Brightness brightness);
+    public int calculateARGBColor(MapColor.Brightness brightness);
     public static MapColor byId(int id);
     public static int getColorFromPackedId(int packedId);
-    public byte getPackedId(Brightness brightness);
-    public static enum Brightness {
+    public byte getPackedId(MapColor.Brightness brightness);
+    public enum Brightness {
         LOW, NORMAL, HIGH, LOWEST;
         public final int id;
         public final int modifier;
-        public static Brightness byId(int id);
+        public static MapColor.Brightness byId(int id);
     }
 }
 //// PushReaction.java
@@ -328,46 +334,26 @@ public enum PushReaction {
     PUSH_PULL, PUSH, POPPED, IMMOVEABLE, IGNORE_ENTITY;
 }
 //// WaterFluid.java
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
-public abstract class WaterFluid extends FlowingFluid {
-    public Fluid getFlowing();
-    public Fluid getSource();
-    public Item getBucket();
+public class WaterFluid extends FlowingFluid {
+    public static final double FLOW_SCALE = 0.014;
+    public WaterFluid(Fluid.Properties properties);
     public void animateTick(Level level, BlockPos pos, FluidState fluidState, RandomSource random);
-    public ParticleOptions getDripParticle();
     protected boolean canConvertToSource(ServerLevel level);
-    protected void beforeDestroyingBlock(LevelAccessor level, BlockPos pos, BlockState state);
     protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier);
+    public double getFlowScale(Level level);
     public int getSlopeFindDistance(LevelReader level);
     public BlockState createLegacyBlock(FluidState fluidState);
-    public boolean isSame(Fluid other);
     public int getDropOff(LevelReader level);
     public int getTickDelay(LevelReader level);
-    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction);
-    protected float getExplosionResistance();
-    public Optional<SoundEvent> getPickupSound();
-    public static class Source extends WaterFluid {
-        public int getAmount(FluidState fluidState);
-        public boolean isSource(FluidState fluidState);
-    }
-    public static class Flowing extends WaterFluid {
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder);
-        public int getAmount(FluidState fluidState);
-        public boolean isSource(FluidState fluidState);
-    }
+    public boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction);
 }

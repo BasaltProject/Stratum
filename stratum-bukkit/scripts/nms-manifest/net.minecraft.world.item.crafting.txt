@@ -7,8 +7,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 public abstract class AbstractCookingRecipe extends SingleItemRecipe {
-    protected final CookingBookInfo bookInfo;
-    public AbstractCookingRecipe(Recipe.CommonInfo commonInfo, CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime);
+    protected final AbstractCookingRecipe.CookingBookInfo bookInfo;
+    public AbstractCookingRecipe(Recipe.CommonInfo commonInfo, AbstractCookingRecipe.CookingBookInfo bookInfo, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime);
     public abstract RecipeSerializer<? extends AbstractCookingRecipe> getSerializer();
     public abstract RecipeType<? extends AbstractCookingRecipe> getType();
     public float experience();
@@ -17,14 +17,14 @@ public abstract class AbstractCookingRecipe extends SingleItemRecipe {
     public String group();
     protected abstract Item furnaceIcon();
     public List<RecipeDisplay> display();
-    public static <T extends AbstractCookingRecipe> MapCodec<T> cookingMapCodec(Factory<T> factory);
-    public static <T extends AbstractCookingRecipe> StreamCodec<RegistryFriendlyByteBuf, T> cookingStreamCodec(Factory<T> factory);
-    public static record CookingBookInfo(CookingBookCategory category, String group) implements Recipe.BookInfo<CookingBookCategory> {
-        public static final MapCodec<CookingBookInfo> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, CookingBookInfo> STREAM_CODEC;
+    public static <T extends AbstractCookingRecipe> MapCodec<T> cookingMapCodec(AbstractCookingRecipe.Factory<T> factory);
+    public static <T extends AbstractCookingRecipe> StreamCodec<RegistryFriendlyByteBuf, T> cookingStreamCodec(AbstractCookingRecipe.Factory<T> factory);
+    public record CookingBookInfo(CookingBookCategory category, String group) implements Recipe.BookInfo<CookingBookCategory> {
+        public static final MapCodec<AbstractCookingRecipe.CookingBookInfo> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, AbstractCookingRecipe.CookingBookInfo> STREAM_CODEC;
     }
     public interface Factory<T extends AbstractCookingRecipe> {
-        T create(Recipe.CommonInfo commonInfo, CookingBookInfo cbookInfotegory, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime);
+        T create(Recipe.CommonInfo commonInfo, AbstractCookingRecipe.CookingBookInfo cbookInfotegory, Ingredient ingredient, ItemStackTemplate result, float experience, int cookingTime);
     }
 }
 //// BannerDuplicateRecipe.java
@@ -147,13 +147,11 @@ public enum CookingBookCategory implements StringRepresentable {
 //// CraftingBookCategory.java
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum CraftingBookCategory implements StringRepresentable {
     BUILDING, REDSTONE, EQUIPMENT, MISC;
     public static final Codec<CraftingBookCategory> CODEC;
-    public static final IntFunction<CraftingBookCategory> BY_ID;
     public static final StreamCodec<ByteBuf, CraftingBookCategory> STREAM_CODEC;
     public String getSerializedName();
 }
@@ -165,7 +163,7 @@ public class CraftingInput implements RecipeInput {
     public static final CraftingInput EMPTY;
     private CraftingInput(int width, int height, List<ItemStack> items);
     public static CraftingInput of(int width, int height, List<ItemStack> items);
-    public static Positioned ofPositioned(int width, int height, List<ItemStack> items);
+    public static CraftingInput.Positioned ofPositioned(int width, int height, List<ItemStack> items);
     public ItemStack getItem(int index);
     public ItemStack getItem(int x, int y);
     public int size();
@@ -177,8 +175,8 @@ public class CraftingInput implements RecipeInput {
     public int height();
     public boolean equals(Object obj);
     public int hashCode();
-    public static record Positioned(CraftingInput input, int left, int top) {
-        public static final Positioned EMPTY;
+    public record Positioned(CraftingInput input, int left, int top) {
+        public static final CraftingInput.Positioned EMPTY;
     }
 }
 //// CraftingRecipe.java
@@ -194,9 +192,9 @@ public interface CraftingRecipe extends Recipe<CraftingInput> {
     default NonNullList<ItemStack> getRemainingItems(CraftingInput input);
     static NonNullList<ItemStack> defaultCraftingReminder(CraftingInput input);
     default RecipeBookCategory recipeBookCategory();
-    public static record CraftingBookInfo(CraftingBookCategory category, String group) implements Recipe.BookInfo<CraftingBookCategory> {
-        public static final MapCodec<CraftingBookInfo> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, CraftingBookInfo> STREAM_CODEC;
+    record CraftingBookInfo(CraftingBookCategory category, String group) implements Recipe.BookInfo<CraftingBookCategory> {
+        public static final MapCodec<CraftingRecipe.CraftingBookInfo> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, CraftingRecipe.CraftingBookInfo> STREAM_CODEC;
     }
 }
 //// CustomRecipe.java
@@ -347,7 +345,9 @@ public final class Ingredient implements Predicate<ItemStack>, StackedContents.I
     public int hashCode();
     public static Ingredient of(ItemLike itemLike);
     public static Ingredient of(ItemLike... items);
-    public static Ingredient of(Stream<? extends ItemLike> stream);
+    public static Ingredient of(Holder<Item> item);
+    public static Ingredient of(Holder<Item>... items);
+    public static Ingredient of(Stream<? extends ItemLike> items);
     public static Ingredient of(HolderSet<Item> tag);
     public SlotDisplay display();
     public static SlotDisplay optionalIngredientToDisplay(Optional<Ingredient> ingredient);
@@ -441,17 +441,17 @@ public interface Recipe<T extends RecipeInput> {
     PlacementInfo placementInfo();
     default List<RecipeDisplay> display();
     RecipeBookCategory recipeBookCategory();
-    public static record CommonInfo(boolean showNotification) {
-        public static final MapCodec<CommonInfo> MAP_CODEC;
-        public static final StreamCodec<RegistryFriendlyByteBuf, CommonInfo> STREAM_CODEC;
-    }
-    public interface BookInfo<CategoryType> {
+    interface BookInfo<CategoryType> {
         CategoryType category();
         String group();
-        static <CategoryType, SelfType extends BookInfo<CategoryType>> MapCodec<SelfType> mapCodec(Codec<CategoryType> categoryCodec, CategoryType defaultCategory, Constructor<CategoryType, SelfType> constructor);
-        static <CategoryType, SelfType extends BookInfo<CategoryType>> StreamCodec<RegistryFriendlyByteBuf, SelfType> streamCodec(StreamCodec<? super RegistryFriendlyByteBuf, CategoryType> categoryCodec, Constructor<CategoryType, SelfType> constructor);
-        public interface Constructor<CategoryType, SelfType extends BookInfo<CategoryType>> extends BiFunction<CategoryType, String, SelfType> {
+        static <CategoryType, SelfType extends Recipe.BookInfo<CategoryType>> MapCodec<SelfType> mapCodec(Codec<CategoryType> categoryCodec, CategoryType defaultCategory, Recipe.BookInfo.Constructor<CategoryType, SelfType> constructor);
+        static <CategoryType, SelfType extends Recipe.BookInfo<CategoryType>> StreamCodec<RegistryFriendlyByteBuf, SelfType> streamCodec(StreamCodec<? super RegistryFriendlyByteBuf, CategoryType> categoryCodec, Recipe.BookInfo.Constructor<CategoryType, SelfType> constructor);
+        interface Constructor<CategoryType, SelfType extends Recipe.BookInfo<CategoryType>> extends BiFunction<CategoryType, String, SelfType> {
         }
+    }
+    record CommonInfo(boolean showNotification) {
+        public static final MapCodec<Recipe.CommonInfo> MAP_CODEC;
+        public static final StreamCodec<RegistryFriendlyByteBuf, Recipe.CommonInfo> STREAM_CODEC;
     }
 }
 //// RecipeAccess.java
@@ -461,7 +461,6 @@ public interface RecipeAccess {
     SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes();
 }
 //// RecipeBookCategories.java
-import net.minecraft.core.Registry;
 public class RecipeBookCategories {
     public static final RecipeBookCategory CRAFTING_BUILDING_BLOCKS;
     public static final RecipeBookCategory CRAFTING_REDSTONE;
@@ -476,7 +475,6 @@ public class RecipeBookCategories {
     public static final RecipeBookCategory STONECUTTER;
     public static final RecipeBookCategory SMITHING;
     public static final RecipeBookCategory CAMPFIRE;
-    public static RecipeBookCategory bootstrap(Registry<RecipeBookCategory> registry);
 }
 //// RecipeBookCategory.java
 public class RecipeBookCategory implements ExtendedRecipeBookCategory {
@@ -489,16 +487,18 @@ import net.minecraft.world.item.ItemStack;
 public class RecipeCache {
     public RecipeCache(int capacity);
     public Optional<RecipeHolder<CraftingRecipe>> get(ServerLevel level, CraftingInput input);
-    static record Entry(NonNullList<ItemStack> key, int width, int height, RecipeHolder<CraftingRecipe> value) {
+    record Entry(NonNullList<ItemStack> key, int width, int height, RecipeHolder<CraftingRecipe> value) {
         public boolean matches(CraftingInput input);
     }
 }
 //// RecipeHolder.java
+import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 public record RecipeHolder<T extends Recipe<?>>(ResourceKey<Recipe<?>> id, T value) {
     public static final StreamCodec<RegistryFriendlyByteBuf, RecipeHolder<?>> STREAM_CODEC;
+    public static <T extends Recipe<?>> RecipeHolder<T> wrap(Holder.Reference<T> holder);
     public boolean equals(Object obj);
     public int hashCode();
     public String toString();
@@ -535,21 +535,21 @@ public class RecipeManager implements RecipeAccess {
     public SelectableRecipe.SingleInputSet<StonecutterRecipe> stonecutterRecipes();
     public Collection<RecipeHolder<?>> getRecipes();
     public Collection<RecipeHolder<?>> getLearnableRecipes();
-    public ServerDisplayInfo getRecipeFromDisplay(RecipeDisplayId id);
+    public RecipeManager. ServerDisplayInfo getRecipeFromDisplay(RecipeDisplayId id);
     public void listDisplaysForRecipe(ResourceKey<Recipe<?>> id, Consumer<RecipeDisplayEntry> output);
-    public static <I extends RecipeInput, T extends Recipe<I>> CachedCheck<I, T> createCheck(RecipeType<T> type);
-    public static record ServerDisplayInfo(RecipeDisplayEntry display, RecipeHolder<?> parent) {
-    }
-    public static class IngredientCollector implements Consumer<Recipe<?>> {
-        protected IngredientCollector(ResourceKey<RecipePropertySet> key, IngredientExtractor extractor);
-        public void accept(Recipe<?> recipe);
-        public RecipePropertySet asPropertySet(FeatureFlagSet enabledFeatures);
-    }
+    public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(RecipeType<T> type);
     public interface CachedCheck<I extends RecipeInput, T extends Recipe<I>> {
         Optional<RecipeHolder<T>> getRecipeFor(I input, ServerLevel level);
     }
+    public static class IngredientCollector implements Consumer<Recipe<?>> {
+        protected IngredientCollector(ResourceKey<RecipePropertySet> key, RecipeManager.IngredientExtractor extractor);
+        public void accept(Recipe<?> recipe);
+        public RecipePropertySet asPropertySet(FeatureFlagSet enabledFeatures);
+    }
     public interface IngredientExtractor {
         Optional<Ingredient> apply(Recipe<?> recipe);
+    }
+    public record ServerDisplayInfo(RecipeDisplayEntry display, RecipeHolder<?> parent) {
     }
 }
 //// RecipeMap.java
@@ -601,13 +601,11 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 public record RecipeSerializer<T extends Recipe<?>>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
-    public RecipeSerializer(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec);
-    public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec();
 }
 //// RecipeSerializers.java
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class RecipeSerializers {
-    public static Object bootstrap(Registry<RecipeSerializer<?>> registry);
+    public static void bootstrap(WritableRegistry<RecipeSerializer<?>> registry);
 }
 //// RecipeType.java
 public interface RecipeType<T extends Recipe<?>> {
@@ -645,14 +643,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 public record SelectableRecipe<T extends Recipe<?>>(SlotDisplay optionDisplay, Optional<RecipeHolder<T>> recipe) {
     public static <T extends Recipe<?>> StreamCodec<RegistryFriendlyByteBuf, SelectableRecipe<T>> noRecipeCodec();
-    public static record SingleInputEntry<T extends Recipe<?>>(Ingredient input, SelectableRecipe<T> recipe) {
-        public static <T extends Recipe<?>> StreamCodec<RegistryFriendlyByteBuf, SingleInputEntry<T>> noRecipeCodec();
+    public record SingleInputEntry<T extends Recipe<?>>(Ingredient input, SelectableRecipe<T> recipe) {
+        public static <T extends Recipe<?>> StreamCodec<RegistryFriendlyByteBuf, SelectableRecipe.SingleInputEntry<T>> noRecipeCodec();
     }
-    public static record SingleInputSet<T extends Recipe<?>>(List<SingleInputEntry<T>> entries) {
-        public static <T extends Recipe<?>> SingleInputSet<T> empty();
-        public static <T extends Recipe<?>> StreamCodec<RegistryFriendlyByteBuf, SingleInputSet<T>> noRecipeCodec();
+    public record SingleInputSet<T extends Recipe<?>>(List<SelectableRecipe.SingleInputEntry<T>> entries) {
+        public static <T extends Recipe<?>> SelectableRecipe.SingleInputSet<T> empty();
+        public static <T extends Recipe<?>> StreamCodec<RegistryFriendlyByteBuf, SelectableRecipe.SingleInputSet<T>> noRecipeCodec();
         public boolean acceptsInput(ItemStack input);
-        public SingleInputSet<T> selectByInput(ItemStack input);
+        public SelectableRecipe.SingleInputSet<T> selectByInput(ItemStack input);
         public boolean isEmpty();
         public int size();
     }
@@ -692,7 +690,7 @@ public final class ShapedRecipePattern {
     public static final char EMPTY_SLOT;
     public static final MapCodec<ShapedRecipePattern> MAP_CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipePattern> STREAM_CODEC;
-    public ShapedRecipePattern(int width, int height, List<Optional<Ingredient>> ingredients, Optional<Data> data);
+    public ShapedRecipePattern(int width, int height, List<Optional<Ingredient>> ingredients, Optional<ShapedRecipePattern.Data> data);
     public static ShapedRecipePattern of(Map<Character, Ingredient> key, String... pattern);
     public static ShapedRecipePattern of(Map<Character, Ingredient> key, List<String> pattern);
     static String[] shrink(List<String> pattern);
@@ -700,8 +698,8 @@ public final class ShapedRecipePattern {
     public int width();
     public int height();
     public List<Optional<Ingredient>> ingredients();
-    public static record Data(Map<Character, Ingredient> key, List<String> pattern) {
-        public static final MapCodec<Data> MAP_CODEC;
+    public record Data(Map<Character, Ingredient> key, List<String> pattern) {
+        public static final MapCodec<ShapedRecipePattern.Data> MAP_CODEC;
     }
 }
 //// ShapelessRecipe.java
@@ -768,8 +766,8 @@ public abstract class SingleItemRecipe implements Recipe<SingleRecipeInput> {
     protected ItemStackTemplate result();
     public PlacementInfo placementInfo();
     public ItemStack assemble(SingleRecipeInput input);
-    public static <T extends SingleItemRecipe> MapCodec<T> simpleMapCodec(Factory<T> factory);
-    public static <T extends SingleItemRecipe> StreamCodec<RegistryFriendlyByteBuf, T> simpleStreamCodec(Factory<T> factory);
+    public static <T extends SingleItemRecipe> MapCodec<T> simpleMapCodec(SingleItemRecipe.Factory<T> factory);
+    public static <T extends SingleItemRecipe> StreamCodec<RegistryFriendlyByteBuf, T> simpleStreamCodec(SingleItemRecipe.Factory<T> factory);
     public interface Factory<T extends SingleItemRecipe> {
         T create(Recipe.CommonInfo commonInfo, Ingredient ingredient, ItemStackTemplate result);
     }

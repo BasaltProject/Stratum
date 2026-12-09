@@ -108,6 +108,10 @@ import net.minecraft.world.level.storage.loot.providers.nbt.NbtProvider;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 import net.minecraft.world.level.storage.loot.providers.score.ScoreboardNameProvider;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SerializableCustomSuggestion;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 
 public class BuiltInRegistries {
     public static final DefaultedRegistry<Block> BLOCK = blocks();
@@ -329,4 +333,7 @@ public class BuiltInRegistries {
     interface RegistryBootstrap<T> {
         Object run(Registry<T> registry);
     }
+    public static final Registry<MapCodec<? extends DispenseBehavior>> DISPENSE_BEHAVIOR_TYPE = null;
+    public static final Registry<MapCodec<? extends RuleTest>> RULE_TEST_TYPE = null;
+    public static final Registry<SerializableCustomSuggestion.Type<?>> COMMAND_SUGGESTION_TYPE = null;
 }

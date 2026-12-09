@@ -55,4 +55,5 @@ public class NoteBlock extends Block {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
     }
+    public static final NoteBlockInstrument DEFAULT_INSTRUMENT = null;
 }

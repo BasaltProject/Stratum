@@ -771,7 +771,7 @@ public class BasaltPlayer extends org.basaltmc.stratum.bukkit.player.PlayerLivin
 
     @Override
     public void openInventory(org.bukkit.inventory.InventoryView view) {
-        org.basaltmc.stratum.bukkit.inv.Windows.open(this, (org.basaltmc.stratum.bukkit.inv.BasaltInventoryView) view);
+        org.basaltmc.stratum.bukkit.inv.Windows.open(this, org.basaltmc.stratum.bukkit.inv.MenuTypes.window(view));
     }
 
     @Override

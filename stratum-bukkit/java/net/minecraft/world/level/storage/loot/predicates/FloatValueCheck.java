@@ -19,4 +19,7 @@ public record FloatValueCheck(Holder<ContextFloatProvider> value, FloatRangePred
     public static LootItemCondition.Builder hasValue(Holder<ContextFloatProvider> value, FloatRangePredicate range) {
         return () -> new FloatValueCheck(value, range);
     }
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.FloatValueCheck#constantValue");
+    }
 }

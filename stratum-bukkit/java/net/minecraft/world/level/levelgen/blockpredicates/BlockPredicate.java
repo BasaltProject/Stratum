@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
+import net.minecraft.world.level.levelgen.Heightmap;
 public interface BlockPredicate extends BiPredicate<LevelAccessor, BlockPos> {
     Codec<BlockPredicate> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate.class, "CODEC");
     BlockPredicate ONLY_IN_AIR_PREDICATE = matchesBlocks(Blocks.AIR);
@@ -130,5 +132,19 @@ public interface BlockPredicate extends BiPredicate<LevelAccessor, BlockPos> {
     }
     static BlockPredicate volumeMatch(Vec3i min, Vec3i max, BlockPredicate match) {
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate#volumeMatch");
+    }
+    StatePropertiesPredicate FLUID_SOURCE_BLOCK = null;
+    StatePropertiesPredicate ANY_FLUID_STATE = null;
+    static BlockPredicate matchesSourceFluids(Directional directional, Fluid... fluids) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate#matchesSourceFluids");
+    }
+    static BlockPredicate matchesFluids(Vec3i offset, List<Fluid> fluids, StatePropertiesPredicate stateProperties) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate#matchesFluids");
+    }
+    static BlockPredicate matchesSourceFluids(Fluid... fluids) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate#matchesSourceFluids");
+    }
+    static BlockPredicate belowHeightmap(Heightmap.Types heightmap) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate#belowHeightmap");
     }
 }

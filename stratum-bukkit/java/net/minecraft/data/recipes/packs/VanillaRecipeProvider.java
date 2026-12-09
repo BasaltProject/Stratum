@@ -57,4 +57,9 @@ public class VanillaRecipeProvider extends RecipeProvider {
 
     public static record TrimTemplate(Item template, ResourceKey<TrimPattern> patternId, ResourceKey<Recipe<?>> recipeId) {
     }
+    public record TrimTemplateIds(ResourceKey<Item> templateItem, ResourceKey<TrimPattern> pattern) {
+        public ResourceKey<Recipe<?>> recipe() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.data.recipes.packs.VanillaRecipeProvider.TrimTemplateIds#recipe");
+        }
+    }
 }

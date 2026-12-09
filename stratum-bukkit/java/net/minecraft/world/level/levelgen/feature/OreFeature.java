@@ -136,4 +136,7 @@ public class OreFeature extends AbstractOreFeature {
 
 
     }
+    protected boolean doPlace(WorldGenLevel level, RandomSource random, double x0, double x1, double z0, double z1, double y0, double y1, int xStart, int zStart, int sizeXZ) {
+        return false;
+    }
 }

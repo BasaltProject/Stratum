@@ -8,10 +8,10 @@ import net.minecraft.world.level.Level;
 public abstract class AbstractIllager extends Raider {
     protected AbstractIllager(EntityType<? extends AbstractIllager> type, Level level);
     protected void registerGoals();
-    public IllagerArmPose getArmPose();
+    public AbstractIllager.IllagerArmPose getArmPose();
     public boolean canAttack(LivingEntity target);
     protected boolean considersEntityAsAlly(Entity other);
-    public static enum IllagerArmPose {
+    public enum IllagerArmPose {
         CROSSED, ATTACKING, SPELLCASTING, BOW_AND_ARROW, CROSSBOW_HOLD, CROSSBOW_CHARGE, CELEBRATING, NEUTRAL;
     }
     protected class RaiderOpenDoorGoal extends OpenDoorGoal {
@@ -38,20 +38,17 @@ public class Evoker extends SpellcasterIllager {
     protected SoundEvent getHurtSound(DamageSource source);
     protected SoundEvent getCastingSoundEvent();
     public void applyRaidBuffs(ServerLevel level, int wave, boolean isCaptain);
-    class EvokerCastingSpellGoal extends SpellcasterIllager.SpellcasterCastingSpellGoal {
-        private EvokerCastingSpellGoal();
-        public void tick();
-    }
     class EvokerAttackSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
-        private EvokerAttackSpellGoal();
         protected int getCastingTime();
         protected int getCastingInterval();
         protected void performSpellCasting();
         protected SoundEvent getSpellPrepareSound();
         protected SpellcasterIllager.IllagerSpell getSpell();
     }
+    class EvokerCastingSpellGoal extends SpellcasterIllager.SpellcasterCastingSpellGoal {
+        public void tick();
+    }
     class EvokerSummonSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
-        private EvokerSummonSpellGoal();
         public boolean canUse();
         protected int getCastingTime();
         protected int getCastingInterval();
@@ -60,7 +57,6 @@ public class Evoker extends SpellcasterIllager {
         protected SpellcasterIllager.IllagerSpell getSpell();
     }
     public class EvokerWololoSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
-        public EvokerWololoSpellGoal();
         public boolean canUse();
         public boolean canContinueToUse();
         public void stop();
@@ -102,19 +98,17 @@ public class Illusioner extends SpellcasterIllager implements RangedAttackMob {
     public void applyRaidBuffs(ServerLevel level, int wave, boolean isCaptain);
     public void performRangedAttack(LivingEntity target, float power);
     public AbstractIllager.IllagerArmPose getArmPose();
-    class IllusionerMirrorSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
-        private IllusionerMirrorSpellGoal();
+    class IllusionerBlindnessSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
         public boolean canUse();
+        public void start();
         protected int getCastingTime();
         protected int getCastingInterval();
         protected void performSpellCasting();
         protected SoundEvent getSpellPrepareSound();
         protected SpellcasterIllager.IllagerSpell getSpell();
     }
-    class IllusionerBlindnessSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
-        private IllusionerBlindnessSpellGoal();
+    class IllusionerMirrorSpellGoal extends SpellcasterIllager.SpellcasterUseSpellGoal {
         public boolean canUse();
-        public void start();
         protected int getCastingTime();
         protected int getCastingInterval();
         protected void performSpellCasting();
@@ -193,12 +187,16 @@ public abstract class SpellcasterIllager extends AbstractIllager {
     protected void addAdditionalSaveData(ValueOutput output);
     public AbstractIllager.IllagerArmPose getArmPose();
     public boolean isCastingSpell();
-    public void setIsCastingSpell(IllagerSpell spell);
-    protected IllagerSpell getCurrentSpell();
+    public void setIsCastingSpell(SpellcasterIllager.IllagerSpell spell);
+    protected SpellcasterIllager.IllagerSpell getCurrentSpell();
     protected void customServerAiStep(ServerLevel level);
     public void tick();
     protected int getSpellCastingTime();
     protected abstract SoundEvent getCastingSoundEvent();
+    protected enum IllagerSpell {
+        NONE, SUMMON_VEX, FANGS, WOLOLO, DISAPPEAR, BLINDNESS;
+        public static SpellcasterIllager.IllagerSpell byId(int id);
+    }
     protected class SpellcasterCastingSpellGoal extends Goal {
         public SpellcasterCastingSpellGoal();
         public boolean canUse();
@@ -209,7 +207,6 @@ public abstract class SpellcasterIllager extends AbstractIllager {
     protected abstract class SpellcasterUseSpellGoal extends Goal {
         protected int attackWarmupDelay;
         protected int nextAttackTickCount;
-        protected SpellcasterUseSpellGoal();
         public boolean canUse();
         public boolean canContinueToUse();
         public void start();
@@ -219,11 +216,7 @@ public abstract class SpellcasterIllager extends AbstractIllager {
         protected abstract int getCastingTime();
         protected abstract int getCastingInterval();
         protected abstract SoundEvent getSpellPrepareSound();
-        protected abstract IllagerSpell getSpell();
-    }
-    protected static enum IllagerSpell {
-        NONE, SUMMON_VEX, FANGS, WOLOLO, DISAPPEAR, BLINDNESS;
-        public static IllagerSpell byId(int id);
+        protected abstract SpellcasterIllager.IllagerSpell getSpell();
     }
 }
 //// Vindicator.java

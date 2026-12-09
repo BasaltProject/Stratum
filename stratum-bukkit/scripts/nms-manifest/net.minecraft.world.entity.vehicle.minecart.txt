@@ -29,7 +29,7 @@ public abstract class AbstractMinecart extends VehicleEntity {
     protected AbstractMinecart(EntityType<?> type, Level level);
     protected AbstractMinecart(EntityType<?> type, Level level, double x, double y, double z);
     public void setInitialPos(double x, double y, double z);
-    public static <T extends AbstractMinecart> T createMinecart(Level level, double x, double y, double z, EntityType<T> type, EntitySpawnReason reason, ItemStack itemStack, Player player);
+    public static AbstractMinecart createMinecart(Level level, double x, double y, double z, EntitySpawnReason reason, ItemStack itemStack, Player player);
     public MinecartBehavior getBehavior();
     protected Entity.MovementEmission getMovementEmission();
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
@@ -49,10 +49,8 @@ public abstract class AbstractMinecart extends VehicleEntity {
     public BlockPos getCurrentBlockPosOrRailBelow();
     protected double getMaxSpeed(ServerLevel level);
     public void activateMinecart(ServerLevel level, int xt, int yt, int zt, boolean state);
-    public void lerpPositionAndRotationStep(int stepsToTarget, double targetX, double targetY, double targetZ, double targetYRot, double targetXRot);
     public void applyGravity();
     public void reapplyPosition();
-    public boolean updateFluidInteraction();
     public Vec3 getKnownMovement();
     protected InterpolationHandler createInterpolationHandler();
     public void onInterpolationStart(InterpolationHandler interpolation);
@@ -243,7 +241,6 @@ public class MinecartCommandBlock extends AbstractMinecart {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location);
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor);
     class MinecartCommandBase extends BaseCommandBlock {
-        private MinecartCommandBase();
         public void onUpdated(ServerLevel level);
         public CommandSourceStack createCommandSourceStack(ServerLevel level, CommandSource source);
         public boolean isValid();
@@ -385,10 +382,10 @@ public class NewMinecartBehavior extends MinecartBehavior {
     public static final int POS_ROT_LERP_TICKS = 3;
     public static final double ON_RAIL_Y_OFFSET = 0.1;
     public static final double OPPOSING_SLOPES_REST_AT_SPEED_THRESHOLD = 0.005;
-    public final List<MinecartStep> lerpSteps;
-    public final List<MinecartStep> currentLerpSteps;
+    public final List<NewMinecartBehavior.MinecartStep> lerpSteps;
+    public final List<NewMinecartBehavior.MinecartStep> currentLerpSteps;
     public double currentLerpStepsTotalWeight;
-    public MinecartStep oldLerp;
+    public NewMinecartBehavior.MinecartStep oldLerp;
     public NewMinecartBehavior(AbstractMinecart minecart);
     public void tick();
     public void setOldLerpValues();
@@ -405,9 +402,11 @@ public class NewMinecartBehavior extends MinecartBehavior {
     public boolean pushAndPickupEntities();
     public boolean pickupEntities(AABB hitbox);
     public boolean pushEntities(AABB hitbox);
-    public static record MinecartStep(Vec3 position, Vec3 movement, float yRot, float xRot, float weight) {
-        public static final StreamCodec<ByteBuf, MinecartStep> STREAM_CODEC;
-        public static final MinecartStep ZERO;
+    public record MinecartStep(Vec3 position, Vec3 movement, float yRot, float xRot, float weight) {
+        public static final StreamCodec<ByteBuf, NewMinecartBehavior.MinecartStep> STREAM_CODEC;
+        public static final NewMinecartBehavior.MinecartStep ZERO;
+    }
+    record StepPartialTicks(float partialTicksInStep, NewMinecartBehavior.MinecartStep currentStep, NewMinecartBehavior.MinecartStep previousStep) {
     }
     static class TrackIteration {
         public double movementLeft;
@@ -416,8 +415,6 @@ public class NewMinecartBehavior extends MinecartBehavior {
         public boolean hasHalted;
         public boolean hasBoosted;
         public boolean shouldIterate();
-    }
-    static record StepPartialTicks(float partialTicksInStep, MinecartStep currentStep, MinecartStep previousStep) {
     }
 }
 //// OldMinecartBehavior.java

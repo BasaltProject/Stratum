@@ -8,6 +8,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.core.WritableRegistry;
 
 public class NumberFormatTypes {
     static final int BLANK_ID = 0;
@@ -34,5 +35,7 @@ public class NumberFormatTypes {
             case FIXED_ID -> FixedFormat.TYPE.streamCodec().decode(buf);
             default -> throw new io.netty.handler.codec.DecoderException("Unknown number format type " + id);
         };
+    }
+    public static void bootstrap(WritableRegistry<NumberFormatType<?>> registry) {
     }
 }

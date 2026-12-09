@@ -16,15 +16,16 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.FellFromLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.flag.FeatureElement;
 import net.minecraft.world.flag.FeatureFlag;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,11 +39,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
@@ -63,7 +64,7 @@ public abstract class BlockBehaviour implements FeatureElement {
     protected final boolean hasCollision;
     protected final float explosionResistance;
     protected final boolean isRandomlyTicking;
-    protected final SoundType soundType;
+    protected final Optional<ResourceKey<BlockSoundSet>> blockSoundSet;
     protected final float friction;
     protected final float speedFactor;
     protected final float jumpFactor;
@@ -71,11 +72,11 @@ public abstract class BlockBehaviour implements FeatureElement {
     protected final float fallDistanceReduction;
     protected final boolean dynamicShape;
     protected final FeatureFlagSet requiredFeatures;
-    protected final Properties properties;
+    protected final BlockBehaviour.Properties properties;
     protected final Optional<ResourceKey<LootTable>> drops;
     protected final String descriptionId;
-    public BlockBehaviour(Properties properties);
-    public Properties properties();
+    public BlockBehaviour(BlockBehaviour.Properties properties);
+    public BlockBehaviour.Properties properties();
     protected void updateIndirectNeighbourShapes(BlockState state, LevelAccessor level, BlockPos pos, int updateFlags, int updateLimit);
     protected boolean isPathfindable(BlockState state, PathComputationType type);
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random);
@@ -118,77 +119,26 @@ public abstract class BlockBehaviour implements FeatureElement {
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random);
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos);
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
     protected void attack(BlockState state, Level level, BlockPos pos, Player player);
     protected boolean isSignalSource(BlockState state);
     protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
     protected int ownSignal(BlockState state, BlockGetter level, BlockPos pos);
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
+    protected FellFromLocation getFellFromLocation(BlockState state, Level level, BlockPos pos, LivingEntity mob);
     protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction);
     public final Optional<ResourceKey<LootTable>> getLootTable();
     public final String getDescriptionId();
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult blockHit, Projectile projectile);
     protected boolean propagatesSkylightDown(BlockState state);
     protected boolean isRandomlyTicking(BlockState state);
-    protected SoundType getSoundType(BlockState state);
+    protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state);
     protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData);
     public abstract Item asItem();
     protected abstract Block asBlock();
     public MapColor defaultMapColor();
     public float defaultDestroyTime();
-    public static enum OffsetType {
-        NONE, XZ, XYZ;
-    }
-    public static class Properties {
-        private Properties();
-        public static Properties of();
-        public static Properties ofFullCopy(BlockBehaviour block);
-        public static Properties ofLegacyCopy(BlockBehaviour block);
-        public Properties mapColor(DyeColor dyeColor);
-        public Properties mapColor(MapColor mapColor);
-        public Properties mapColor(Function<BlockState, MapColor> mapColor);
-        public Properties noCollision();
-        public Properties noOcclusion();
-        public Properties friction(float friction);
-        public Properties speedFactor(float speedFactor);
-        public Properties jumpFactor(float jumpFactor);
-        public Properties bounceRestitution(float bounceRestitution);
-        public Properties fallDistanceReduction(float fallDistanceReduction);
-        public Properties sound(SoundType soundType);
-        public Properties lightLevel(ToIntFunction<BlockState> lightEmission);
-        public Properties strength(float destroyTime, float explosionResistance);
-        public Properties instabreak();
-        public Properties strength(float destroyTime);
-        public Properties randomTicks();
-        public Properties dynamicShape();
-        public Properties noLootTable();
-        public Properties overrideLootTable(Optional<ResourceKey<LootTable>> table);
-        protected Optional<ResourceKey<LootTable>> effectiveDrops();
-        public Properties ignitedByLava();
-        public Properties liquid();
-        public Properties forceSolidOn();
-        public Properties forceSolidOff();
-        public Properties pushReaction(PushReaction pushReaction);
-        public Properties air();
-        public Properties isValidSpawn(StateArgumentPredicate<EntityType<?>> isValidSpawn);
-        public Properties isRedstoneConductor(StatePredicate isRedstoneConductor);
-        public Properties isSuffocating(StatePredicate isSuffocating);
-        public Properties isViewBlocking(StateArgumentPredicate<AABB> isViewBlocking);
-        public Properties postProcess(PostProcess postProcess);
-        public Properties emissiveRendering(Predicate<BlockState> emissiveRendering);
-        public Properties requiresCorrectToolForDrops();
-        public Properties destroyTime(float destroyTime);
-        public Properties explosionResistance(float explosionResistance);
-        public Properties offsetType(OffsetType offsetType);
-        public Properties noTerrainParticles();
-        public Properties requiredFeatures(FeatureFlag... flags);
-        public Properties instrument(NoteBlockInstrument instrument);
-        public Properties replaceable();
-        public Properties setId(ResourceKey<Block> id);
-        public Properties overrideDescription(String descriptionId);
-        protected String effectiveDescriptionId();
-    }
     public static abstract class BlockStateBase extends StateHolder<Block, BlockState> implements TypedInstance<Block> {
         protected BlockStateBase(Block owner, Property<?>[] propertyKeys, Comparable<?>[] propertyValues);
         public void initCache();
@@ -250,7 +200,8 @@ public abstract class BlockBehaviour implements FeatureElement {
         public void tick(ServerLevel level, BlockPos pos, RandomSource random);
         public void randomTick(ServerLevel level, BlockPos pos, RandomSource random);
         public void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise);
-        public void spawnAfterBreak(ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience);
+        public FellFromLocation getFellFromLocation(Level level, BlockPos pos, LivingEntity mob);
+        public void spawnAfterBreak(ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, Entity breaker);
         public List<ItemStack> getDrops(LootParams.Builder params);
         public InteractionResult useItemOn(ItemStack itemStack, Level level, Player player, InteractionHand hand, BlockHitResult hitResult);
         public InteractionResult useWithoutItem(Level level, Player player, BlockHitResult hitResult);
@@ -267,14 +218,16 @@ public abstract class BlockBehaviour implements FeatureElement {
         public boolean canSurvive(LevelReader level, BlockPos pos);
         public BlockPos getPostProcessPos(BlockGetter level, BlockPos pos);
         public MenuProvider getMenuProvider(Level level, BlockPos pos);
-        public boolean is(TagKey<Block> tag, Predicate<BlockStateBase> predicate);
+        public boolean is(TagKey<Block> tag, Predicate<BlockBehaviour.BlockStateBase> predicate);
         public boolean hasBlockEntity();
         public boolean shouldChangedStateKeepBlockEntity(BlockState oldState);
         public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockEntityType<T> type);
         public FluidState getFluidState();
         public boolean isRandomlyTicking();
         public long getSeed(BlockPos pos);
-        public SoundType getSoundType();
+        public Optional<ResourceKey<BlockSoundSet>> getSounds();
+        public Optional<Holder<BlockSoundSet>> getSoundsAsHolder(LevelReader level);
+        public BlockSoundSet getSounds(LevelReader level);
         public void onProjectileHit(Level level, BlockState state, BlockHitResult blockHit, Projectile entity);
         public boolean isFaceSturdy(BlockGetter level, BlockPos pos, Direction direction);
         public boolean isFaceSturdy(BlockGetter level, BlockPos pos, Direction direction, SupportType supportType);
@@ -297,8 +250,60 @@ public abstract class BlockBehaviour implements FeatureElement {
     public interface OffsetFunction {
         Vec3 evaluate(BlockState state, BlockPos pos);
     }
+    public enum OffsetType {
+        NONE, XZ, XYZ;
+    }
     public interface PostProcess {
         BlockPos getPostProcessPos(BlockState state, BlockGetter level, BlockPos pos);
+    }
+    public static class Properties {
+        private Properties();
+        public static BlockBehaviour.Properties of();
+        public static BlockBehaviour.Properties ofFullCopy(BlockBehaviour block);
+        public static BlockBehaviour.Properties ofLegacyCopy(BlockBehaviour block);
+        public BlockBehaviour.Properties mapColor(MapColor mapColor);
+        public BlockBehaviour.Properties mapColor(Function<BlockState, MapColor> mapColor);
+        public BlockBehaviour.Properties noCollision();
+        public BlockBehaviour.Properties noOcclusion();
+        public BlockBehaviour.Properties friction(float friction);
+        public BlockBehaviour.Properties speedFactor(float speedFactor);
+        public BlockBehaviour.Properties jumpFactor(float jumpFactor);
+        public BlockBehaviour.Properties bounceRestitution(float bounceRestitution);
+        public BlockBehaviour.Properties fallDistanceReduction(float fallDistanceReduction);
+        public BlockBehaviour.Properties sound(ResourceKey<BlockSoundSet> blockSoundSet);
+        public BlockBehaviour.Properties noSound();
+        public BlockBehaviour.Properties lightLevel(ToIntFunction<BlockState> lightEmission);
+        public BlockBehaviour.Properties strength(float destroyTime, float explosionResistance);
+        public BlockBehaviour.Properties instabreak();
+        public BlockBehaviour.Properties strength(float destroyTime);
+        public BlockBehaviour.Properties randomTicks();
+        public BlockBehaviour.Properties dynamicShape();
+        public BlockBehaviour.Properties noLootTable();
+        public BlockBehaviour.Properties overrideLootTable(Optional<ResourceKey<LootTable>> table);
+        protected Optional<ResourceKey<LootTable>> effectiveDrops();
+        public BlockBehaviour.Properties ignitedByLava();
+        public BlockBehaviour.Properties liquid();
+        public BlockBehaviour.Properties forceSolidOn();
+        public BlockBehaviour.Properties forceSolidOff();
+        public BlockBehaviour.Properties pushReaction(PushReaction pushReaction);
+        public BlockBehaviour.Properties air();
+        public BlockBehaviour.Properties isValidSpawn(BlockBehaviour.StateArgumentPredicate<EntityType<?>> isValidSpawn);
+        public BlockBehaviour.Properties isRedstoneConductor(BlockBehaviour.StatePredicate isRedstoneConductor);
+        public BlockBehaviour.Properties isSuffocating(BlockBehaviour.StatePredicate isSuffocating);
+        public BlockBehaviour.Properties isViewBlocking(BlockBehaviour.StateArgumentPredicate<AABB> isViewBlocking);
+        public BlockBehaviour.Properties postProcess(BlockBehaviour.PostProcess postProcess);
+        public BlockBehaviour.Properties emissiveRendering(Predicate<BlockState> emissiveRendering);
+        public BlockBehaviour.Properties requiresCorrectToolForDrops();
+        public BlockBehaviour.Properties destroyTime(float destroyTime);
+        public BlockBehaviour.Properties explosionResistance(float explosionResistance);
+        public BlockBehaviour.Properties offsetType(BlockBehaviour.OffsetType offsetType);
+        public BlockBehaviour.Properties noTerrainParticles();
+        public BlockBehaviour.Properties requiredFeatures(FeatureFlag... flags);
+        public BlockBehaviour.Properties instrument(NoteBlockInstrument instrument);
+        public BlockBehaviour.Properties replaceable();
+        public BlockBehaviour.Properties setId(ResourceKey<Block> id);
+        public BlockBehaviour.Properties overrideDescription(String descriptionId);
+        protected String effectiveDescriptionId();
     }
     public interface StateArgumentPredicate<A> {
         boolean test(BlockState state, BlockGetter level, BlockPos pos, A a);
@@ -321,10 +326,10 @@ public class BlockState extends BlockBehaviour.BlockStateBase {
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.Block;
 public class SolidDebugger {
-    public static boolean logAndGet(Holder<Block> block, Reason reason);
+    public static boolean logAndGet(Holder<Block> block, SolidDebugger.Reason reason);
     public void dump();
     public static void runAndDump(Runnable task);
-    public static enum Reason {
+    public enum Reason {
         FORCE_SOLID_ON, LARGE_ENOUGH_COLLISION_SHAPE, HIGH_ENOUGH_COLLISION_SHAPE, FORCE_SOLID_OFF, NULL_CACHE, EMPTY_COLLISION_SHAPE, FALLTHROUGH;
     }
 }
@@ -337,7 +342,7 @@ import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.world.level.block.state.properties.Property;
 public class StateDefinition<O, S extends StateHolder<O, S>> {
-    protected StateDefinition(Function<O, S> defaultState, O owner, Factory<O, S> factory, Map<String, Property<?>> properties);
+    protected StateDefinition(Function<O, S> defaultState, O owner, StateDefinition.Factory<O, S> factory, Map<String, Property<?>> properties);
     public ImmutableList<S> getPossibleStates();
     public S any();
     public MapCodec<S> propertiesCodec();
@@ -348,17 +353,17 @@ public class StateDefinition<O, S extends StateHolder<O, S>> {
     public boolean isSingletonState();
     public static class Builder<O, S extends StateHolder<O, S>> {
         public Builder(O owner);
-        public Builder<O, S> add(Property<?>... properties);
-        public StateDefinition<O, S> create(Function<O, S> defaultState, Factory<O, S> factory);
-    }
-    static record StateCollection<S extends StateHolder<?, ?>>(Map<List<Comparable<?>>, S> statesByValues, Map<List<Comparable<?>>, S[]> statesByPivotCache) {
-        public S[][] fillNeighborsForState(Property<?>[] propertyKeys, List<Comparable<?>> propertyValues);
-        static enum Wildcard {
-            INSTANCE;
-        }
+        public StateDefinition.Builder<O, S> add(Property<?>... properties);
+        public StateDefinition<O, S> create(Function<O, S> defaultState, StateDefinition.Factory<O, S> factory);
     }
     public interface Factory<O, S> {
         S create(O type, Property<?>[] propertyKeys, Comparable<?>[] propertyValues);
+    }
+    record StateCollection<S extends StateHolder<?, ?>>(Map<List<Comparable<?>>, S> statesByValues, Map<List<Comparable<?>>, S[]> statesByPivotCache) {
+        public S[][] fillNeighborsForState(Property<?>[] propertyKeys, List<Comparable<?>> propertyValues);
+        enum Wildcard {
+            INSTANCE;
+        }
     }
 }
 //// StateHolder.java
@@ -384,8 +389,8 @@ public abstract class StateHolder<O, S> {
     public <T extends Comparable<T>> T getValue(Property<T> property);
     public <T extends Comparable<T>> Optional<T> getOptionalValue(Property<T> property);
     public <T extends Comparable<T>> T getValueOrElse(Property<T> property, T defaultValue);
-    public <T extends Comparable<T>, V extends T> S setValue(Property<T> property, V value);
-    public <T extends Comparable<T>, V extends T> S trySetValue(Property<T> property, V value);
+    public <T extends Comparable<T>> S setValue(Property<T> property, T value);
+    public <T extends Comparable<T>> S trySetValue(Property<T> property, T value);
     void initializeNeighbors(S[][] neighbors);
     public boolean isSingletonState();
     public Stream<Property.Value<?>> getValues();

@@ -165,4 +165,6 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
     private ParticleOptions customParticle;
     private boolean waiting;
 
+    protected void doWaterSplashEffect() {
+    }
 }

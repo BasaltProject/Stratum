@@ -11,6 +11,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.ColorCollection;
 public record FireworkExplosion(Shape shape, IntList colors, IntList fadeColors, boolean hasTrail, boolean hasTwinkle) implements TooltipProvider {
     public static final FireworkExplosion DEFAULT = new FireworkExplosion(Shape.SMALL_BALL, it.unimi.dsi.fastutil.ints.IntList.of(), it.unimi.dsi.fastutil.ints.IntList.of(), false, false);
     public static final Codec<IntList> COLOR_LIST_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.component.FireworkExplosion.class, "COLOR_LIST_CODEC");
@@ -47,5 +49,9 @@ public record FireworkExplosion(Shape shape, IntList colors, IntList fadeColors,
         public String getSerializedName() {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
+    }
+    public static final ColorCollection<Integer> DEFAULT_COLOR_TINTS = null;
+    public static int defaultFireworkTint(DyeColor dyeColor) {
+        return (int) 0;
     }
 }

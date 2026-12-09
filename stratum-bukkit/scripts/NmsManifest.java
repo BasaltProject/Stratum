@@ -262,7 +262,7 @@ public final class NmsManifest {
                     continue;
                 }
                 sb.append(in).append(mods(v.getModifiers(), false)).append(text(v.getType())).append(' ')
-                    .append(v.getName()).append(";\n");
+                    .append(v.getName()).append(constantOf(v)).append(";\n");
             } else if (mem instanceof MethodTree mt) {
                 manifestMethod(ct, mt, sb, in, isInterface, kind == Tree.Kind.RECORD);
             }
@@ -286,6 +286,17 @@ public final class NmsManifest {
 
     private static boolean isPrivate(ModifiersTree m) {
         return m.getFlags().contains(Modifier.PRIVATE);
+    }
+
+    private String constantOf(VariableTree v) {
+        if (!has(v.getModifiers(), Modifier.STATIC) || !has(v.getModifiers(), Modifier.FINAL) || v.getInitializer() == null) {
+            return "";
+        }
+        String type = text(v.getType());
+        String value = text(v.getInitializer()).trim();
+        boolean literal = kPrimitives.contains(type) ? value.matches("-?[0-9][0-9a-fA-FxX_.+-]*[fFdDlL]?|true|false")
+            : type.equals("String") && value.matches("\"[^\"\\\\]*\"");
+        return literal ? " = " + value : "";
     }
 
     private String param(VariableTree v) {
@@ -1757,7 +1768,7 @@ public final class NmsManifest {
                 }
                 for (Tree sub : c.getImplementsClause()) {
                     Path sf = handTypeFile(sub, p);
-                    if (sf != null && sf != f && handDecl(sf, sub, p, mt, true)) {
+                    if (sf != null && !sf.equals(f) && handDecl(sf, sub, p, mt, true)) {
                         return true;
                     }
                 }

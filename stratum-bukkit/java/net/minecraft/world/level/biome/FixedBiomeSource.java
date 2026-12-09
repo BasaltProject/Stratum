@@ -12,7 +12,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.RandomState;
 import com.google.common.collect.Sets;
 import net.minecraft.util.Mth;
-public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+public class FixedBiomeSource extends BiomeSource implements BiomeResolver, NoiseBiomeResolver {
     public static final MapCodec<FixedBiomeSource> CODEC = Biome.CODEC.fieldOf("biome").xmap(FixedBiomeSource::new, source -> source.biome).stable();
     private final Holder<Biome> biome;
     public FixedBiomeSource(Holder<Biome> biome) {

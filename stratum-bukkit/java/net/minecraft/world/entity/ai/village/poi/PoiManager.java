@@ -26,6 +26,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.server.level.ServerLevel;
 public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
     private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<PoiSection> sections = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
 
@@ -173,5 +175,11 @@ public class PoiManager extends SectionStorage<PoiSection, PoiSection.Packed> {
         public void runAllUpdates() {
             return;
         }
+    }
+    public PoiManager(RegionStorageInfo info, Path folder, DataFixer fixerUpper, boolean sync, HolderGetter.Provider registryAccess, ServerLevel level) {
+        super((net.minecraft.world.level.chunk.storage.SimpleRegionStorage) null, (com.mojang.serialization.Codec) null, (java.util.function.Function) null, (java.util.function.BiFunction) null, (java.util.function.Function) null, (net.minecraft.core.RegistryAccess) null, (net.minecraft.world.level.chunk.storage.ChunkIOErrorReporter) null, (net.minecraft.world.level.LevelHeightAccessor) null);
+    }
+    protected void onSectionLoad(PoiSection poiSection, long sectionPos) {
+        super.onSectionLoad(poiSection, sectionPos);
     }
 }

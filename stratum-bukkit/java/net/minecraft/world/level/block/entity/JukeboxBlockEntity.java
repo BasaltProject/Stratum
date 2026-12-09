@@ -18,6 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.ticks.ContainerSingleItem;
+import java.util.OptionalInt;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.level.LevelReader;
 
 public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleItem.BlockContainerSingleItem {
     public static final String SONG_ITEM_TAG_ID = "RecordItem";
@@ -87,5 +90,23 @@ public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleIt
     public void setSongItemWithoutPlaying(ItemStack itemStack) {
     }
     public void tryForcePlaySong() {
+    }
+    public static final String PLAYLIST_POSITION = "playlist_position";
+    public static final int DATA_PLAYLIST_POS = 0;
+    public static final int NUM_DATA = 1;
+    public static final int NO_PLAYLIST_POS = -1;
+    public ContainerData dataAccess = null;
+    public static void tickWithRecord(Level level, BlockPos blockPos, BlockState blockState, JukeboxBlockEntity jukebox) {
+    }
+    public static void tickWithoutRecord(Level level, BlockPos blockPos, BlockState blockState, JukeboxBlockEntity jukebox) {
+    }
+    public static boolean isInPlaylistMode(LevelReader level, BlockPos pos) {
+        return false;
+    }
+    public static OptionalInt findNextPlaylistPosition(Container container, int startPosition) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.entity.JukeboxBlockEntity#findNextPlaylistPosition");
+    }
+    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Container container) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.entity.JukeboxBlockEntity#createMenu");
     }
 }

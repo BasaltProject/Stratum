@@ -16,7 +16,7 @@ import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 public class Objective {
     public Objective(Scoreboard scoreboard, String name, ObjectiveCriteria criteria, Component displayName, ObjectiveCriteria.RenderType renderType, boolean displayAutoUpdate, NumberFormat numberFormat);
-    public Packed pack();
+    public Objective.Packed pack();
     public Scoreboard getScoreboard();
     public String getName();
     public ObjectiveCriteria getCriteria();
@@ -30,8 +30,8 @@ public class Objective {
     public void setRenderType(ObjectiveCriteria.RenderType renderType);
     public void setDisplayAutoUpdate(boolean displayAutoUpdate);
     public void setNumberFormat(NumberFormat numberFormat);
-    public static record Packed(String name, ObjectiveCriteria criteria, Component displayName, ObjectiveCriteria.RenderType renderType, boolean displayAutoUpdate, Optional<NumberFormat> numberFormat) {
-        public static final Codec<Packed> CODEC;
+    public record Packed(String name, ObjectiveCriteria criteria, Component displayName, ObjectiveCriteria.RenderType renderType, boolean displayAutoUpdate, Optional<NumberFormat> numberFormat) {
+        public static final Codec<Objective.Packed> CODEC;
     }
 }
 //// PlayerScoreEntry.java
@@ -65,7 +65,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 public class PlayerTeam extends Team {
     public PlayerTeam(Scoreboard scoreboard, String name);
-    public Packed pack();
+    public PlayerTeam.Packed pack();
     public Scoreboard getScoreboard();
     public String getName();
     public Component getDisplayName();
@@ -92,10 +92,10 @@ public class PlayerTeam extends Team {
     public void unpackOptions(byte options);
     public void setColor(Optional<TeamColor> color);
     public Optional<TeamColor> getColor();
-    public static record Packed(String name, Optional<Component> displayName, Optional<TeamColor> color, boolean allowFriendlyFire, boolean seeFriendlyInvisibles, Component memberNamePrefix, Component memberNameSuffix, Team.Visibility nameTagVisibility, Team.Visibility deathMessageVisibility, Team.CollisionRule collisionRule, List<String> players) {
-        public static final Codec<Packed> CODEC;
-    }
     public @interface OptionFlags {
+    }
+    public record Packed(String name, Optional<Component> displayName, Optional<TeamColor> color, boolean allowFriendlyFire, boolean seeFriendlyInvisibles, Component memberNamePrefix, Component memberNameSuffix, Team.Visibility nameTagVisibility, Team.Visibility deathMessageVisibility, Team.CollisionRule collisionRule, List<String> players) {
+        public static final Codec<PlayerTeam.Packed> CODEC;
     }
 }
 //// ReadOnlyScoreInfo.java
@@ -114,8 +114,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
 public class Score implements ReadOnlyScoreInfo {
     public Score();
-    public Score(Packed packed);
-    public Packed pack();
+    public Score(Score.Packed packed);
+    public Score.Packed pack();
     public int value();
     public void value(int score);
     public boolean isLocked();
@@ -124,8 +124,8 @@ public class Score implements ReadOnlyScoreInfo {
     public void display(Component display);
     public NumberFormat numberFormat();
     public void numberFormat(NumberFormat numberFormat);
-    public static record Packed(int value, boolean locked, Optional<Component> display, Optional<NumberFormat> numberFormat) {
-        public static final MapCodec<Packed> MAP_CODEC;
+    public record Packed(int value, boolean locked, Optional<Component> display, Optional<NumberFormat> numberFormat) {
+        public static final MapCodec<Score.Packed> MAP_CODEC;
     }
 }
 //// ScoreAccess.java
@@ -205,15 +205,15 @@ public class Scoreboard {
     public void onTeamChanged(PlayerTeam team);
     public void onTeamRemoved(PlayerTeam team);
     public void entityRemoved(Entity entity);
-    protected List<PackedScore> packPlayerScores();
-    protected void loadPlayerScore(PackedScore score);
+    protected List<Scoreboard.PackedScore> packPlayerScores();
+    protected void loadPlayerScore(Scoreboard.PackedScore score);
     protected List<PlayerTeam.Packed> packPlayerTeams();
     protected void loadPlayerTeam(PlayerTeam.Packed packed);
     protected List<Objective.Packed> packObjectives();
     protected void loadObjective(Objective.Packed objective);
     protected Map<DisplaySlot, String> packDisplaySlots();
-    public static record PackedScore(String owner, String objective, Score.Packed score) {
-        public static final Codec<PackedScore> CODEC;
+    public record PackedScore(String owner, String objective, Score.Packed score) {
+        public static final Codec<Scoreboard.PackedScore> CODEC;
     }
 }
 //// ScoreboardSaveData.java
@@ -225,12 +225,12 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public class ScoreboardSaveData extends SavedData {
     public static final SavedDataType<ScoreboardSaveData> TYPE;
     private ScoreboardSaveData();
-    public ScoreboardSaveData(Packed data);
-    public Packed getData();
-    public void setData(Packed data);
-    public static record Packed(List<Objective.Packed> objectives, List<Scoreboard.PackedScore> scores, Map<DisplaySlot, String> displaySlots, List<PlayerTeam.Packed> teams) {
-        public static final Packed EMPTY;
-        public static final Codec<Packed> CODEC;
+    public ScoreboardSaveData(ScoreboardSaveData.Packed data);
+    public ScoreboardSaveData.Packed getData();
+    public void setData(ScoreboardSaveData.Packed data);
+    public record Packed(List<Objective.Packed> objectives, List<Scoreboard.PackedScore> scores, Map<DisplaySlot, String> displaySlots, List<PlayerTeam.Packed> teams) {
+        public static final ScoreboardSaveData.Packed EMPTY;
+        public static final Codec<ScoreboardSaveData.Packed> CODEC;
     }
 }
 //// Team.java
@@ -248,24 +248,24 @@ public abstract class Team {
     public abstract MutableComponent getFormattedName(Component teamMemberName);
     public abstract boolean canSeeFriendlyInvisibles();
     public abstract boolean isAllowFriendlyFire();
-    public abstract Visibility getNameTagVisibility();
+    public abstract Team.Visibility getNameTagVisibility();
     public abstract Optional<TeamColor> getColor();
     public abstract Collection<String> getPlayers();
-    public abstract Visibility getDeathMessageVisibility();
-    public abstract CollisionRule getCollisionRule();
-    public static enum Visibility implements StringRepresentable {
-        ALWAYS, NEVER, HIDE_FOR_OTHER_TEAMS, HIDE_FOR_OWN_TEAM;
-        public static final Codec<Visibility> CODEC;
-        public static final StreamCodec<ByteBuf, Visibility> STREAM_CODEC;
+    public abstract Team.Visibility getDeathMessageVisibility();
+    public abstract Team.CollisionRule getCollisionRule();
+    public enum CollisionRule implements StringRepresentable {
+        ALWAYS, NEVER, PUSH_OTHER_TEAMS, PUSH_OWN_TEAM;
+        public static final Codec<Team.CollisionRule> CODEC;
+        public static final StreamCodec<ByteBuf, Team.CollisionRule> STREAM_CODEC;
         public final String name;
         public final int id;
         public Component getDisplayName();
         public String getSerializedName();
     }
-    public static enum CollisionRule implements StringRepresentable {
-        ALWAYS, NEVER, PUSH_OTHER_TEAMS, PUSH_OWN_TEAM;
-        public static final Codec<CollisionRule> CODEC;
-        public static final StreamCodec<ByteBuf, CollisionRule> STREAM_CODEC;
+    public enum Visibility implements StringRepresentable {
+        ALWAYS, NEVER, HIDE_FOR_OTHER_TEAMS, HIDE_FOR_OWN_TEAM;
+        public static final Codec<Team.Visibility> CODEC;
+        public static final StreamCodec<ByteBuf, Team.Visibility> STREAM_CODEC;
         public final String name;
         public final int id;
         public Component getDisplayName();

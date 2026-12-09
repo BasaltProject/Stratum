@@ -89,7 +89,10 @@ public class TransportItemsBetweenContainers extends Behavior<PathfinderMob> {
             BlockEntity entity = level.getBlockEntity(blockPos);
             return entity == null ? null : tryCreatePossibleTarget(entity, level);
         }
-    }
-    public interface OnTargetReachedInteraction extends TriConsumer<PathfinderMob, TransportItemTarget, Integer> {
+            public Container getBlockEntityContainer(Level level) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.ai.behavior.TransportItemsBetweenContainers.TransportItemTarget#getBlockEntityContainer");
+        }
+}
+    public interface OnTargetReachedInteraction extends TriConsumer<PathfinderMob, TransportItemsBetweenContainers.TransportItemTarget, Integer> {
     }
 }

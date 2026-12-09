@@ -2,6 +2,7 @@
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.commands.ArgProvider;
 import net.minecraft.server.commands.CommandResponseTracker;
@@ -11,8 +12,8 @@ import net.minecraft.world.item.slot.SlotCollection;
 import net.minecraft.world.item.slot.SlotSource;
 public record BlockItemAccessor(BlockPos pos) implements ItemAccessor<BlockPos> {
     public static final ArgProvider.Factory<ItemAccessor<?>> PROVIDER;
-    public SlotCollection getSlots(CommandSourceStack source, SlotSource slotSource) throws CommandSyntaxException;
-    public void setItems(CommandSourceStack source, SlotSource slotSource, ItemAccessor.SetterFunction<BlockPos> function) throws CommandSyntaxException;
+    public SlotCollection getSlots(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource) throws CommandSyntaxException;
+    public void setItems(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource, ItemAccessor.SetterFunction<BlockPos> function) throws CommandSyntaxException;
     public int getReplaceSuccess(CommandSourceStack source, CommandResponseTracker<BlockPos> tracker, ItemStack knownItem) throws CommandSyntaxException;
     public int getModifySuccess(CommandSourceStack source, CommandResponseTracker<BlockPos> tracker) throws CommandSyntaxException;
     public static Container getContainer(CommandSourceStack source, BlockPos pos, Dynamic3CommandExceptionType exceptionType) throws CommandSyntaxException;
@@ -21,6 +22,7 @@ public record BlockItemAccessor(BlockPos pos) implements ItemAccessor<BlockPos> 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.server.commands.ArgProvider;
 import net.minecraft.server.commands.CommandResponseTracker;
 import net.minecraft.world.entity.Entity;
@@ -29,37 +31,40 @@ import net.minecraft.world.item.slot.SlotCollection;
 import net.minecraft.world.item.slot.SlotSource;
 public record EntityItemAccessor(Collection<? extends Entity> entities) implements ItemAccessor<Entity> {
     public static final ArgProvider.Factory<ItemAccessor<?>> PROVIDER;
-    public SlotCollection getSlots(CommandSourceStack source, SlotSource slotSource);
-    public void setItems(CommandSourceStack source, SlotSource slotSource, ItemAccessor.SetterFunction<Entity> function);
+    public SlotCollection getSlots(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource) throws CommandSyntaxException;
+    public void setItems(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource, ItemAccessor.SetterFunction<Entity> function) throws CommandSyntaxException;
     public int getReplaceSuccess(CommandSourceStack source, CommandResponseTracker<Entity> tracker, ItemStack knownItem) throws CommandSyntaxException;
     public int getModifySuccess(CommandSourceStack source, CommandResponseTracker<Entity> tracker) throws CommandSyntaxException;
 }
 //// ItemAccessor.java
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.server.commands.CommandResponseTracker;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.slot.SlotCollection;
 import net.minecraft.world.item.slot.SlotSource;
 public interface ItemAccessor<Target> {
-    void setItems(CommandSourceStack source, SlotSource slotSource, SetterFunction<Target> function) throws CommandSyntaxException;
-    SlotCollection getSlots(CommandSourceStack source, SlotSource slotSource) throws CommandSyntaxException;
+    void setItems(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource, ItemAccessor.SetterFunction<Target> function) throws CommandSyntaxException;
+    SlotCollection getSlots(CommandSourceStack source, ValidationWrapper<SlotSource> slotSource) throws CommandSyntaxException;
     int getReplaceSuccess(CommandSourceStack source, CommandResponseTracker<Target> tracker, ItemStack knownItem) throws CommandSyntaxException;
     int getModifySuccess(CommandSourceStack source, CommandResponseTracker<Target> tracker) throws CommandSyntaxException;
-    public interface SetterFunction<Target> {
+    interface SetterFunction<Target> {
         int apply(Target target, SlotCollection slots);
     }
 }
 //// ItemCommands.java
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic3CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.util.Collection;
 import java.util.List;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.server.commands.ArgProvider;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.entity.SlotProvider;
 import net.minecraft.world.item.ItemProvider;
 import net.minecraft.world.item.ItemStack;
@@ -74,11 +79,12 @@ public class ItemCommands {
     public static final List<ArgProvider.Factory<ItemAccessor<?>>> ALL_PROVIDERS;
     public static final List<ArgProvider<ItemAccessor<?>>> TARGET_PROVIDERS;
     public static final List<ArgProvider<ItemAccessor<?>>> SOURCE_PROVIDERS;
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context);
+    public static final ContextKeySet SLOT_SOURCE_CONTEXT;
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher);
     public static ItemProvider replaceItemProvider(Collection<ItemStack> items);
     public static ItemProvider fillItemProvider(Collection<ItemStack> items);
     public static ItemProvider overrideItemProvider(Collection<ItemStack> items);
-    static SlotCollection getSlotsFromProvider(CommandSourceStack source, SlotProvider container, SlotSource slotSource);
+    static SlotCollection getSlotsFromProvider(CommandSourceStack source, SlotProvider container, ValidationWrapper<SlotSource> wrappedSlotSource) throws CommandSyntaxException;
     interface ItemDistributor {
         ItemProvider apply(Collection<ItemStack> items);
     }

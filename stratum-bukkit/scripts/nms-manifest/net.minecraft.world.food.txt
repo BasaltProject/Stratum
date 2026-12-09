@@ -59,9 +59,9 @@ public record FoodProperties(int nutrition, float saturation, boolean canAlwaysE
     public static final StreamCodec<RegistryFriendlyByteBuf, FoodProperties> DIRECT_STREAM_CODEC;
     public void onConsume(Level level, LivingEntity user, ItemStack stack, Consumable consumable);
     public static class Builder {
-        public Builder nutrition(int nutrition);
-        public Builder saturationModifier(float saturationModifier);
-        public Builder alwaysEdible();
+        public FoodProperties.Builder nutrition(int nutrition);
+        public FoodProperties.Builder saturationModifier(float saturationModifier);
+        public FoodProperties.Builder alwaysEdible();
         public FoodProperties build();
     }
 }

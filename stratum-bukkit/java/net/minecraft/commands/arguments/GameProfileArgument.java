@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import java.util.List;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -19,7 +20,18 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.server.players.NameAndId;
-public class GameProfileArgument implements ArgumentType<GameProfileArgument.Result> {
+public class GameProfileArgument implements SerializableArgument.ContextFree<GameProfileArgument.Result> {
+    public static final SerializableArgument.Type<GameProfileArgument> TYPE = SerializableArgument.singletonType(new GameProfileArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private GameProfileArgument() {
+    }
+
     public static final SimpleCommandExceptionType ERROR_UNKNOWN_PLAYER = new SimpleCommandExceptionType(Component.translatable("argument.player.unknown"));
     private static final Collection<String> EXAMPLES = java.util.List.of("Player", "0123", "dd12be42-52a9-4a91-a8a1-11c01849e498", "@e");
 
@@ -41,8 +53,8 @@ public class GameProfileArgument implements ArgumentType<GameProfileArgument.Res
     public static Collection<NameAndId> getGameProfiles(CommandContext<CommandSourceStack> source, String name) throws CommandSyntaxException {
         return source.getArgument(name, Result.class).getNames(source.getSource());
     }
-    public static GameProfileArgument gameProfile() {
-        return new GameProfileArgument();
+    public static ArgumentType<GameProfileArgument.Result> gameProfile() {
+        return new GameProfileArgument().toBrigadier();
     }
     public <S> Result parse(StringReader reader, S source) throws CommandSyntaxException {
         return read(reader, EntitySelectorParser.allowSelectors(source));
@@ -50,7 +62,7 @@ public class GameProfileArgument implements ArgumentType<GameProfileArgument.Res
     public Result parse(StringReader reader) throws CommandSyntaxException {
         return read(reader, true);
     }
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> contextBuilder, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> contextBuilder, SuggestionsBuilder builder) {
         if (!(contextBuilder.getSource() instanceof SharedSuggestionProvider source)) {
             return Suggestions.empty();
         }

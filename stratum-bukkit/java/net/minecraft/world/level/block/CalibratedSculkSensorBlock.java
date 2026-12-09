@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.util.valueproviders.IntProvider;
 public class CalibratedSculkSensorBlock extends SculkSensorBlock {
     public static final EnumProperty<Direction> FACING = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
     public CalibratedSculkSensorBlock(BlockBehaviour.Properties properties) {
@@ -42,5 +43,8 @@ public class CalibratedSculkSensorBlock extends SculkSensorBlock {
         return 10;
 
 
+    }
+    public CalibratedSculkSensorBlock(IntProvider xpRange, BlockBehaviour.Properties properties) {
+        super((int) 0);
     }
 }

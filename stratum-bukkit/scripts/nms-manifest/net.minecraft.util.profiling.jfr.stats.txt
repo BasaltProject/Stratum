@@ -22,8 +22,8 @@ import com.mojang.datafixers.util.Pair;
 import java.time.Duration;
 import java.util.List;
 public record FileIOStat(Duration duration, String path, long bytes) {
-    public static Summary summary(Duration recordingDuration, List<FileIOStat> ioStats);
-    public static record Summary(long totalBytes, double bytesPerSecond, long counts, double countsPerSecond, Duration timeSpentInIO, List<Pair<String, Long>> topTenContributorsByTotalBytes) {
+    public static FileIOStat.Summary summary(Duration recordingDuration, List<FileIOStat> ioStats);
+    public record Summary(long totalBytes, double bytesPerSecond, long counts, double countsPerSecond, Duration timeSpentInIO, List<Pair<String, Long>> topTenContributorsByTotalBytes) {
     }
 }
 //// FpsStat.java
@@ -36,13 +36,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import jdk.jfr.consumer.RecordedEvent;
-public record GcHeapStat(Instant timestamp, long heapUsed, Timing timing) {
+public record GcHeapStat(Instant timestamp, long heapUsed, GcHeapStat.Timing timing) {
     public static GcHeapStat from(RecordedEvent event);
-    public static Summary summary(Duration recordingDuration, List<GcHeapStat> heapStats, Duration gcTotalDuration, int totalGCs);
-    public static record Summary(Duration duration, Duration gcTotalDuration, int totalGCs, double allocationRateBytesPerSecond) {
+    public static GcHeapStat.Summary summary(Duration recordingDuration, List<GcHeapStat> heapStats, Duration gcTotalDuration, int totalGCs);
+    public record Summary(Duration duration, Duration gcTotalDuration, int totalGCs, double allocationRateBytesPerSecond) {
         public float gcOverHead();
     }
-    public static enum Timing {
+    public enum Timing {
         BEFORE_GC, AFTER_GC;
     }
 }
@@ -51,14 +51,14 @@ import com.mojang.datafixers.util.Pair;
 import java.time.Duration;
 import java.util.List;
 public final class IoSummary<T> {
-    public IoSummary(Duration recordingDuration, List<Pair<T, CountAndSize>> packetStats);
+    public IoSummary(Duration recordingDuration, List<Pair<T, IoSummary.CountAndSize>> packetStats);
     public double getCountsPerSecond();
     public double getSizePerSecond();
     public long getTotalCount();
     public long getTotalSize();
-    public List<Pair<T, CountAndSize>> largestSizeContributors();
-    public static record CountAndSize(long totalCount, long totalSize) {
-        public CountAndSize add(CountAndSize that);
+    public List<Pair<T, IoSummary.CountAndSize>> largestSizeContributors();
+    public record CountAndSize(long totalCount, long totalSize) {
+        public IoSummary.CountAndSize add(IoSummary.CountAndSize that);
         public float averageSize();
     }
 }
@@ -83,8 +83,8 @@ import org.slf4j.Logger;
 public record ThreadAllocationStat(Instant timestamp, String threadName, long totalBytes) {
     public static final Logger LOGGER;
     public static ThreadAllocationStat from(RecordedEvent event);
-    public static Summary summary(List<ThreadAllocationStat> stats);
-    public static record Summary(Map<String, Double> allocationsPerSecondByThread) {
+    public static ThreadAllocationStat.Summary summary(List<ThreadAllocationStat> stats);
+    public record Summary(Map<String, Double> allocationsPerSecondByThread) {
     }
 }
 //// TickTimeStat.java

@@ -218,7 +218,7 @@ public class TextComponentTagVisitor implements TagVisitor {
             this.text = text;
         }
     }
-    public static class RichStyling implements Styling {
+    public static class RichStyling implements TextComponentTagVisitor.Styling {
         private static final Style kNumberType = Style.EMPTY.withColor(ChatFormatting.RED);
         private static final Style kKey = Style.EMPTY.withColor(ChatFormatting.AQUA);
         private static final Style kString = Style.EMPTY.withColor(ChatFormatting.GREEN);
@@ -248,7 +248,7 @@ public class TextComponentTagVisitor implements TagVisitor {
             return tokens.get(token);
         }
     }
-    public static class PlainStyling implements Styling {
+    public static class PlainStyling implements TextComponentTagVisitor.Styling {
         public static final Styling INSTANCE = new PlainStyling();
         private final Map<Token, Component> tokens = new EnumMap<>(Token.class);
         private PlainStyling() {

@@ -21,7 +21,7 @@ public class CopyNameFunction extends LootItemConditionalFunction {
     public MapCodec<CopyNameFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(source.contextParam());
     }
     public ItemStack run(ItemStack itemStack, LootContext context) {

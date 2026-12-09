@@ -73,6 +73,21 @@ public final class BasaltCommandSourceStack implements CommandSourceStack {
         return new BasaltCommandSourceStack(sender, location, executor);
     }
 
+    @Override
+    public void sendFailure(net.kyori.adventure.text.ComponentLike message) {
+        sender.sendMessage(message.asComponent());
+    }
+
+    @Override
+    public void sendSuccess(net.kyori.adventure.text.ComponentLike message, boolean allowInformingAdmins) {
+        sender.sendMessage(message.asComponent());
+    }
+
+    @Override
+    public void sendReply(net.kyori.adventure.text.ComponentLike message) {
+        sender.sendMessage(message.asComponent());
+    }
+
     static String plain(Component message) {
         return PlainTextComponentSerializer.plainText().serialize(message);
     }

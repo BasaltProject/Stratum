@@ -13,4 +13,6 @@ public class ScoreboardCommand {
     public interface NumberFormatCommandExecutor {
         int run(CommandContext<CommandSourceStack> context, NumberFormat format) throws CommandSyntaxException;
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

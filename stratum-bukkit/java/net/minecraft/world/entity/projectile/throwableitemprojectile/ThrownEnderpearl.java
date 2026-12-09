@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import java.util.function.BooleanSupplier;
 public class ThrownEnderpearl extends ThrowableItemProjectile {
     public ThrownEnderpearl(EntityType<? extends ThrownEnderpearl> type, Level level) {
         super(type, level);
@@ -59,4 +60,6 @@ public class ThrownEnderpearl extends ThrowableItemProjectile {
     public void onInsideBubbleColumn(boolean dragDown) {
         Entity.handleOnInsideBubbleColumn(this, dragDown);
     }
+    protected void onInsideBlock(BlockState state, BooleanSupplier centerInsideBlock) {
+        }
 }

@@ -3,6 +3,7 @@ package net.minecraft.world.level.levelgen.placement;
 import net.minecraft.world.level.levelgen.feature.CuboidPlacement;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public interface PlacementModifierTypes {
     static MapCodec<? extends PlacementModifier> bootstrap(Registry<MapCodec<? extends PlacementModifier>> registry) {
         Registry.register(registry, "block_predicate_filter", BlockPredicateFilter.CODEC);
@@ -23,5 +24,7 @@ public interface PlacementModifierTypes {
         Registry.register(registry, "offset", OffsetPlacement.CODEC);
         Registry.register(registry, "randomly_selected", RandomlySelectedPlacement.CODEC);
         return Registry.register(registry, "fixed_placement", FixedPlacement.CODEC);
+    }
+    static void bootstrap(WritableRegistry<MapCodec<? extends PlacementModifier>> registry) {
     }
 }

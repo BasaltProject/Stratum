@@ -26,7 +26,7 @@ public class ApplyBonusCount extends LootItemConditionalFunction {
     public MapCodec<ApplyBonusCount> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.TOOL);
     }
     public ItemStack run(ItemStack itemStack, LootContext context) {
@@ -51,7 +51,7 @@ public class ApplyBonusCount extends LootItemConditionalFunction {
     }
     static record FormulaType(Identifier id, Codec<? extends Formula> codec) {
     }
-    static record BinomialWithBonusCount(int extraRounds, float probability) implements Formula {
+    static record BinomialWithBonusCount(int extraRounds, float probability) implements ApplyBonusCount.Formula {
         public static final FormulaType TYPE = new FormulaType(Identifier.withDefaultNamespace("binomial_with_bonus_count"), null);
         public int calculateNewCount(RandomSource random, int count, int level) {
             int total = count;
@@ -66,7 +66,7 @@ public class ApplyBonusCount extends LootItemConditionalFunction {
             return TYPE;
         }
     }
-    static record UniformBonusCount(int bonusMultiplier) implements Formula {
+    static record UniformBonusCount(int bonusMultiplier) implements ApplyBonusCount.Formula {
         public static final Codec<UniformBonusCount> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.UniformBonusCount.class, "CODEC");
         public static final FormulaType TYPE = new FormulaType(Identifier.withDefaultNamespace("uniform_bonus_count"), CODEC);
         public int calculateNewCount(RandomSource random, int count, int level) {
@@ -76,7 +76,7 @@ public class ApplyBonusCount extends LootItemConditionalFunction {
             return TYPE;
         }
     }
-    static record OreDrops() implements Formula {
+    static record OreDrops() implements ApplyBonusCount.Formula {
         public static final OreDrops INSTANCE = new OreDrops();
         public static final Codec<OreDrops> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.level.storage.loot.functions.ApplyBonusCount.OreDrops.class, "CODEC");
         public static final FormulaType TYPE = new FormulaType(Identifier.withDefaultNamespace("ore_drops"), CODEC);

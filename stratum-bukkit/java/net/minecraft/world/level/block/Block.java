@@ -45,6 +45,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 
 public class Block extends BlockBehaviour implements ItemLike {
     public static final IdMapper<BlockState> BLOCK_STATE_REGISTRY = new StateIds();
@@ -667,4 +669,5 @@ public class Block extends BlockBehaviour implements ItemLike {
 }
     public @interface UpdateFlags {
     }
+    public static final StreamCodec<RegistryFriendlyByteBuf, BlockState> BLOCK_STATE_REGISTRY_STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.world.level.block.Block.class, "BLOCK_STATE_REGISTRY_STREAM_CODEC");
 }

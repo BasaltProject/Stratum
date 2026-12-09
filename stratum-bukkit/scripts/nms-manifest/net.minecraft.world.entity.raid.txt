@@ -25,7 +25,7 @@ public class Raid {
     public static final int VALID_RAID_RADIUS_SQR = 9216;
     public static final int RAID_REMOVAL_THRESHOLD_SQR = 12544;
     public Raid(BlockPos center, Difficulty difficulty);
-    private Raid(boolean started, boolean active, long ticksActive, int raidOmenLevel, int groupsSpawned, int raidCooldownTicks, int postRaidTicks, float totalHealth, int numGroups, RaidStatus status, BlockPos center, Set<UUID> heroesOfTheVillage);
+    private Raid(boolean started, boolean active, long ticksActive, int raidOmenLevel, int groupsSpawned, int raidCooldownTicks, int postRaidTicks, float totalHealth, int numGroups, Raid.RaidStatus status, BlockPos center, Set<UUID> heroesOfTheVillage);
     public boolean isOver();
     public boolean isBetweenWaves();
     public boolean hasFirstWaveSpawned();
@@ -59,12 +59,12 @@ public class Raid {
     public int getNumGroups(Difficulty difficulty);
     public float getEnchantOdds();
     public void addHeroOfTheVillage(Entity killer);
-    static enum RaidStatus implements StringRepresentable {
+    enum RaidStatus implements StringRepresentable {
         ONGOING, VICTORY, LOSS, STOPPED;
-        public static final Codec<RaidStatus> CODEC;
+        public static final Codec<Raid.RaidStatus> CODEC;
         public String getSerializedName();
     }
-    static enum RaiderType {
+    enum RaiderType {
         VINDICATOR, EVOKER, PILLAGER, WITCH, RAVAGER;
     }
 }
@@ -119,6 +119,15 @@ public abstract class Raider extends PatrollingMonster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
     public abstract SoundEvent getCelebrateSound();
+    protected static class HoldGroundAttackGoal extends Goal {
+        public final TargetingConditions shoutTargeting;
+        public HoldGroundAttackGoal(AbstractIllager mob, float hostileRadius);
+        public boolean canUse();
+        public void start();
+        public void stop();
+        public boolean requiresUpdateEveryTick();
+        public void tick();
+    }
     public class ObtainRaidLeaderBannerGoal<T extends Raider> extends Goal {
         public ObtainRaidLeaderBannerGoal(T mob);
         public boolean canUse();
@@ -134,15 +143,6 @@ public abstract class Raider extends PatrollingMonster {
         public void stop();
         public void tick();
     }
-    protected static class HoldGroundAttackGoal extends Goal {
-        public final TargetingConditions shoutTargeting;
-        public HoldGroundAttackGoal(AbstractIllager mob, float hostileRadius);
-        public boolean canUse();
-        public void start();
-        public void stop();
-        public boolean requiresUpdateEveryTick();
-        public void tick();
-    }
     static class RaiderMoveThroughVillageGoal extends Goal {
         public RaiderMoveThroughVillageGoal(Raider mob, double speedModifier, int distanceToPoi);
         public boolean canUse();
@@ -154,7 +154,7 @@ public abstract class Raider extends PatrollingMonster {
 }
 //// Raids.java
 import com.mojang.serialization.Codec;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap.Entry;
 import java.util.List;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
@@ -168,7 +168,7 @@ public class Raids extends SavedData {
     public static final Codec<Raids> CODEC;
     public static final SavedDataType<Raids> TYPE;
     public Raids();
-    private Raids(List<RaidWithId> raids, int nextId, int tick);
+    private Raids(List<Raids.RaidWithId> raids, int nextId, int tick);
     public Raid get(int raidId);
     public OptionalInt getId(Raid raid);
     public void tick(ServerLevel level);
@@ -177,8 +177,8 @@ public class Raids extends SavedData {
     public static Raids load(CompoundTag tag);
     public Raid getNearbyRaid(BlockPos pos, int maxDistSqr);
     public List<BlockPos> getRaidCentersInChunk(ChunkPos chunkPos);
-    static record RaidWithId(int id, Raid raid) {
-        public static final Codec<RaidWithId> CODEC;
-        public static RaidWithId from(Int2ObjectMap.Entry<Raid> entry);
+    record RaidWithId(int id, Raid raid) {
+        public static final Codec<Raids.RaidWithId> CODEC;
+        public static Raids.RaidWithId from(Entry<Raid> entry);
     }
 }

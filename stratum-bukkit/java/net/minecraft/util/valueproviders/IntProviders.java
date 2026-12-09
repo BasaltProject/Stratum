@@ -7,6 +7,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 
 public class IntProviders {
     private static final Map<String, java.util.function.Supplier<MapCodec<? extends IntProvider>>> kTypes = new LinkedHashMap<>();
@@ -49,5 +50,7 @@ public class IntProviders {
     public static MapCodec<? extends IntProvider> bootstrap(Registry<MapCodec<? extends IntProvider>> registry) {
         kTypes.forEach((name, codec) -> Registry.register(registry, name, codec.get()));
         return TrapezoidInt.MAP_CODEC;
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends IntProvider>> registry) {
     }
 }

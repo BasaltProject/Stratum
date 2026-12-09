@@ -22,6 +22,21 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 
 public final class BasaltEnchantment extends Enchantment {
+    @Override
+    public boolean is(io.papermc.paper.registry.TypedKey<org.bukkit.enchantments.Enchantment> other) {
+        return getKey().asString().equals(other.key().asString());
+    }
+
+    @Override
+    public boolean is(net.kyori.adventure.key.Key other) {
+        return getKey().asString().equals(other.asString());
+    }
+
+    @Override
+    public boolean is(io.papermc.paper.registry.tag.TagKey<org.bukkit.enchantments.Enchantment> tag) {
+        return org.basaltmc.stratum.bukkit.RegistryElements.tagged(this, tag);
+    }
+
     private final NamespacedKey key;
     private Map<String, Object> definition;
     private Set<String> supported;

@@ -39,4 +39,7 @@ public class SetItemCountFunction extends LootItemConditionalFunction {
     public static LootItemConditionalFunction.Builder<?> setCount(Holder<ContextIntProvider> count, boolean add) {
         return simpleBuilder(condition -> new SetItemCountFunction(condition, count, add));
     }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
+    }
 }

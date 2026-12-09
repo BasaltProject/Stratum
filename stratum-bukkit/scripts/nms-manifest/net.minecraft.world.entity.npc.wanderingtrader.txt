@@ -1,5 +1,7 @@
 //// WanderingTrader.java
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
@@ -11,12 +13,11 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-public class WanderingTrader extends AbstractVillager implements Consumable.OverrideConsumeSound {
+public class WanderingTrader extends AbstractVillager {
     public WanderingTrader(EntityType<? extends WanderingTrader> type, Level level);
     protected void registerGoals();
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner);
@@ -30,7 +31,7 @@ public class WanderingTrader extends AbstractVillager implements Consumable.Over
     protected SoundEvent getAmbientSound();
     protected SoundEvent getHurtSound(DamageSource source);
     protected SoundEvent getDeathSound();
-    public SoundEvent getConsumeSound(ItemStack itemStack);
+    public Optional<Holder<SoundEvent>> getConsumeSoundOverride(ItemStack itemStack);
     protected SoundEvent getTradeUpdatedSound(boolean validTrade);
     public SoundEvent getNotifyTradeSound();
     public void setDespawnDelay(int despawnDelay);

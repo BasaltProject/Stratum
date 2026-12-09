@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments.item;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.StringReader;
@@ -12,7 +13,18 @@ import java.util.Collection;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.resources.Identifier;
-public class FunctionArgument implements ArgumentType<FunctionArgument.Result> {
+public class FunctionArgument implements SerializableArgument.ContextFree<FunctionArgument.Result> {
+    public static final SerializableArgument.Type<FunctionArgument> TYPE = SerializableArgument.singletonType(new FunctionArgument());
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
+    private FunctionArgument() {
+    }
+
     private static final Collection<String> kExamples = java.util.List.of("foo", "foo:bar", "#foo");
     private static final DynamicCommandExceptionType kUnknownTag = new DynamicCommandExceptionType(id -> Component.translatableEscape("arguments.function.tag.unknown", id));
     private static final DynamicCommandExceptionType kUnknownFunction = new DynamicCommandExceptionType(id -> Component.translatableEscape("arguments.function.unknown", id));
@@ -47,8 +59,8 @@ public class FunctionArgument implements ArgumentType<FunctionArgument.Result> {
         }
     }
 
-    public static FunctionArgument functions() {
-        return new FunctionArgument();
+    public static ArgumentType<FunctionArgument.Result> functions() {
+        return new FunctionArgument().toBrigadier();
     }
     public Result parse(StringReader reader) throws CommandSyntaxException {
         boolean tag = reader.canRead() && reader.peek() == '#';

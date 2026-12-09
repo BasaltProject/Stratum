@@ -8,6 +8,7 @@ import java.nio.file.PathMatcher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import java.nio.file.attribute.BasicFileAttributes;
 
 public class DirectoryValidator {
     private final PathMatcher symlinkTargetAllowList;
@@ -16,21 +17,21 @@ public class DirectoryValidator {
         this.symlinkTargetAllowList = symlinkTargetAllowList;
     }
 
-    public void validateSymlink(Path path, List<ForbiddenSymlinkInfo> issues) throws IOException {
+    public void validateSymlink(Path path, List<ForbiddenLinkInfo> issues) throws IOException {
         Path target = Files.readSymbolicLink(path);
         if (!symlinkTargetAllowList.matches(target)) {
-            issues.add(new ForbiddenSymlinkInfo(path, target));
+            issues.add(new ForbiddenLinkInfo(path, target));
         }
     }
 
-    public List<ForbiddenSymlinkInfo> validateSymlink(Path path) throws IOException {
-        List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+    public List<ForbiddenLinkInfo> validateSymlink(Path path) throws IOException {
+        List<ForbiddenLinkInfo> issues = new ArrayList<>();
         validateSymlink(path, issues);
         return issues;
     }
 
-    public List<ForbiddenSymlinkInfo> validateDirectory(Path directory, boolean allowTopSymlink) throws IOException {
-        List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+    public List<ForbiddenLinkInfo> validateDirectory(Path directory, boolean allowTopSymlink) throws IOException {
+        List<ForbiddenLinkInfo> issues = new ArrayList<>();
         if (Files.isSymbolicLink(directory)) {
             if (!allowTopSymlink) {
                 validateSymlink(directory, issues);
@@ -42,7 +43,7 @@ public class DirectoryValidator {
         return issues;
     }
 
-    public void validateKnownDirectory(Path directory, List<ForbiddenSymlinkInfo> issues) throws IOException {
+    public void validateKnownDirectory(Path directory, List<ForbiddenLinkInfo> issues) throws IOException {
         try (Stream<Path> walk = Files.walk(directory)) {
             for (Path entry : (Iterable<Path>) walk::iterator) {
                 if (Files.isSymbolicLink(entry)) {
@@ -50,5 +51,13 @@ public class DirectoryValidator {
                 }
             }
         }
+    }
+    public Path validateAndResolveLink(Path path) throws IOException, ContentValidationException {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.validation.DirectoryValidator#validateAndResolveLink");
+    }
+    public Path validateAndResolveLink(Path path, BasicFileAttributes attributes) throws IOException, ContentValidationException {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.validation.DirectoryValidator#validateAndResolveLink");
+    }
+    public void validateKnownDirectory(Path directory) throws IOException, ContentValidationException {
     }
 }

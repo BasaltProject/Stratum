@@ -37,9 +37,9 @@ public interface MaterialRule {
     Codec<MaterialRule> CODEC;
     RuleEvaluator compile(MaterialRuleContext context);
     MapCodec<? extends MaterialRule> codec();
-    public static record HolderHolder(Holder<MaterialRule> holder) implements MaterialRule {
+    record HolderHolder(Holder<MaterialRule> holder) implements MaterialRule {
         public RuleEvaluator compile(MaterialRuleContext context);
-        public MapCodec<HolderHolder> codec();
+        public MapCodec<MaterialRule.HolderHolder> codec();
     }
 }
 //// OreVeinRule.java
@@ -59,7 +59,7 @@ public record OreVeinRule(BlockState oreBlock, BlockState rawOreBlock, BlockStat
     public static final MapCodec<OreVeinRule> CODEC;
     public RuleEvaluator compile(MaterialRuleContext context);
     public MapCodec<OreVeinRule> codec();
-    public static enum VeinType {
+    public enum VeinType {
         COPPER, IRON;
         public final int minY;
         public final int maxY;

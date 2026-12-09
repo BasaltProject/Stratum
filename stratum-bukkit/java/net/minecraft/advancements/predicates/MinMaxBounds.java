@@ -17,8 +17,9 @@ import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import com.mojang.serialization.MapCodec;
 
-public interface MinMaxBounds<T extends Number & Comparable<T>> {
+public interface MinMaxBounds<T extends Comparable<T>> {
     SimpleCommandExceptionType ERROR_EMPTY = new SimpleCommandExceptionType(Component.translatable("argument.range.empty"));
     SimpleCommandExceptionType ERROR_SWAPPED = new SimpleCommandExceptionType(Component.translatable("argument.range.swapped"));
 
@@ -153,7 +154,7 @@ public interface MinMaxBounds<T extends Number & Comparable<T>> {
         }
     }
 
-    public static record Bounds<T extends Number & Comparable<T>>(Optional<T> min, Optional<T> max) {
+    public static record Bounds<T extends Comparable<T>>(Optional<T> min, Optional<T> max) {
         public boolean isAny() {
             return min.isEmpty() && max.isEmpty();
         }
@@ -277,5 +278,11 @@ public interface MinMaxBounds<T extends Number & Comparable<T>> {
             }
             return c == '.' && (!reader.canRead(2) || reader.peek(1) != '.');
         }
-    }
+            public static <T extends Comparable<T>> MapCodec<MinMaxBounds.Bounds<T>> createMapCodec(Codec<T> elementCodec) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.MinMaxBounds.Bounds#createMapCodec");
+        }
+        public static <T extends Number & Comparable<T>> MinMaxBounds.Bounds<T> fromNumberReader(StringReader reader, Function<String, T> converter, Supplier<DynamicCommandExceptionType> parseExc) throws CommandSyntaxException {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.advancements.predicates.MinMaxBounds.Bounds#fromNumberReader");
+        }
+}
 }

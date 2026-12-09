@@ -12,26 +12,26 @@ public class CollectingNeighborUpdater implements NeighborUpdater {
     public void neighborChanged(BlockPos pos, Block block, Orientation orientation);
     public void neighborChanged(BlockState state, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston);
     public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block block, Direction skipDirection, Orientation orientation);
-    static record SimpleNeighborUpdate(BlockPos pos, Block block, Orientation orientation) implements NeighborUpdates {
+    record FullNeighborUpdate(BlockState state, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) implements CollectingNeighborUpdater.NeighborUpdates {
         public boolean runNext(Level level);
         public void forEachUpdatedPos(Consumer<BlockPos> output);
     }
-    static record FullNeighborUpdate(BlockState state, BlockPos pos, Block block, Orientation orientation, boolean movedByPiston) implements NeighborUpdates {
-        public boolean runNext(Level level);
-        public void forEachUpdatedPos(Consumer<BlockPos> output);
-    }
-    static final class MultiNeighborUpdate implements NeighborUpdates {
+    static final class MultiNeighborUpdate implements CollectingNeighborUpdater.NeighborUpdates {
         public MultiNeighborUpdate(BlockPos sourcePos, Block sourceBlock, Orientation orientation, Direction skipDirection);
-        public boolean runNext(Level level);
-        public void forEachUpdatedPos(Consumer<BlockPos> output);
-    }
-    static record ShapeUpdate(Direction direction, BlockState neighborState, BlockPos pos, BlockPos neighborPos, int updateFlags, int updateLimit) implements NeighborUpdates {
         public boolean runNext(Level level);
         public void forEachUpdatedPos(Consumer<BlockPos> output);
     }
     interface NeighborUpdates {
         boolean runNext(Level level);
         void forEachUpdatedPos(Consumer<BlockPos> output);
+    }
+    record ShapeUpdate(Direction direction, BlockState neighborState, BlockPos pos, BlockPos neighborPos, int updateFlags, int updateLimit) implements CollectingNeighborUpdater.NeighborUpdates {
+        public boolean runNext(Level level);
+        public void forEachUpdatedPos(Consumer<BlockPos> output);
+    }
+    record SimpleNeighborUpdate(BlockPos pos, Block block, Orientation orientation) implements CollectingNeighborUpdater.NeighborUpdates {
+        public boolean runNext(Level level);
+        public void forEachUpdatedPos(Consumer<BlockPos> output);
     }
 }
 //// DefaultRedstoneWireEvaluator.java
@@ -96,18 +96,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.RandomSource;
 public class Orientation {
     public static final StreamCodec<ByteBuf, Orientation> STREAM_CODEC;
-    private Orientation(Direction up, Direction front, SideBias sideBias);
-    public static Orientation of(Direction up, Direction front, SideBias sideBias);
+    private Orientation(Direction up, Direction front, Orientation.SideBias sideBias);
+    public static Orientation of(Direction up, Direction front, Orientation.SideBias sideBias);
     public Orientation withUp(Direction up);
     public Orientation withFront(Direction front);
     public Orientation withFrontPreserveUp(Direction front);
     public Orientation withFrontAdjustSideBias(Direction front);
-    public Orientation withSideBias(SideBias sideBias);
+    public Orientation withSideBias(Orientation.SideBias sideBias);
     public Orientation withMirror();
     public Direction getFront();
     public Direction getUp();
     public Direction getSide();
-    public SideBias getSideBias();
+    public Orientation.SideBias getSideBias();
     public List<Direction> getDirections();
     public List<Direction> getHorizontalDirections();
     public List<Direction> getVerticalDirections();
@@ -115,10 +115,10 @@ public class Orientation {
     public int getIndex();
     public static Orientation fromIndex(int index);
     public static Orientation random(RandomSource rand);
-    protected static int generateIndex(Direction up, Direction front, SideBias sideBias);
-    public static enum SideBias {
+    protected static int generateIndex(Direction up, Direction front, Orientation.SideBias sideBias);
+    public enum SideBias {
         LEFT, RIGHT;
-        public SideBias getOpposite();
+        public Orientation.SideBias getOpposite();
         public String toString();
     }
 }

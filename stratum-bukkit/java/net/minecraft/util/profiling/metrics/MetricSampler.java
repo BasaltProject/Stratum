@@ -152,7 +152,7 @@ public class MetricSampler {
         }
     }
 
-    public static class ValueIncreasedByPercentage implements ThresholdTest {
+    public static class ValueIncreasedByPercentage implements MetricSampler.ThresholdTest {
         private final float threshold;
         private double previous = Double.MIN_VALUE;
 

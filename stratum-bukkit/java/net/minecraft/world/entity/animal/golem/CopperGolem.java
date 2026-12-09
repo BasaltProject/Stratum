@@ -145,4 +145,9 @@ public class CopperGolem extends AbstractGolem implements ContainerUser, Shearab
     private final AnimationState dropItemAnimationState = new AnimationState();
     private final AnimationState dropNoItemAnimationState = new AnimationState();
 
+    public boolean isWaxed() {
+        return false;
+    }
+    public void setWaxed(boolean waxed) {
+    }
 }

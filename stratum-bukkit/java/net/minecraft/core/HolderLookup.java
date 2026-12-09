@@ -44,7 +44,7 @@ public interface HolderLookup<T> extends HolderGetter<T> {
             }
         };
         }
-        public interface Delegate<T> extends RegistryLookup<T> {
+        public interface Delegate<T> extends HolderLookup.RegistryLookup<T> {
             RegistryLookup<T> parent();
             default ResourceKey<? extends Registry<? extends T>> key() {
         return parent().key();
@@ -109,6 +109,9 @@ public interface HolderLookup<T> extends HolderGetter<T> {
         }
         default Lifecycle allRegistriesLifecycle() {
         return listRegistries().map(RegistryLookup::registryLifecycle).reduce(Lifecycle.stable(), Lifecycle::add);
+        }
+        default HolderLookup.Provider filterFeatures(FeatureFlagSet enabledFeatures) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.core.HolderLookup.Provider#filterFeatures");
         }
 }
     default Stream<ResourceKey<T>> listElementIds() {

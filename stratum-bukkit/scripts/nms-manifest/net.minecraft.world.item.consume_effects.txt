@@ -41,14 +41,14 @@ import net.minecraft.world.level.Level;
 public interface ConsumeEffect {
     Codec<ConsumeEffect> CODEC;
     StreamCodec<RegistryFriendlyByteBuf, ConsumeEffect> STREAM_CODEC;
-    Type<? extends ConsumeEffect> getType();
+    ConsumeEffect.Type<? extends ConsumeEffect> getType();
     boolean apply(Level level, ItemStack stack, LivingEntity user);
-    public static record Type<T extends ConsumeEffect>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
-        public static final Type<ApplyStatusEffectsConsumeEffect> APPLY_EFFECTS;
-        public static final Type<RemoveStatusEffectsConsumeEffect> REMOVE_EFFECTS;
-        public static final Type<ClearAllStatusEffectsConsumeEffect> CLEAR_ALL_EFFECTS;
-        public static final Type<TeleportRandomlyConsumeEffect> TELEPORT_RANDOMLY;
-        public static final Type<PlaySoundConsumeEffect> PLAY_SOUND;
+    record Type<T extends ConsumeEffect>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec) {
+        public static final ConsumeEffect.Type<ApplyStatusEffectsConsumeEffect> APPLY_EFFECTS;
+        public static final ConsumeEffect.Type<RemoveStatusEffectsConsumeEffect> REMOVE_EFFECTS;
+        public static final ConsumeEffect.Type<ClearAllStatusEffectsConsumeEffect> CLEAR_ALL_EFFECTS;
+        public static final ConsumeEffect.Type<TeleportRandomlyConsumeEffect> TELEPORT_RANDOMLY;
+        public static final ConsumeEffect.Type<PlaySoundConsumeEffect> PLAY_SOUND;
     }
 }
 //// PlaySoundConsumeEffect.java

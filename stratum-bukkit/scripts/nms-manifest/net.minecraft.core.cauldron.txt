@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public interface CauldronInteraction {
     CauldronInteraction DEFAULT;
     InteractionResult interact(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand);
-    public static class Dispatcher {
+    class Dispatcher {
         void put(Item item, CauldronInteraction interaction);
         void put(TagKey<Item> tag, CauldronInteraction interaction);
         public CauldronInteraction get(ItemStack itemStack);

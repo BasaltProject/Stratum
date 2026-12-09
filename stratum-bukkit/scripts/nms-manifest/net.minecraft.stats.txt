@@ -20,24 +20,24 @@ public final class RecipeBookSettings {
     public static final StreamCodec<FriendlyByteBuf, RecipeBookSettings> STREAM_CODEC;
     public static final MapCodec<RecipeBookSettings> MAP_CODEC;
     public RecipeBookSettings();
-    private RecipeBookSettings(TypeSettings crafting, TypeSettings furnace, TypeSettings blastFurnace, TypeSettings smoker);
-    public TypeSettings getSettings(RecipeBookType type);
+    private RecipeBookSettings(RecipeBookSettings.TypeSettings crafting, RecipeBookSettings.TypeSettings furnace, RecipeBookSettings.TypeSettings blastFurnace, RecipeBookSettings.TypeSettings smoker);
+    public RecipeBookSettings.TypeSettings getSettings(RecipeBookType type);
     public boolean isOpen(RecipeBookType type);
     public void setOpen(RecipeBookType type, boolean open);
     public boolean isFiltering(RecipeBookType type);
     public void setFiltering(RecipeBookType type, boolean filtering);
     public RecipeBookSettings copy();
     public void replaceFrom(RecipeBookSettings other);
-    public static record TypeSettings(boolean open, boolean filtering) {
-        public static final TypeSettings DEFAULT;
-        public static final MapCodec<TypeSettings> CRAFTING_MAP_CODEC;
-        public static final MapCodec<TypeSettings> FURNACE_MAP_CODEC;
-        public static final MapCodec<TypeSettings> BLAST_FURNACE_MAP_CODEC;
-        public static final MapCodec<TypeSettings> SMOKER_MAP_CODEC;
-        public static final StreamCodec<ByteBuf, TypeSettings> STREAM_CODEC;
+    public record TypeSettings(boolean open, boolean filtering) {
+        public static final RecipeBookSettings.TypeSettings DEFAULT;
+        public static final MapCodec<RecipeBookSettings.TypeSettings> CRAFTING_MAP_CODEC;
+        public static final MapCodec<RecipeBookSettings.TypeSettings> FURNACE_MAP_CODEC;
+        public static final MapCodec<RecipeBookSettings.TypeSettings> BLAST_FURNACE_MAP_CODEC;
+        public static final MapCodec<RecipeBookSettings.TypeSettings> SMOKER_MAP_CODEC;
+        public static final StreamCodec<ByteBuf, RecipeBookSettings.TypeSettings> STREAM_CODEC;
         public String toString();
-        public TypeSettings setOpen(boolean open);
-        public TypeSettings setFiltering(boolean filtering);
+        public RecipeBookSettings.TypeSettings setOpen(boolean open);
+        public RecipeBookSettings.TypeSettings setFiltering(boolean filtering);
     }
 }
 //// ServerRecipeBook.java
@@ -56,7 +56,7 @@ public class ServerRecipeBook extends RecipeBook {
     public static final String RECIPE_BOOK_TAG = "recipeBook";
     protected final Set<ResourceKey<Recipe<?>>> known;
     protected final Set<ResourceKey<Recipe<?>>> highlight;
-    public ServerRecipeBook(DisplayResolver displayResolver);
+    public ServerRecipeBook(ServerRecipeBook.DisplayResolver displayResolver);
     public void add(ResourceKey<Recipe<?>> id);
     public boolean contains(ResourceKey<Recipe<?>> id);
     public void remove(ResourceKey<Recipe<?>> id);
@@ -65,13 +65,13 @@ public class ServerRecipeBook extends RecipeBook {
     public int removeRecipes(Collection<RecipeHolder<?>> recipes, ServerPlayer player);
     public void sendInitialRecipeBook(ServerPlayer player);
     public void copyOverData(ServerRecipeBook bookToCopy);
-    public Packed pack();
-    public void loadUntrusted(Packed packed, Predicate<ResourceKey<Recipe<?>>> validator);
-    public static record Packed(RecipeBookSettings settings, List<ResourceKey<Recipe<?>>> known, List<ResourceKey<Recipe<?>>> highlight) {
-        public static final Codec<Packed> CODEC;
-    }
+    public ServerRecipeBook.Packed pack();
+    public void loadUntrusted(ServerRecipeBook.Packed packed, Predicate<ResourceKey<Recipe<?>>> validator);
     public interface DisplayResolver {
         void displaysForRecipe(ResourceKey<Recipe<?>> id, Consumer<RecipeDisplayEntry> output);
+    }
+    public record Packed(RecipeBookSettings settings, List<ResourceKey<Recipe<?>>> known, List<ResourceKey<Recipe<?>>> highlight) {
+        public static final Codec<ServerRecipeBook.Packed> CODEC;
     }
 }
 //// ServerStatsCounter.java

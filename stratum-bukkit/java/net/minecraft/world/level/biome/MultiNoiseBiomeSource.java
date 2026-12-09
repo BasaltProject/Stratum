@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.world.level.levelgen.NoiseRouterData;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.QuartPos;
+import java.util.function.BiConsumer;
 public class MultiNoiseBiomeSource extends BiomeSource {
     private static final MapCodec<Holder<Biome>> kEntryCodec = Biome.CODEC.fieldOf("biome");
     public static final MapCodec<Climate.ParameterList<Holder<Biome>>> DIRECT_CODEC = Climate.ParameterList.codec(kEntryCodec).fieldOf("biomes");
@@ -63,5 +64,8 @@ public class MultiNoiseBiomeSource extends BiomeSource {
         result.add("Biome builder PV: " + OverworldBiomeBuilder.getDebugStringForPeaksAndValleys(NoiseRouterData.peaksAndValleys(weirdness))
             + " C: " + builder.getDebugStringForContinentalness(continentalness) + " E: " + builder.getDebugStringForErosion(erosion)
             + " T: " + builder.getDebugStringForTemperature(temperature) + " H: " + builder.getDebugStringForHumidity(humidity));
+    }
+    public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler) {
+        super.addDebugInfo(addFact, feetPos, sampler);
     }
 }

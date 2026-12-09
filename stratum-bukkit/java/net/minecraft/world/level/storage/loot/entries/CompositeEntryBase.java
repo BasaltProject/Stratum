@@ -34,7 +34,7 @@ public abstract class CompositeEntryBase extends LootPoolEntryContainer {
     public static <T extends CompositeEntryBase> MapCodec<T> createCodec(CompositeEntryConstructor<T> constructor) {
         return null;
     }
-    public static abstract class Builder<T extends CompositeEntryBase, B extends Builder<T, B>> extends LootPoolEntryContainer.Builder<B> {
+    public static abstract class Builder<T extends CompositeEntryBase, B extends CompositeEntryBase.Builder<T, B>> extends LootPoolEntryContainer.Builder<B> {
         private final java.util.List<LootPoolEntryContainer.Builder<?>> entries = new java.util.ArrayList<>();
         public Builder(LootPoolEntryContainer.Builder<?>... entries) {
             this.entries.addAll(java.util.Arrays.asList(entries));

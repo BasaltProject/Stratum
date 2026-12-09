@@ -1,6 +1,7 @@
 //// ArmorStand.java
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Rotations;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -67,10 +68,12 @@ public class ArmorStand extends LivingEntity {
     public void travel(Vec3 input);
     public void setYBodyRot(float yBodyRot);
     public void setYHeadRot(float yHeadRot);
+    public void recreateFromPacket(ClientboundAddEntityPacket packet);
     protected void updateInvisibilityStatus();
     public void setInvisible(boolean invisible);
     public boolean isBaby();
-    public void kill(ServerLevel level, Entity attributedTo);
+    protected void kill(ServerLevel level, DamageSource source);
+    public void kill(ServerLevel level);
     public boolean ignoreExplosion(Explosion explosion);
     public PushReaction getPistonPushReaction();
     public boolean isIgnoringBlockTriggers();
@@ -106,11 +109,11 @@ public class ArmorStand extends LivingEntity {
     public Vec3 getLightProbePosition(float partialTickTime);
     public ItemStack getPickResult();
     public boolean canBeSeenByAnyone();
-    public void setArmorStandPose(ArmorStandPose pose);
-    public ArmorStandPose getArmorStandPose();
-    public static record ArmorStandPose(Rotations head, Rotations body, Rotations leftArm, Rotations rightArm, Rotations leftLeg, Rotations rightLeg) {
-        public static final ArmorStandPose DEFAULT;
-        public static final Codec<ArmorStandPose> CODEC;
+    public void setArmorStandPose(ArmorStand.ArmorStandPose pose);
+    public ArmorStand.ArmorStandPose getArmorStandPose();
+    public record ArmorStandPose(Rotations head, Rotations body, Rotations leftArm, Rotations rightArm, Rotations leftLeg, Rotations rightLeg) {
+        public static final ArmorStand.ArmorStandPose DEFAULT;
+        public static final Codec<ArmorStand.ArmorStandPose> CODEC;
     }
 }
 //// BlockAttachedEntity.java
@@ -129,6 +132,7 @@ import net.minecraft.world.phys.Vec3;
 public abstract class BlockAttachedEntity extends Entity {
     public static final String TAG_BLOCK_POS = "block_pos";
     protected BlockPos pos;
+    protected DamageSource lastDamageSource;
     protected BlockAttachedEntity(EntityType<? extends BlockAttachedEntity> type, Level level);
     protected BlockAttachedEntity(EntityType<? extends BlockAttachedEntity> type, Level level, BlockPos pos);
     protected abstract void recalculateBoundingBox();
@@ -137,11 +141,10 @@ public abstract class BlockAttachedEntity extends Entity {
     public abstract boolean survives();
     public boolean isPickable();
     public boolean skipAttackInteraction(Entity source);
-    public void kill(ServerLevel level);
-    public void kill(ServerLevel level, Entity attributedTo);
-    protected void onKilled();
     public boolean hurtClient(DamageSource source);
+    protected void kill(ServerLevel level, DamageSource source);
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
+    public DamageSource getLastDamageSource();
     public boolean ignoreExplosion(Explosion explosion);
     public void move(MoverType moverType, Vec3 delta);
     public void push(double xa, double ya, double za);
@@ -218,8 +221,12 @@ public class GlowItemFrame extends ItemFrame {
 //// HangingEntity.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -228,6 +235,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 public abstract class HangingEntity extends BlockAttachedEntity {
     protected HangingEntity(EntityType<? extends HangingEntity> type, Level level);
     protected HangingEntity(EntityType<? extends HangingEntity> type, Level level, BlockPos pos);
@@ -238,10 +246,14 @@ public abstract class HangingEntity extends BlockAttachedEntity {
     protected void setDirection(Direction direction);
     protected void recalculateBoundingBox();
     protected abstract AABB calculateBoundingBox(BlockPos pos, Direction direction);
+    public Vec3 trackingPosition();
+    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity);
+    public void recreateFromPacket(ClientboundAddEntityPacket packet);
     public boolean survives();
     protected AABB calculateSupportBox();
     protected boolean canCoexist(boolean allowIntersectingSameType);
-    protected boolean hasLevelCollision(AABB popBox);
+    public boolean canBePlaced();
+    protected boolean collidesWithBlocks(AABB popBox);
     protected AABB getPopBox();
     public abstract void playPlacementSound();
     public ItemEntity spawnAtLocation(ServerLevel level, ItemStack itemStack, float yOffs);
@@ -251,12 +263,8 @@ public abstract class HangingEntity extends BlockAttachedEntity {
 //// ItemFrame.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
@@ -281,13 +289,12 @@ public class ItemFrame extends HangingEntity {
     public ItemFrame(EntityType<? extends ItemFrame> type, Level level, BlockPos pos, Direction direction);
     protected void defineSynchedData(SynchedEntityData.Builder entityData);
     protected void setDirection(Direction direction);
-    protected final void recalculateBoundingBox();
     protected AABB calculateBoundingBox(BlockPos blockPos, Direction direction);
     protected AABB getPopBox();
     public boolean survives();
     public void move(MoverType moverType, Vec3 delta);
     public void push(double xa, double ya, double za);
-    protected void onKilled();
+    public void kill(ServerLevel level);
     public boolean hurtClient(DamageSource source);
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
     public SoundEvent getRemoveItemSound();
@@ -311,8 +318,6 @@ public class ItemFrame extends HangingEntity {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location);
     public SoundEvent getRotateItemSound();
     public int getAnalogOutput();
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity);
-    public void recreateFromPacket(ClientboundAddEntityPacket packet);
     public ItemStack getPickResult();
     protected ItemStack getFrameItemStack();
     public float getVisualRotationYInDegrees();

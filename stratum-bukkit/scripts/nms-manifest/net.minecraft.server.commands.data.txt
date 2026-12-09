@@ -34,7 +34,6 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.nbt.CompoundTag;
@@ -44,13 +43,13 @@ public class DataCommands {
     public static final List<ArgProvider.Factory<DataAccessor>> ALL_PROVIDERS;
     public static final List<ArgProvider<DataAccessor>> TARGET_PROVIDERS;
     public static final List<ArgProvider<DataAccessor>> SOURCE_PROVIDERS;
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext);
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher);
     public static Tag getSingleTag(NbtPathArgument.NbtPath path, DataAccessor accessor) throws CommandSyntaxException;
     interface DataManipulator {
         int modify(CommandContext<CommandSourceStack> context, CompoundTag targetData, NbtPathArgument.NbtPath targetPath, List<Tag> source) throws CommandSyntaxException;
     }
     interface DataManipulatorDecorator {
-        ArgumentBuilder<CommandSourceStack, ?> create(DataManipulator manipulator);
+        ArgumentBuilder<CommandSourceStack, ?> create(DataCommands.DataManipulator manipulator);
     }
     interface StringProcessor {
         String process(String string) throws CommandSyntaxException;

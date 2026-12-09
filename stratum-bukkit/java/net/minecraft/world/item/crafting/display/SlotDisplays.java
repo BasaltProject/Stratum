@@ -1,6 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.item.crafting.display;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class SlotDisplays {
     public static SlotDisplay.Type<?> bootstrap(Registry<SlotDisplay.Type<?>> registry) {
         Registry.register(registry, "empty", SlotDisplay.Empty.TYPE);
@@ -14,5 +15,7 @@ public class SlotDisplays {
         Registry.register(registry, "smithing_trim", SlotDisplay.SmithingTrimDemoSlotDisplay.TYPE);
         Registry.register(registry, "with_remainder", SlotDisplay.WithRemainder.TYPE);
         return Registry.register(registry, "composite", SlotDisplay.Composite.TYPE);
+    }
+    public static void bootstrap(WritableRegistry<SlotDisplay.Type<?>> registry) {
     }
 }

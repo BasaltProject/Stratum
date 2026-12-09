@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.util.valueproviders.IntProvider;
 
 public class SculkCatalystBlock extends BaseEntityBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty PULSE = net.minecraft.world.level.block.state.properties.BlockStateProperties.BLOOM;
@@ -38,5 +39,8 @@ public class SculkCatalystBlock extends BaseEntityBlock {
     }
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         super.spawnAfterBreak(state, level, pos, tool, dropExperience);
+    }
+    public SculkCatalystBlock(IntProvider xpRange, BlockBehaviour.Properties properties) {
+        super((int) 0);
     }
 }

@@ -31,6 +31,11 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.tags.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 public class FlintAndSteelItem extends Item {
     public FlintAndSteelItem(Item.Properties properties) {
@@ -67,5 +72,7 @@ public class FlintAndSteelItem extends Item {
             stack.hurtAndBreak(1, player, context.getHand().asEquipmentSlot());
         }
         return InteractionResult.SUCCESS;
+    }
+    public static void playSound(Level level, BlockPos pos, SoundSource source) {
     }
 }

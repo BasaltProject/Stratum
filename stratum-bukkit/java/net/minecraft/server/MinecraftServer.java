@@ -88,6 +88,9 @@ import net.minecraft.world.level.storage.PlayerDataStorage;
 import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.level.timers.TimerQueue;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ServerConnectionDetails;
+import net.minecraft.util.crypto.SessionKeyExchange;
 
 public class MinecraftServer extends ReentrantBlockableEventLoop<TickTask> implements CommandSource, ServerInfo, ChunkIOErrorReporter {
     public static volatile int currentTick;
@@ -942,5 +945,25 @@ public class MinecraftServer extends ReentrantBlockableEventLoop<TickTask> imple
     static class TimeProfiler {
         private TimeProfiler(long startNanos, int startTick) {
         }
+    }
+    protected static final long DEFAULT_MIN_REKEY_TIME_MS = 0;
+    public static final Component SERVER_COMMAND_SENDER_NAME = null;
+    public MinecraftServer(Thread serverThread, LevelStorageSource.LevelStorageAccess storageSource, PackRepository packRepository, WorldStem worldStem, Optional<GameRules> gameRules, Proxy proxy, DataFixer fixerUpper, Services services, LevelLoadListener levelLoadListener, boolean propagatesCrashes, NotificationManager notificationManager, long minRekeyTimeMs) {
+        super();
+    }
+    public SessionKeyExchange.ServerSideFactory connectionPeerFactory() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.MinecraftServer#connectionPeerFactory");
+    }
+    public boolean enableLegacyStatus() {
+        return false;
+    }
+    public String statusContactDetails() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.MinecraftServer#statusContactDetails");
+    }
+    public CommandSourceStack createCommandSourceStack(ServerLevel level) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.MinecraftServer#createCommandSourceStack");
+    }
+    public boolean acceptsConnection(Connection connection, ServerConnectionDetails details) {
+        return false;
     }
 }

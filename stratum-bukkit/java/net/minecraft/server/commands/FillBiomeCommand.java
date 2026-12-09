@@ -52,4 +52,6 @@ public class FillBiomeCommand {
         successMessageConsumer.accept(() -> Component.translatable("commands.fillbiome.success.count", count, from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
         return Either.left(changed);
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

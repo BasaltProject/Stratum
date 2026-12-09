@@ -6,7 +6,9 @@ import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
-public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicate, LootContext.EntityTarget entityTarget) implements LootItemCondition, org.basaltmc.stratum.bukkit.loot.LootJson.Node {
+import java.util.Set;
+import net.minecraft.util.context.ContextKey;
+public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicate, LootContext.EntityTarget entityTarget) implements LootItemCondition, org.basaltmc.stratum.bukkit.loot.LootJson.Node, LootItemCondition.ContextUser {
     public static final MapCodec<LootItemEntityPropertyCondition> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition.class, "MAP_CODEC");
     public void writeJson(StringBuilder out) {
         out.append("{\"type\":\"minecraft:entity_properties\",\"entity\":\"")
@@ -22,7 +24,7 @@ public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicat
     public MapCodec<LootItemEntityPropertyCondition> codec() {
         return MAP_CODEC;
     }
-    public java.util.Set<net.minecraft.util.context.ContextKey<?>> getReferencedContextParams() {
+    public java.util.Set<net.minecraft.util.context.ContextKey<?>> getRequiredParams() {
         return java.util.Set.of(entityTarget.contextParam());
     }
     public boolean test(LootContext context) {
@@ -44,5 +46,8 @@ public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicat
     }
     public static LootItemCondition.Builder hasProperties(LootContext.EntityTarget target, EntityPredicate predicate) {
         return () -> new LootItemEntityPropertyCondition(Optional.of(predicate), target);
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition#requiredContextParams");
     }
 }

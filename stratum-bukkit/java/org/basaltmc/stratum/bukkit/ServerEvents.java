@@ -39,7 +39,7 @@ final class ServerEvents {
 
                 @Override
                 public int getProtocolVersion() {
-                    return 777;
+                    return 778;
                 }
 
                 @Override
@@ -49,7 +49,7 @@ final class ServerEvents {
             };
             return new com.destroystokyo.paper.event.server.PaperServerListPingEvent(client,
                 Component.text(f.text("motd")), (int) f.whole("online"), (int) f.whole("max_players"),
-                BasaltServer.instance().getMinecraftVersion(), 777, null);
+                BasaltServer.instance().getMinecraftVersion(), 778, null, null);
         }, (e, f) -> {
             ServerListPingEvent ping = (ServerListPingEvent) e;
             f.put("motd", net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().serialize(ping.motd()));

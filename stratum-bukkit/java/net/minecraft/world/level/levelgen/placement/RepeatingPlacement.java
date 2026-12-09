@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.InclusiveRange;
 public interface RepeatingPlacement extends PlacementModifier {
     int count(RandomSource random, BlockPos origin);
     default void modify(PlacementContext context, RandomSource random, BlockPos origin, Consumer<BlockPos> output) {
@@ -13,4 +14,7 @@ public interface RepeatingPlacement extends PlacementModifier {
         }
     }
     MapCodec<? extends RepeatingPlacement> codec();
+    default InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> inputDomain) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.placement.RepeatingPlacement#modifyXzDomain");
+    }
 }

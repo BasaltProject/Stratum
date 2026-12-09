@@ -4,12 +4,13 @@ import net.minecraft.core.HolderSet;
 public class AllOfCondition extends CompositeLootItemCondition {
     public static final MapCodec<AllOfCondition> MAP_CODEC;
     private AllOfCondition(HolderSet<LootItemCondition> terms);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public static AllOfCondition allOf(HolderSet<LootItemCondition> terms);
     public MapCodec<AllOfCondition> codec();
-    public static Builder allOf(LootItemCondition.Builder... terms);
+    public static AllOfCondition.Builder allOf(LootItemCondition.Builder... terms);
     public static class Builder extends CompositeLootItemCondition.Builder {
         public Builder(LootItemCondition.Builder... terms);
-        public Builder and(LootItemCondition.Builder term);
+        public AllOfCondition.Builder and(LootItemCondition.Builder term);
         protected LootItemCondition create(HolderSet<LootItemCondition> terms);
     }
 }
@@ -20,27 +21,28 @@ import net.minecraft.core.HolderSet;
 public class AnyOfCondition extends CompositeLootItemCondition {
     public static final MapCodec<AnyOfCondition> MAP_CODEC;
     private AnyOfCondition(HolderSet<LootItemCondition> terms);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public MapCodec<AnyOfCondition> codec();
-    public static Builder anyOf(LootItemCondition.Builder... terms);
+    public static AnyOfCondition.Builder anyOf(LootItemCondition.Builder... terms);
     public static class Builder extends CompositeLootItemCondition.Builder {
         public Builder(LootItemCondition.Builder... terms);
-        public Builder or(LootItemCondition.Builder term);
-        public Builder or(Holder<LootItemCondition> term);
+        public AnyOfCondition.Builder or(LootItemCondition.Builder term);
+        public AnyOfCondition.Builder or(Holder<LootItemCondition> term);
         protected LootItemCondition create(HolderSet<LootItemCondition> terms);
     }
 }
 //// BonusLevelTableCondition.java
 import com.mojang.serialization.MapCodec;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.Holder;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record BonusLevelTableCondition(Holder<Enchantment> enchantment, List<Float> values) implements LootItemCondition {
     public static final MapCodec<BonusLevelTableCondition> MAP_CODEC;
     public MapCodec<BonusLevelTableCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder bonusLevelFlatChance(Holder<Enchantment> enchantment, float... chances);
 }
@@ -88,10 +90,12 @@ import java.util.Set;
 import net.minecraft.advancements.predicates.DamageSourcePredicate;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record DamageSourceCondition(Optional<DamageSourcePredicate> predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record DamageSourceCondition(Optional<DamageSourcePredicate> predicate) implements LootItemCondition.ContextUser {
     public static final MapCodec<DamageSourceCondition> MAP_CODEC;
     public MapCodec<DamageSourceCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder hasDamageSource(DamageSourcePredicate.Builder builder);
 }
@@ -100,11 +104,13 @@ import com.mojang.serialization.MapCodec;
 import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record EnchantmentActiveCheck(boolean active) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record EnchantmentActiveCheck(boolean active) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<EnchantmentActiveCheck> MAP_CODEC;
     public boolean test(LootContext lootContext);
+    public void validate(ValidationContext context);
     public MapCodec<EnchantmentActiveCheck> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
     public static LootItemCondition.Builder enchantmentActiveCheck();
     public static LootItemCondition.Builder enchantmentInactiveCheck();
 }
@@ -116,16 +122,16 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.IntRangePredicate;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.ValidationContext;
-public record EntityHasScoreCondition(Map<String, IntRangePredicate> scores, LootContext.EntityTarget entityTarget) implements LootItemCondition {
+public record EntityHasScoreCondition(Map<String, IntRangePredicate> scores, LootContext.EntityTarget entityTarget) implements LootItemCondition.ContextUser {
     public static final MapCodec<EntityHasScoreCondition> MAP_CODEC;
     public MapCodec<EntityHasScoreCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
     public void validate(ValidationContext context);
     public boolean test(LootContext context);
-    public static Builder hasScores(LootContext.EntityTarget target);
+    public static EntityHasScoreCondition.Builder hasScores(LootContext.EntityTarget target);
     public static class Builder implements LootItemCondition.Builder {
         public Builder(LootContext.EntityTarget entityTarget);
-        public Builder withScore(String score, IntRangePredicate bounds);
+        public EntityHasScoreCondition.Builder withScore(String score, IntRangePredicate bounds);
         public LootItemCondition build();
     }
 }
@@ -135,23 +141,25 @@ import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attribute, Value value) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record EnvironmentAttributeCheck<Value>(EnvironmentAttribute<Value> attribute, Value value) implements LootItemCondition.ContextUser {
     public static final MapCodec<EnvironmentAttributeCheck<?>> MAP_CODEC;
     public MapCodec<EnvironmentAttributeCheck<Value>> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static <Value> LootItemCondition.Builder environmentAttribute(EnvironmentAttribute<Value> attribute, Value value);
 }
 //// ExplosionCondition.java
 import com.mojang.serialization.MapCodec;
-import java.util.Set;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class ExplosionCondition implements LootItemCondition {
     public static final MapCodec<ExplosionCondition> MAP_CODEC;
     private ExplosionCondition();
     public MapCodec<ExplosionCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder survivesExplosion();
 }
@@ -166,6 +174,7 @@ public record FloatValueCheck(Holder<ContextFloatProvider> value, FloatRangePred
     public static final MapCodec<FloatValueCheck> MAP_CODEC;
     public MapCodec<FloatValueCheck> codec();
     public void validate(ValidationContext context);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder hasValue(Holder<ContextFloatProvider> value, FloatRangePredicate range);
 }
@@ -180,6 +189,7 @@ public record IntValueCheck(Holder<ContextIntProvider> value, IntRangePredicate 
     public static final MapCodec<IntValueCheck> MAP_CODEC;
     public MapCodec<IntValueCheck> codec();
     public void validate(ValidationContext context);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder hasValue(Holder<ContextIntProvider> value, IntRangePredicate range);
 }
@@ -193,6 +203,7 @@ public record InvertedLootItemCondition(Holder<LootItemCondition> term) implemen
     public MapCodec<InvertedLootItemCondition> codec();
     public boolean test(LootContext context);
     public void validate(ValidationContext output);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public static LootItemCondition.Builder invert(LootItemCondition.Builder term);
     public static LootItemCondition.Builder invert(Holder<LootItemCondition> term);
 }
@@ -205,11 +216,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset) implements LootItemCondition.ContextUser {
     public static final MapCodec<LocationCheck> MAP_CODEC;
     public MapCodec<LocationCheck> codec();
     public boolean test(LootContext context);
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public static LootItemCondition.Builder checkLocation(LocationPredicate.Builder predicate);
     public static LootItemCondition.Builder checkLocation(LocationPredicate.Builder predicate, Vec3i offset);
     public static LootItemCondition.Builder checkLocation(LocationPredicate.Builder predicate, Direction direction);
@@ -217,28 +230,54 @@ public record LocationCheck(Optional<LocationPredicate> predicate, Vec3i offset)
 //// LootItemCondition.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootContextUser;
-public interface LootItemCondition extends LootContextUser, Predicate<LootContext> {
+import net.minecraft.world.level.storage.loot.Validatable;
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public interface LootItemCondition extends Validatable, Predicate<LootContext> {
     Codec<LootItemCondition> DIRECT_CODEC;
     Codec<Holder<LootItemCondition>> CODEC;
     Codec<HolderSet<LootItemCondition>> LIST_CODEC;
     MapCodec<? extends LootItemCondition> codec();
-    public interface Builder {
+    Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
+    default Boolean validateConstantConditions(ValidationContext context);
+    default boolean canPass(ValidationContext context);
+    class AlwaysFalseWarning implements ProblemReporter.Warning {
+        public AlwaysFalseWarning(ContextKeySet contextKeySet);
+        public String description();
+    }
+    class AlwaysTrueWarning implements ProblemReporter.Warning {
+        public AlwaysTrueWarning(ContextKeySet contextKeySet);
+        public String description();
+    }
+    interface Builder {
         LootItemCondition build();
-        default Builder invert();
-        default AnyOfCondition.Builder or(Builder other);
-        default AllOfCondition.Builder and(Builder other);
+        default LootItemCondition.Builder invert();
+        default AnyOfCondition.Builder or(LootItemCondition.Builder other);
+        default AllOfCondition.Builder and(LootItemCondition.Builder other);
+    }
+    record ConstantConditionEvaluationContext(Set<LootItemCondition> visitedObjects, ContextKeySet contextKeySet) {
+        public static LootItemCondition.ConstantConditionEvaluationContext create(ValidationContext validationContext);
+        public boolean push(LootItemCondition condition);
+        public void pop(LootItemCondition condition);
+    }
+    interface ContextUser extends LootItemCondition {
+        MapCodec<? extends LootItemCondition.ContextUser> codec();
+        Set<ContextKey<?>> requiredContextParams();
+        default Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     }
 }
 //// LootItemConditionTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class LootItemConditionTypes {
-    public static MapCodec<? extends LootItemCondition> bootstrap(Registry<MapCodec<? extends LootItemCondition>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends LootItemCondition>> registry);
 }
 //// LootItemEntityPropertyCondition.java
 import com.mojang.serialization.MapCodec;
@@ -247,10 +286,12 @@ import java.util.Set;
 import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicate, LootContext.EntityTarget entityTarget) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record LootItemEntityPropertyCondition(Optional<EntityPredicate> predicate, LootContext.EntityTarget entityTarget) implements LootItemCondition.ContextUser {
     public static final MapCodec<LootItemEntityPropertyCondition> MAP_CODEC;
     public MapCodec<LootItemEntityPropertyCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder entityPresent(LootContext.EntityTarget target);
     public static LootItemCondition.Builder hasProperties(LootContext.EntityTarget target, EntityPredicate.Builder predicate);
@@ -261,11 +302,13 @@ import com.mojang.serialization.MapCodec;
 import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public class LootItemKilledByPlayerCondition implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public class LootItemKilledByPlayerCondition implements LootItemCondition.ContextUser {
     public static final MapCodec<LootItemKilledByPlayerCondition> MAP_CODEC;
     private LootItemKilledByPlayerCondition();
     public MapCodec<LootItemKilledByPlayerCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder killedByPlayer();
 }
@@ -273,27 +316,30 @@ public class LootItemKilledByPlayerCondition implements LootItemCondition {
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProvider;
 public record LootItemRandomChanceCondition(Holder<ContextFloatProvider> chance) implements LootItemCondition {
     public static final MapCodec<LootItemRandomChanceCondition> MAP_CODEC;
     public MapCodec<LootItemRandomChanceCondition> codec();
     public boolean test(LootContext context);
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
+    public void validate(ValidationContext context);
     public static LootItemCondition.Builder randomChance(float probability);
     public static LootItemCondition.Builder randomChance(Holder<ContextFloatProvider> probability);
 }
 //// LootItemRandomChanceWithEnchantedBonusCondition.java
 import com.mojang.serialization.MapCodec;
-import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record LootItemRandomChanceWithEnchantedBonusCondition(float unenchantedChance, LevelBasedValue enchantedChance, Holder<Enchantment> enchantment) implements LootItemCondition {
     public static final MapCodec<LootItemRandomChanceWithEnchantedBonusCondition> MAP_CODEC;
     public MapCodec<LootItemRandomChanceWithEnchantedBonusCondition> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder randomChanceAndLootingBoost(HolderGetter<Enchantment> enchantments, float chance, float perEnchantmentLevel);
 }
@@ -315,10 +361,12 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record MatchBlock(BlockPredicate predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record MatchBlock(BlockPredicate predicate) implements LootItemCondition.ContextUser {
     public static final MapCodec<MatchBlock> MAP_CODEC;
     public MapCodec<MatchBlock> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder blockMatches(BlockPredicate.Builder predicate);
     public static LootItemCondition.Builder blockMatches(HolderGetter<Block> lookup, Block block);
@@ -331,10 +379,12 @@ import java.util.Set;
 import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record MatchTool(Optional<ItemPredicate> predicate) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record MatchTool(Optional<ItemPredicate> predicate) implements LootItemCondition.ContextUser {
     public static final MapCodec<MatchTool> MAP_CODEC;
     public MapCodec<MatchTool> codec();
-    public Set<ContextKey<?>> getReferencedContextParams();
+    public Set<ContextKey<?>> requiredContextParams();
+    public void validate(ValidationContext context);
     public boolean test(LootContext context);
     public static LootItemCondition.Builder toolMatches(ItemPredicate.Builder predicate);
 }
@@ -349,12 +399,13 @@ import net.minecraft.world.level.storage.loot.ValidationContext;
 public record TimeCheck(Holder<WorldClock> clock, Optional<Long> period, IntRangePredicate value) implements LootItemCondition {
     public static final MapCodec<TimeCheck> MAP_CODEC;
     public MapCodec<TimeCheck> codec();
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public void validate(ValidationContext context);
     public boolean test(LootContext context);
-    public static Builder time(Holder<WorldClock> clock, IntRangePredicate value);
+    public static TimeCheck.Builder time(Holder<WorldClock> clock, IntRangePredicate value);
     public static class Builder implements LootItemCondition.Builder {
         public Builder(Holder<WorldClock> clock, IntRangePredicate value);
-        public Builder setPeriod(long period);
+        public TimeCheck.Builder setPeriod(long period);
         public TimeCheck build();
     }
 }
@@ -362,14 +413,17 @@ public record TimeCheck(Holder<WorldClock> clock, Optional<Long> period, IntRang
 import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public record WeatherCheck(Optional<Boolean> isRaining, Optional<Boolean> isThundering) implements LootItemCondition {
     public static final MapCodec<WeatherCheck> MAP_CODEC;
+    public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context);
     public MapCodec<WeatherCheck> codec();
     public boolean test(LootContext context);
-    public static Builder weather();
+    public void validate(ValidationContext context);
+    public static WeatherCheck.Builder weather();
     public static class Builder implements LootItemCondition.Builder {
-        public Builder setRaining(boolean raining);
-        public Builder setThundering(boolean thundering);
+        public WeatherCheck.Builder setRaining(boolean raining);
+        public WeatherCheck.Builder setThundering(boolean thundering);
         public WeatherCheck build();
     }
 }

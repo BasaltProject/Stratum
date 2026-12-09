@@ -39,4 +39,13 @@ public record PalettedContainerFactory(Strategy<BlockState> blockStatesStrategy,
     public PalettedContainer<Holder<Biome>> createForBiomes() {
         return new PalettedContainer<>(defaultBiome, biomeStrategy);
     }
+    public static PalettedContainerFactory create(Registry<Biome> biomes) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainerFactory#create");
+    }
+    public PalettedContainer<Holder<Biome>> createForNoiseBiomes(PalettedContainer.Initializer<Holder<Biome>> initializer) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainerFactory#createForNoiseBiomes");
+    }
+    public PalettedContainer<Holder<Biome>> createForNoiseBiomes() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.PalettedContainerFactory#createForNoiseBiomes");
+    }
 }

@@ -135,6 +135,8 @@ import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.entity.vehicle.minecart.MinecartHopper;
 import net.minecraft.world.entity.vehicle.minecart.MinecartSpawner;
 import net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
+import net.minecraft.world.entity.monster.zombie.Frostbite;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall;
 public class EntityTypes {
     @SuppressWarnings("unchecked")
     private static <T extends Entity> EntityType<T> lookup(net.minecraft.resources.ResourceKey<EntityType<?>> key) {
@@ -302,4 +304,6 @@ public class EntityTypes {
     public static final EntityType<Player> PLAYER = lookup(EntityTypeIds.PLAYER);
     public static final EntityType<FishingHook> FISHING_BOBBER = lookup(EntityTypeIds.FISHING_BOBBER);
     static final Set<EntityType<?>> OP_ONLY_CUSTOM_DATA = Set.of(FALLING_BLOCK, COMMAND_BLOCK_MINECART, SPAWNER_MINECART);
+    public static final EntityType<Frostbite> FROSTBITE = null;
+    public static final EntityType<IceBall> ICE_BALL = null;
 }

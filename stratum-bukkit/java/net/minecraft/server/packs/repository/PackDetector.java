@@ -6,7 +6,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.world.level.validation.DirectoryValidator;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import net.minecraft.world.level.validation.ForbiddenLinkInfo;
+import net.minecraft.world.level.validation.ContentValidationException;
 public abstract class PackDetector<T> {
     private final DirectoryValidator validator;
 
@@ -14,7 +15,7 @@ public abstract class PackDetector<T> {
         this.validator = validator;
         
     }
-    public T detectPackResources(Path content, List<ForbiddenSymlinkInfo> issues) throws IOException {
+    public T detectPackResources(Path content, List<ForbiddenLinkInfo> issues) throws IOException {
         BasicFileAttributes attributes;
         try {
             attributes = Files.readAttributes(content, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
@@ -41,4 +42,7 @@ public abstract class PackDetector<T> {
     }
     protected abstract T createZipPack(Path content) throws IOException;
     protected abstract T createDirectoryPack(Path content) throws IOException;
+    public T detectPackResources(Path content) throws IOException, ContentValidationException {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.packs.repository.PackDetector#detectPackResources");
+    }
 }

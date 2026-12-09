@@ -56,7 +56,7 @@ public class ClipContext {
         return fluid.canPick(fluidState) ? fluidState.getShape(level, pos) : VoxelShape.EMPTY;
     }
 
-    public static enum Block implements ShapeGetter {
+    public static enum Block implements ClipContext.ShapeGetter {
         COLLIDER, OUTLINE, VISUAL, FALLDAMAGE_RESETTING;
 
         public VoxelShape get(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

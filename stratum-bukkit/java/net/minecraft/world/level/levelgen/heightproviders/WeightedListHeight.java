@@ -4,7 +4,7 @@ package net.minecraft.world.level.levelgen.heightproviders;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
 
 public class WeightedListHeight extends HeightProvider {
     public static final MapCodec<WeightedListHeight> CODEC = net.minecraft.util.random.WeightedList.codec(HeightProvider.CODEC).fieldOf("distribution").xmap(WeightedListHeight::new, h -> h.distribution);
@@ -14,7 +14,7 @@ public class WeightedListHeight extends HeightProvider {
         this.distribution = distribution;
     }
 
-    public int sample(RandomSource random, WorldGenerationContext heightAccessor) {
+    public int sample(RandomSource random, VerticalAnchor.Context heightAccessor) {
         return distribution.getRandomOrThrow(random).sample(random, heightAccessor);
     }
 

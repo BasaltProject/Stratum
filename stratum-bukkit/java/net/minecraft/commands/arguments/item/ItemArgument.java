@@ -1,5 +1,7 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments.item;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
@@ -21,7 +23,15 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
-public class ItemArgument implements ArgumentType<ItemInput> {
+public class ItemArgument implements SerializableArgument.ContextFree<ItemInput> {
+    public static final SerializableArgument.Type<ItemArgument> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("stick", "minecraft:stick");
     private static final DynamicCommandExceptionType ERROR_UNKNOWN_ITEM = new DynamicCommandExceptionType(id -> new LiteralMessage("Unknown item '" + id + "'"));
     private static final SimpleCommandExceptionType ERROR_COMPONENTS = new SimpleCommandExceptionType(new LiteralMessage("Item components in commands are not supported by the Basalt facade"));
@@ -35,8 +45,8 @@ public class ItemArgument implements ArgumentType<ItemInput> {
         this.context = context;
     }
 
-    public static ItemArgument item(CommandBuildContext context) {
-        return new ItemArgument(context);
+    public static ArgumentType<ItemInput> item(CommandBuildContext context) {
+        return new ItemArgument(context).toBrigadier();
     }
 
     public ItemInput parse(StringReader reader) throws CommandSyntaxException {
@@ -104,7 +114,7 @@ public class ItemArgument implements ArgumentType<ItemInput> {
         return context.getArgument(name, ItemInput.class);
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         String remaining = builder.getRemaining();
         for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
             if (id.toString().startsWith(remaining) || id.getPath().startsWith(remaining)) {

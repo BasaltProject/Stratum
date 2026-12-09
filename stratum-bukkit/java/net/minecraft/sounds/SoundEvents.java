@@ -14,6 +14,9 @@ import net.minecraft.world.entity.animal.pig.PigSoundVariant;
 import net.minecraft.world.entity.animal.pig.PigSoundVariants;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.world.level.block.sounds.BlockSoundCollection;
 public class SoundEvents {
     private static final java.util.Map<String, SoundEvent> kById = new java.util.HashMap<>();
     private static final java.util.Map<String, SoundEvent> kByName = load();
@@ -66,8 +69,8 @@ public class SoundEvents {
         Map<CowSoundVariants.SoundSet, CowSoundVariant> sounds = new java.util.EnumMap<>(CowSoundVariants.SoundSet.class);
         for (CowSoundVariants.SoundSet set : CowSoundVariants.SoundSet.values()) {
             String prefix = "entity." + set.getSoundEventIdentifier() + ".";
-            sounds.put(set, new CowSoundVariant(refById(prefix + "ambient"), refById(prefix + "hurt"),
-                refById(prefix + "death"), refById(prefix + "step")));
+            sounds.put(set, new CowSoundVariant(java.util.Optional.of(refById(prefix + "ambient")), java.util.Optional.of(refById(prefix + "hurt")),
+                java.util.Optional.of(refById(prefix + "death")), java.util.Optional.of(refById(prefix + "step"))));
         }
         return sounds;
     }
@@ -76,10 +79,10 @@ public class SoundEvents {
         Map<CatSoundVariants.SoundSet, CatSoundVariant> sounds = new java.util.EnumMap<>(CatSoundVariants.SoundSet.class);
         for (CatSoundVariants.SoundSet set : CatSoundVariants.SoundSet.values()) {
             String p = "entity." + set.getSoundEventIdentifier() + ".";
-            sounds.put(set, new CatSoundVariant(new CatSoundVariant.CatSoundSet(refById(p + "ambient"), refById(p + "stray_ambient"),
-                refById(p + "hiss"), refById(p + "hurt"), refById(p + "death"), refById(p + "eat"), refById(p + "beg_for_food"),
-                refById(p + "purr"), refById(p + "purreow")), new CatSoundVariant.CatSoundSet(CAT_AMBIENT_BABY, CAT_STRAY_AMBIENT_BABY,
-                CAT_HISS_BABY, CAT_HURT_BABY, CAT_DEATH_BABY, CAT_EAT_BABY, CAT_BEG_FOR_FOOD_BABY, CAT_PURR_BABY, CAT_PURREOW_BABY)));
+            sounds.put(set, new CatSoundVariant(new CatSoundVariant.CatSoundSet(java.util.Optional.of(refById(p + "ambient")), java.util.Optional.of(refById(p + "stray_ambient")),
+                java.util.Optional.of(refById(p + "hiss")), java.util.Optional.of(refById(p + "hurt")), java.util.Optional.of(refById(p + "death")), java.util.Optional.of(refById(p + "eat")), java.util.Optional.of(refById(p + "beg_for_food")),
+                java.util.Optional.of(refById(p + "purr")), java.util.Optional.of(refById(p + "purreow"))), new CatSoundVariant.CatSoundSet(java.util.Optional.of(CAT_AMBIENT_BABY), java.util.Optional.of(CAT_STRAY_AMBIENT_BABY),
+                java.util.Optional.of(CAT_HISS_BABY), java.util.Optional.of(CAT_HURT_BABY), java.util.Optional.of(CAT_DEATH_BABY), java.util.Optional.of(CAT_EAT_BABY), java.util.Optional.of(CAT_BEG_FOR_FOOD_BABY), java.util.Optional.of(CAT_PURR_BABY), java.util.Optional.of(CAT_PURREOW_BABY))));
         }
         return sounds;
     }
@@ -88,9 +91,9 @@ public class SoundEvents {
         Map<ChickenSoundVariants.SoundSet, ChickenSoundVariant> sounds = new java.util.EnumMap<>(ChickenSoundVariants.SoundSet.class);
         for (ChickenSoundVariants.SoundSet set : ChickenSoundVariants.SoundSet.values()) {
             String p = "entity." + set.getSoundEventIdentifier() + ".";
-            sounds.put(set, new ChickenSoundVariant(new ChickenSoundVariant.ChickenSoundSet(refById(p + "ambient"), refById(p + "hurt"),
-                refById(p + "death"), CHICKEN_STEP), new ChickenSoundVariant.ChickenSoundSet(CHICKEN_AMBIENT_BABY, CHICKEN_HURT_BABY,
-                CHICKEN_DEATH_BABY, CHICKEN_STEP_BABY)));
+            sounds.put(set, new ChickenSoundVariant(new ChickenSoundVariant.ChickenSoundSet(java.util.Optional.of(refById(p + "ambient")), java.util.Optional.of(refById(p + "hurt")),
+                java.util.Optional.of(refById(p + "death")), java.util.Optional.of(CHICKEN_STEP)), new ChickenSoundVariant.ChickenSoundSet(java.util.Optional.of(CHICKEN_AMBIENT_BABY), java.util.Optional.of(CHICKEN_HURT_BABY),
+                java.util.Optional.of(CHICKEN_DEATH_BABY), java.util.Optional.of(CHICKEN_STEP_BABY))));
         }
         return sounds;
     }
@@ -99,9 +102,9 @@ public class SoundEvents {
         Map<PigSoundVariants.SoundSet, PigSoundVariant> sounds = new java.util.EnumMap<>(PigSoundVariants.SoundSet.class);
         for (PigSoundVariants.SoundSet set : PigSoundVariants.SoundSet.values()) {
             String p = "entity." + set.getSoundEventIdentifier() + ".";
-            sounds.put(set, new PigSoundVariant(new PigSoundVariant.PigSoundSet(refById(p + "ambient"), refById(p + "hurt"),
-                refById(p + "death"), PIG_STEP, refById(p + "eat")), new PigSoundVariant.PigSoundSet(PIG_AMBIENT_BABY, PIG_HURT_BABY,
-                PIG_DEATH_BABY, PIG_STEP_BABY, PIG_EAT_BABY)));
+            sounds.put(set, new PigSoundVariant(new PigSoundVariant.PigSoundSet(java.util.Optional.of(refById(p + "ambient")), java.util.Optional.of(refById(p + "hurt")),
+                java.util.Optional.of(refById(p + "death")), java.util.Optional.of(PIG_STEP), java.util.Optional.of(refById(p + "eat"))), new PigSoundVariant.PigSoundSet(java.util.Optional.of(PIG_AMBIENT_BABY), java.util.Optional.of(PIG_HURT_BABY),
+                java.util.Optional.of(PIG_DEATH_BABY), java.util.Optional.of(PIG_STEP_BABY), java.util.Optional.of(PIG_EAT_BABY))));
         }
         return sounds;
     }
@@ -110,10 +113,10 @@ public class SoundEvents {
         Map<WolfSoundVariants.SoundSet, WolfSoundVariant> sounds = new java.util.EnumMap<>(WolfSoundVariants.SoundSet.class);
         for (WolfSoundVariants.SoundSet set : WolfSoundVariants.SoundSet.values()) {
             String p = "entity." + set.getSoundEventIdentifier() + ".";
-            sounds.put(set, new WolfSoundVariant(new WolfSoundVariant.WolfSoundSet(refById(p + "ambient"), refById(p + "death"),
-                refById(p + "growl"), refById(p + "hurt"), refById(p + "pant"), refById(p + "whine"), WOLF_STEP),
-                new WolfSoundVariant.WolfSoundSet(WOLF_AMBIENT_BABY, WOLF_DEATH_BABY, WOLF_GROWL_BABY, WOLF_HURT_BABY,
-                WOLF_PANT_BABY, WOLF_WHINE_BABY, WOLF_STEP_BABY)));
+            sounds.put(set, new WolfSoundVariant(new WolfSoundVariant.WolfSoundSet(java.util.Optional.of(refById(p + "ambient")), java.util.Optional.of(refById(p + "death")),
+                java.util.Optional.of(refById(p + "growl")), java.util.Optional.of(refById(p + "hurt")), java.util.Optional.of(refById(p + "pant")), java.util.Optional.of(refById(p + "whine")), java.util.Optional.of(WOLF_STEP)),
+                new WolfSoundVariant.WolfSoundSet(java.util.Optional.of(WOLF_AMBIENT_BABY), java.util.Optional.of(WOLF_DEATH_BABY), java.util.Optional.of(WOLF_GROWL_BABY), java.util.Optional.of(WOLF_HURT_BABY),
+                java.util.Optional.of(WOLF_PANT_BABY), java.util.Optional.of(WOLF_WHINE_BABY), java.util.Optional.of(WOLF_STEP_BABY))));
         }
         return sounds;
     }
@@ -2043,4 +2046,164 @@ public class SoundEvents {
     public static final SoundEvent STRAW_BED_FALL = of("STRAW_BED_FALL");
     public static final SoundEvent RED_SHRUB_BREAK = of("RED_SHRUB_BREAK");
     public static final SoundEvent RED_SHRUB_PLACE = of("RED_SHRUB_PLACE");
+    public static final CatSoundVariant.CatSoundSet BABY_CAT_SOUND_SET = null;
+    public static final ChickenSoundVariant.ChickenSoundSet BABY_CHICKEN_SOUND_SET = null;
+    public static final SoundEvent DROWNED_CONVERTED_TO_ZOMBIE = null;
+    public static final SoundEvent HUD_BUBBLE_POP = null;
+    public static final Holder<SoundEvent> MUSIC_DISC_FLURRY = null;
+    public static final SoundEvent PARROT_IMITATE_FROSTBITE = null;
+    public static final PigSoundVariant.PigSoundSet BABY_PIG_SOUND_SET = null;
+    public static final WolfSoundVariant.WolfSoundSet BABY_WOLF_SOUND_SET = null;
+    public static final SoundEvent ZOMBIE_NAUTILUS_RIDING = null;
+    public static final SoundEvent ICE_BLOCK_AMBIENT = null;
+    public static final SoundEvent FROSTBITE_AMBIENT = null;
+    public static final SoundEvent FROSTBITE_DEATH = null;
+    public static final SoundEvent FROSTBITE_HURT = null;
+    public static final SoundEvent FROSTBITE_STEP = null;
+    public static final SoundEvent FROSTBITE_THROW = null;
+    public static final SoundEvent ICE_CRYSTAL_AMBIENT = null;
+    public static final SoundEvent ICICLE_LAND = null;
+    public static final SoundEvent ICE_BALL_BREAK = null;
+    public static final SoundEvent ICE_BALL_THROW = null;
+    public static final SoundEvent BRITTLE_ICE_CRACK = null;
+    public static final SoundEvent ZOMBIE_CONVERTED_TO_FROSTBITE = null;
+    public static final SoundEvent FROSTBITE_CONVERTED_TO_ZOMBIE = null;
+    public static final SoundEvent APPLY_EFFECT_FREEZING = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WOOD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> GRAVEL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> GRASS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> STONE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> METAL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> GLASS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WOOL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SAND = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SNOW = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POWDER_SNOW = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LADDER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ANVIL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SLIME_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> HONEY_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WET_GRASS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CORAL_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BAMBOO = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCAFFOLDING = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> VINE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LANTERN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> STEM = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NYLIUM = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> FUNGUS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ROOTS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SHROOMLIGHT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WEEPING_VINES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SOUL_SAND = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SOUL_SOIL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BASALT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WART_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHERRACK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_BRICKS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_SPROUTS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_ORE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BONE_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHERITE_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ANCIENT_DEBRIS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LODESTONE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHAIN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_GOLD_ORE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> GILDED_BLACKSTONE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CANDLE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> AMETHYST_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> AMETHYST_CLUSTER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> TUFF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> TUFF_BRICKS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POLISHED_TUFF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CALCITE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DRIPSTONE_BLOCK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POINTED_DRIPSTONE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> COPPER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> COPPER_BULB = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> COPPER_GRATE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> COPPER_GOLEM_STATUE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CAVE_VINES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SPORE_BLOSSOM = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> AZALEA = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> FLOWERING_AZALEA = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MOSS_CARPET = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> PINK_PETALS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LEAF_LITTER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MOSS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BIG_DRIPLEAF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SMALL_DRIPLEAF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ROOTED_DIRT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> HANGING_ROOTS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> AZALEA_LEAVES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCULK_SENSOR = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCULK_CATALYST = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCULK = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCULK_VEIN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SCULK_SHRIEKER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DEEPSLATE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DEEPSLATE_BRICKS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DEEPSLATE_TILES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POLISHED_DEEPSLATE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> FROGLIGHT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> FROGSPAWN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MANGROVE_ROOTS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MUDDY_MANGROVE_ROOTS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MUD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MUD_BRICKS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> PACKED_MUD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> HANGING_SIGN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_WOOD_HANGING_SIGN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BAMBOO_WOOD_HANGING_SIGN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BAMBOO_WOOD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_WOOD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHERRY_WOOD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHERRY_SAPLING = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHERRY_LEAVES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHERRY_WOOD_HANGING_SIGN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHISELED_BOOKSHELF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SHELF = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SUSPICIOUS_SAND = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SUSPICIOUS_GRAVEL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DECORATED_POT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> TRIAL_SPAWNER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SPONGE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> WET_SPONGE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> VAULT = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CREAKING_HEART = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> HEAVY_CORE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> COBWEB = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SPAWNER = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> RESIN_BRICKS = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> IRON = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SULFUR = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POTENT_SULFUR = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SULFUR_SPIKE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CINNABAR = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> POPLAR_LEAVES = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> STRAW_BED = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ICE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BLUE_ICE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BRITTLE_ICE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> FROSTED_ICE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> PACKED_ICE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ICICLE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> ICE_CRYSTAL = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CHISELED_SOULSHALE = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> GLOW_LICHEN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CROP = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> HARD_CROP = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> NETHER_WART = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DECORATED_POT_CRACKED = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LILY_PAD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> BAMBOO_SAPLING = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SWEET_BERRY_BUSH = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SMALL_AMETHYST_BUD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> MEDIUM_AMETHYST_BUD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> LARGE_AMETHYST_BUD = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> RESIN = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> DRIED_GHAST = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> SHELF_MUSHROOM = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> RED_SHRUB = null;
+    public static final BlockSoundCollection<Optional<Holder<SoundEvent>>> CACTUS_FLOWER = null;
 }

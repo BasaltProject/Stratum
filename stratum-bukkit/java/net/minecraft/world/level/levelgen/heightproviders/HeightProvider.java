@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
 public abstract class HeightProvider {
     private static final Map<String, HeightProviderType<?>> kTypes = new LinkedHashMap<>();
     private static final Codec<HeightProviderType<?>> kTypeCodec = Codec.STRING.comapFlatMap(HeightProvider::typeNamed, HeightProvider::nameOf);
@@ -36,6 +35,6 @@ public abstract class HeightProvider {
         }
         throw new IllegalArgumentException("Unregistered height provider type");
     }
-    public abstract int sample(RandomSource random, WorldGenerationContext heightAccessor);
+    public abstract int sample(RandomSource random, VerticalAnchor.Context heightAccessor);
     public abstract HeightProviderType<?> getType();
 }

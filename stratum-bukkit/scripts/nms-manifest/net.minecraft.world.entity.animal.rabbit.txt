@@ -1,10 +1,9 @@
 //// Rabbit.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -69,7 +68,7 @@ public class Rabbit extends Animal {
     public SoundSource getSoundSource();
     public Rabbit getBreedOffspring(ServerLevel level, AgeableMob partner);
     public boolean isFood(ItemStack itemStack);
-    public Variant getVariant();
+    public Rabbit.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -79,19 +78,13 @@ public class Rabbit extends Animal {
     public Vec3 getLeashOffset();
     public void setLeashData(Leashable. LeashData leashData);
     public void baseTick();
-    public static enum Variant implements StringRepresentable {
-        BROWN, WHITE, BLACK, WHITE_SPLOTCHED, GOLD, SALT, EVIL;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final Codec<Variant> LEGACY_CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
-        public String getSerializedName();
-        public int id();
-        public static Variant byId(int id);
+    static class RabbitAvoidEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {
+        public RabbitAvoidEntityGoal(Rabbit rabbit, Class<T> avoidClass, float maxDist, double walkSpeedModifier, double sprintSpeedModifier);
+        public boolean canUse();
     }
     public static class RabbitGroupData extends AgeableMob.AgeableMobGroupData {
-        public final Variant variant;
-        public RabbitGroupData(Variant variant);
+        public final Rabbit.Variant variant;
+        public RabbitGroupData(Rabbit.Variant variant);
     }
     public static class RabbitJumpControl extends JumpControl {
         public RabbitJumpControl(Rabbit rabbit);
@@ -105,9 +98,9 @@ public class Rabbit extends Animal {
         public void tick();
         public void setWantedPosition(double x, double y, double z, double speedModifier);
     }
-    static class RabbitAvoidEntityGoal<T extends LivingEntity> extends AvoidEntityGoal<T> {
-        public RabbitAvoidEntityGoal(Rabbit rabbit, Class<T> avoidClass, float maxDist, double walkSpeedModifier, double sprintSpeedModifier);
-        public boolean canUse();
+    static class RabbitPanicGoal extends PanicGoal {
+        public RabbitPanicGoal(Rabbit rabbit, double speedModifier);
+        public void tick();
     }
     static class RaidGardenGoal extends MoveToBlockGoal {
         public RaidGardenGoal(Rabbit rabbit);
@@ -116,8 +109,14 @@ public class Rabbit extends Animal {
         public void tick();
         protected boolean isValidTarget(LevelReader level, BlockPos pos);
     }
-    static class RabbitPanicGoal extends PanicGoal {
-        public RabbitPanicGoal(Rabbit rabbit, double speedModifier);
-        public void tick();
+    public enum Variant implements StringRepresentable {
+        BROWN, WHITE, BLACK, WHITE_SPLOTCHED, GOLD, SALT, EVIL;
+        public static final Rabbit.Variant DEFAULT;
+        public static final EnumStreamCodec<Rabbit.Variant> STREAM_CODEC;
+        public static final Codec<Rabbit.Variant> CODEC;
+        public static final Codec<Rabbit.Variant> LEGACY_CODEC;
+        public String getSerializedName();
+        public int id();
+        public static Rabbit.Variant byId(int id);
     }
 }

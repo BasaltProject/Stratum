@@ -71,7 +71,10 @@ public class EnchantWithLevelsFunction extends LootItemConditionalFunction {
             return new EnchantWithLevelsFunction(getCondition(), levels, options, includeAdditionalCostComponent);
         }
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return java.util.Set.of();
+    }
+    public void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

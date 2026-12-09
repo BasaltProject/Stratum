@@ -18,4 +18,6 @@ public class LootCommand {
     interface TailProvider {
         ArgumentBuilder<CommandSourceStack, ?> construct(ArgumentBuilder<CommandSourceStack, ?> root, DropConsumer consumer);
     }
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
 }

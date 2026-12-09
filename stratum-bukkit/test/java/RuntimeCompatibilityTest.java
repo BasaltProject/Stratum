@@ -163,7 +163,7 @@ public final class RuntimeCompatibilityTest {
             for (Field field : type.getFields()) {
                 if (field.getType() != ResourceKey.class) continue;
                 ResourceKey<?> key = (ResourceKey<?>) field.get(null);
-                if (key == null || !"minecraft:worldgen/configured_feature".equals(key.registry().toString())) {
+                if (key == null || !"minecraft:worldgen/feature".equals(key.registry().toString())) {
                     throw new AssertionError("Invalid configured feature key: " + field);
                 }
                 count++;
@@ -288,7 +288,7 @@ public final class RuntimeCompatibilityTest {
         original.writeByte(2).writeByte(5);org.basaltmc.stratum.bukkit.net.PacketCodec.component(original,net.minecraft.network.chat.Component.literal("name"));
         original.writeByte(255);
         byte[] bytes=new byte[original.readableBytes()];original.readBytes(bytes);original.release();
-        var decoded=(net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket)org.basaltmc.stratum.bukkit.net.PacketCodec.fromNative(0x65,bytes);
+        var decoded=(net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket)org.basaltmc.stratum.bukkit.net.PacketCodec.fromNative(0x66,bytes);
         var handler = new io.netty.channel.ChannelOutboundHandlerAdapter() {
             @Override public void write(io.netty.channel.ChannelHandlerContext context,Object message,io.netty.channel.ChannelPromise promise) {
                 if(message instanceof net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket packet) {

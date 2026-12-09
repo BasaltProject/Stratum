@@ -51,4 +51,7 @@ public class EmptyLevelChunk extends LevelChunk {
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         return biome;
     }
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        return super.getBiome(x, y, z);
+    }
 }

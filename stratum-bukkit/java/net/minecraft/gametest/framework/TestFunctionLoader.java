@@ -7,6 +7,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.WritableRegistry;
 
 public interface TestFunctionLoader {
     List<TestFunctionLoader> ALL_LOADERS = new ArrayList<>();
@@ -22,4 +23,6 @@ public interface TestFunctionLoader {
     }
 
     void load(BiConsumer<ResourceKey<Consumer<GameTestHelper>>, Consumer<GameTestHelper>> register);
+    static void runLoaders(WritableRegistry<Consumer<GameTestHelper>> registry) {
+    }
 }

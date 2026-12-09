@@ -3,7 +3,8 @@ package net.minecraft.util;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-public class StaticCache2D<T extends Object> {
+import net.minecraft.world.level.ChunkPos;
+public class StaticCache2D<T> {
     private final int minX;
     private final int minZ;
     private final int sizeX;
@@ -43,10 +44,13 @@ public class StaticCache2D<T extends Object> {
     public String toString() {
         return "StaticCache2D[" + minX + ", " + minZ + ", " + (minX + sizeX) + ", " + (minZ + sizeZ) + "]";
     }
-    public interface Initializer<T extends Object> {
+    public interface Initializer<T> {
         T get(int x, int z);
     }
-    public interface MappingFunction<T extends Object, U extends Object> {
+    public interface MappingFunction<T, U> {
         U apply(T value, int x, int z);
+    }
+    public T get(ChunkPos pos) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.StaticCache2D#get");
     }
 }

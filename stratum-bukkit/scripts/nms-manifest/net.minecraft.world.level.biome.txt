@@ -1,9 +1,12 @@
 //// Biome.java
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.attribute.EnvironmentAttributeMap;
@@ -17,9 +20,10 @@ public final class Biome {
     public static final Codec<HolderSet<Biome>> LIST_CODEC;
     public static final Noise FROZEN_TEMPERATURE_NOISE;
     public static final Noise BIOME_INFO_NOISE;
-    private Biome(ClimateSettings climateSettings, EnvironmentAttributeMap attributes, BiomeSpecialEffects specialEffects, BiomeGenerationSettings generationSettings);
+    public static void validateRegistry(Registry<Biome> registry, Map<ResourceKey<?>, Exception> loadingErrors);
+    private Biome(Biome.ClimateSettings climateSettings, EnvironmentAttributeMap attributes, BiomeSpecialEffects specialEffects, BiomeGenerationSettings generationSettings);
     public boolean hasPrecipitation();
-    public Precipitation getPrecipitationAt(BlockPos pos, int seaLevel);
+    public Biome.Precipitation getPrecipitationAt(BlockPos pos, int seaLevel);
     public boolean shouldFreeze(LevelReader level, BlockPos pos);
     public boolean shouldFreeze(LevelReader level, BlockPos pos, boolean checkNeighbors);
     public boolean coldEnoughToSnow(BlockPos pos, int seaLevel);
@@ -34,36 +38,35 @@ public final class Biome {
     public EnvironmentAttributeMap getAttributes();
     public BiomeSpecialEffects getSpecialEffects();
     public int getWaterColor();
-    public static enum Precipitation implements StringRepresentable {
-        NONE, RAIN, SNOW;
-        public static final Codec<Precipitation> CODEC;
-        public String getSerializedName();
-    }
-    public static enum TemperatureModifier implements StringRepresentable {
-        NONE, FROZEN;
-        public static final Codec<TemperatureModifier> CODEC;
-        public abstract float modifyTemperature(BlockPos pos, float baseTemperature);
-        public String getName();
-        public String getSerializedName();
-    }
     public static class BiomeBuilder {
-        public BiomeBuilder();
-        public BiomeBuilder hasPrecipitation(boolean hasPrecipitation);
-        public BiomeBuilder temperature(float temperature);
-        public BiomeBuilder downfall(float downfall);
-        public BiomeBuilder putAttributes(EnvironmentAttributeMap attributes);
-        public BiomeBuilder putAttributes(EnvironmentAttributeMap.Builder attributes);
-        public <Value> BiomeBuilder setAttribute(EnvironmentAttribute<Value> attribute, Value value);
-        public <Value, Parameter> BiomeBuilder modifyAttribute(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Parameter> modifier, Parameter value);
-        public BiomeBuilder specialEffects(BiomeSpecialEffects specialEffects);
-        public BiomeBuilder mobSpawnSettings(MobSpawnSettings mobSpawnSettings);
-        public BiomeBuilder generationSettings(BiomeGenerationSettings generationSettings);
-        public BiomeBuilder temperatureAdjustment(TemperatureModifier temperatureModifier);
+        public Biome.BiomeBuilder hasPrecipitation(boolean hasPrecipitation);
+        public Biome.BiomeBuilder temperature(float temperature);
+        public Biome.BiomeBuilder downfall(float downfall);
+        public Biome.BiomeBuilder putAttributes(EnvironmentAttributeMap attributes);
+        public Biome.BiomeBuilder putAttributes(EnvironmentAttributeMap.Builder attributes);
+        public <Value> Biome.BiomeBuilder setAttribute(EnvironmentAttribute<Value> attribute, Value value);
+        public <Value, Parameter> Biome.BiomeBuilder modifyAttribute(EnvironmentAttribute<Value> attribute, AttributeModifier<Value, Parameter> modifier, Parameter value);
+        public Biome.BiomeBuilder specialEffects(BiomeSpecialEffects specialEffects);
+        public Biome.BiomeBuilder mobSpawnSettings(MobSpawnSettings mobSpawnSettings);
+        public Biome.BiomeBuilder generationSettings(BiomeGenerationSettings generationSettings);
+        public Biome.BiomeBuilder temperatureAdjustment(Biome.TemperatureModifier temperatureModifier);
         public Biome build();
         public String toString();
     }
-    static record ClimateSettings(boolean hasPrecipitation, float temperature, TemperatureModifier temperatureModifier, float downfall) {
-        public static final MapCodec<ClimateSettings> CODEC;
+    record ClimateSettings(boolean hasPrecipitation, float temperature, Biome.TemperatureModifier temperatureModifier, float downfall) {
+        public static final MapCodec<Biome.ClimateSettings> CODEC;
+    }
+    public enum Precipitation implements StringRepresentable {
+        NONE, RAIN, SNOW;
+        public static final Codec<Biome.Precipitation> CODEC;
+        public String getSerializedName();
+    }
+    public enum TemperatureModifier implements StringRepresentable {
+        NONE, FROZEN;
+        public static final Codec<Biome.TemperatureModifier> CODEC;
+        public abstract float modifyTemperature(BlockPos pos, float baseTemperature);
+        public String getName();
+        public String getSerializedName();
     }
 }
 //// BiomeGenerationSettings.java
@@ -85,45 +88,46 @@ public class BiomeGenerationSettings {
     public List<Feature> getBoneMealFeatures();
     public List<HolderSet<PlacedFeature>> features();
     public boolean hasFeature(PlacedFeature feature);
-    public static class PlainBuilder {
-        public PlainBuilder addFeature(GenerationStep.Decoration step, Holder<PlacedFeature> feature);
-        public PlainBuilder addFeature(int index, Holder<PlacedFeature> feature);
-        public PlainBuilder addCarver(Holder<WorldCarver> carver);
-        public BiomeGenerationSettings build();
-    }
-    public static class Builder extends PlainBuilder {
+    public static class Builder extends BiomeGenerationSettings.PlainBuilder {
         public Builder(HolderGetter<PlacedFeature> placedFeatures, HolderGetter<WorldCarver> worldCarvers);
-        public Builder addFeature(GenerationStep.Decoration step, ResourceKey<PlacedFeature> feature);
-        public Builder addCarver(ResourceKey<WorldCarver> carver);
+        public BiomeGenerationSettings.Builder addFeature(GenerationStep.Decoration step, ResourceKey<PlacedFeature> feature);
+        public BiomeGenerationSettings.Builder addCarver(ResourceKey<WorldCarver> carver);
+    }
+    public static class PlainBuilder {
+        public BiomeGenerationSettings.PlainBuilder addFeature(GenerationStep.Decoration step, Holder<PlacedFeature> feature);
+        public BiomeGenerationSettings.PlainBuilder addFeature(int index, Holder<PlacedFeature> feature);
+        public BiomeGenerationSettings.PlainBuilder addCarver(Holder<WorldCarver> carver);
+        public BiomeGenerationSettings build();
     }
 }
 //// BiomeManager.java
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-public class BiomeManager {
-    public static final int CHUNK_CENTER_QUART;
-    public BiomeManager(BiomeResolver noiseBiomeSource, long seed);
+public class BiomeManager implements BiomeResolver, NoiseBiomeResolver {
+    public static final int HALF_QUART = 2;
+    public BiomeManager(NoiseBiomeResolver noiseBiomeSource, long seed);
     public static long obfuscateSeed(long seed);
-    public BiomeManager withDifferentSource(BiomeResolver biomeSource);
-    public Holder<Biome> getBiome(BlockPos pos);
     public Holder<Biome> getBiome(int x, int y, int z);
-    public Holder<Biome> getNoiseBiomeAtPosition(double x, double y, double z);
-    public Holder<Biome> getNoiseBiomeAtPosition(BlockPos blockPos);
-    public Holder<Biome> getNoiseBiomeAtQuart(int quartX, int quartY, int quartZ);
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
+    protected static long prepareFiddleSeed(long seed, int xRandom, int yRandom, int zRandom);
+    protected static long nextFiddleSeed(long seed, long fiddleSeed);
+    protected static double getFiddle(long rval);
 }
 //// BiomeResolver.java
-import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 public interface BiomeResolver {
-    Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
-    default Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius);
+    Holder<Biome> getBiome(int x, int y, int z);
+    default Holder<Biome> getBiome(BlockPos pos);
+    default PalettedContainer<Holder<Biome>> fillSection(PalettedContainerRO<Holder<Biome>> biomes, int minX, int minY, int minZ);
 }
 //// BiomeSource.java
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -140,36 +144,35 @@ public abstract class BiomeSource {
     public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int x, int y, int z, int searchRadius, Predicate<Holder<Biome>> allowed, RandomSource random, RandomState randomState);
     public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(BlockPos origin, int searchRadius, int sampleResolutionHorizontal, int sampleResolutionVertical, Predicate<Holder<Biome>> allowed, RandomState randomState, LevelReader level);
     public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int originX, int originY, int originZ, int searchRadius, int skipSteps, Predicate<Holder<Biome>> allowed, RandomSource random, boolean findClosest, RandomState randomState);
-    public final BiomeResolver createUncachedResolver(RandomState randomState);
-    public final BiomeResolver createCachingResolver(RandomState randomState);
-    public abstract BiomeResolver createResolver(Climate.Sampler sampler);
-    public BiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ, int quartSizeX, int quartSizeY, int quartSizeZ);
-    public void addDebugInfo(List<String> result, BlockPos feetPos, Climate.Sampler sampler);
+    public final NoiseBiomeResolver createUncachedResolver(RandomState randomState);
+    public final NoiseBiomeResolver createCachingResolver(RandomState randomState);
+    public abstract NoiseBiomeResolver createResolver(Climate.Sampler sampler);
+    public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ, int quartSizeX, int quartSizeY, int quartSizeZ);
+    public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler);
 }
 //// BiomeSources.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class BiomeSources {
-    public static MapCodec<? extends BiomeSource> bootstrap(Registry<MapCodec<? extends BiomeSource>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends BiomeSource>> registry);
 }
 //// BiomeSpecialEffects.java
 import com.mojang.serialization.Codec;
 import java.util.Optional;
 import net.minecraft.util.StringRepresentable;
-public record BiomeSpecialEffects(int waterColor, Optional<Integer> foliageColorOverride, Optional<Integer> dryFoliageColorOverride, Optional<Integer> grassColorOverride, GrassColorModifier grassColorModifier) {
+public record BiomeSpecialEffects(int waterColor, Optional<Integer> foliageColorOverride, Optional<Integer> dryFoliageColorOverride, Optional<Integer> grassColorOverride, BiomeSpecialEffects.GrassColorModifier grassColorModifier) {
     public static final Codec<BiomeSpecialEffects> CODEC;
     public static class Builder {
-        public Builder();
-        public Builder waterColor(int waterColor);
-        public Builder foliageColorOverride(int foliageColor);
-        public Builder dryFoliageColorOverride(int dryFoliageColor);
-        public Builder grassColorOverride(int grassColor);
-        public Builder grassColorModifier(GrassColorModifier grassModifier);
+        public BiomeSpecialEffects.Builder waterColor(int waterColor);
+        public BiomeSpecialEffects.Builder foliageColorOverride(int foliageColor);
+        public BiomeSpecialEffects.Builder dryFoliageColorOverride(int dryFoliageColor);
+        public BiomeSpecialEffects.Builder grassColorOverride(int grassColor);
+        public BiomeSpecialEffects.Builder grassColorModifier(BiomeSpecialEffects.GrassColorModifier grassModifier);
         public BiomeSpecialEffects build();
     }
-    public static enum GrassColorModifier implements StringRepresentable {
+    public enum GrassColorModifier implements StringRepresentable {
         NONE, DARK_FOREST, SWAMP;
-        public static final Codec<GrassColorModifier> CODEC;
+        public static final Codec<BiomeSpecialEffects.GrassColorModifier> CODEC;
         public abstract int modifyColor(double x, double z, int baseColor);
         public String getName();
         public String getSerializedName();
@@ -235,6 +238,7 @@ public abstract class Biomes {
     public static final ResourceKey<Biome> LUSH_CAVES;
     public static final ResourceKey<Biome> DEEP_DARK;
     public static final ResourceKey<Biome> SULFUR_CAVES;
+    public static final ResourceKey<Biome> ICE_CAVES;
     public static final ResourceKey<Biome> NETHER_WASTES;
     public static final ResourceKey<Biome> WARPED_FOREST;
     public static final ResourceKey<Biome> CRIMSON_FOREST;
@@ -246,16 +250,27 @@ public abstract class Biomes {
     public static final ResourceKey<Biome> SMALL_END_ISLANDS;
     public static final ResourceKey<Biome> END_BARRENS;
 }
+//// CachedChunkBiomeResolver.java
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
+public class CachedChunkBiomeResolver implements BiomeResolver {
+    public CachedChunkBiomeResolver(ChunkAccess chunk, NoiseBiomeResolver noiseBiomeResolver, long biomeZoomSeed);
+    public void fill(NoiseBiomeResolver noiseBiomeResolver, long seed);
+    public PalettedContainer<Holder<Biome>> fillSection(PalettedContainerRO<Holder<Biome>> biomes, int minX, int minY, int minZ);
+    public Holder<Biome> getBiome(int x, int y, int z);
+}
 //// CheckerboardColumnBiomeSource.java
 import com.mojang.serialization.MapCodec;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-public class CheckerboardColumnBiomeSource extends BiomeSource implements BiomeResolver {
+public class CheckerboardColumnBiomeSource extends BiomeSource implements NoiseBiomeResolver {
     public static final MapCodec<CheckerboardColumnBiomeSource> CODEC;
     public CheckerboardColumnBiomeSource(HolderSet<Biome> allowedBiomes, int size);
     protected Stream<Holder<Biome>> collectPossibleBiomes();
-    public BiomeResolver createResolver(Climate.Sampler sampler);
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler);
     protected MapCodec<CheckerboardColumnBiomeSource> codec();
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
 }
@@ -267,66 +282,66 @@ import java.util.List;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
 public class Climate {
     protected static final int PARAMETER_COUNT = 7;
-    public static TargetPoint target(float temperature, float humidity, float continentalness, float erosion, float depth, float weirdness);
-    public static ParameterPoint parameters(float temperature, float humidity, float continentalness, float erosion, float depth, float weirdness, float offset);
-    public static ParameterPoint parameters(Parameter temperature, Parameter humidity, Parameter continentalness, Parameter erosion, Parameter depth, Parameter weirdness, float offset);
+    public static Climate.TargetPoint target(float temperature, float humidity, float continentalness, float erosion, float depth, float weirdness);
+    public static Climate.ParameterPoint parameters(float temperature, float humidity, float continentalness, float erosion, float depth, float weirdness, float offset);
+    public static Climate.ParameterPoint parameters(Climate.Parameter temperature, Climate.Parameter humidity, Climate.Parameter continentalness, Climate.Parameter erosion, Climate.Parameter depth, Climate.Parameter weirdness, float offset);
     public static long quantizeCoord(float coord);
     public static float unquantizeCoord(long coord);
+    interface DistanceMetric<T> {
+        long distance(Climate.RTree.Node<T> node, long[] target);
+    }
+    public record Parameter(long min, long max) {
+        public static final Codec<Climate.Parameter> CODEC;
+        public static Climate.Parameter point(float min);
+        public static Climate.Parameter span(float min, float max);
+        public static Climate.Parameter span(Climate.Parameter min, Climate.Parameter max);
+        public String toString();
+        public long distance(long target);
+        public Climate.Parameter span(Climate. Parameter other);
+    }
+    public static class ParameterList<T> {
+        public static <T> Codec<Climate.ParameterList<T>> codec(MapCodec<T> valueCodec);
+        public ParameterList(List<Pair<Climate.ParameterPoint, T>> values);
+        private ParameterList(List<Pair<Climate.ParameterPoint, T>> values, int childrenPerNode);
+        public Climate.ParameterList<T> rebuildWithChildrenPerNode(int childrenPerNode);
+        public List<Pair<Climate.ParameterPoint, T>> values();
+        public T findValue(Climate.TargetPoint target);
+        public T findValueBruteForce(Climate.TargetPoint target);
+        public T findValueIndex(Climate.TargetPoint target);
+        protected T findValueIndex(Climate.TargetPoint target, Climate.DistanceMetric<T> distanceMetric);
+    }
+    public record ParameterPoint(Climate.Parameter temperature, Climate.Parameter humidity, Climate.Parameter continentalness, Climate.Parameter erosion, Climate.Parameter depth, Climate.Parameter weirdness, long offset) {
+        public static final Codec<Climate.ParameterPoint> CODEC;
+        public long fitness(Climate.TargetPoint target);
+        List<Climate.Parameter> parameterSpace();
+    }
     protected static final class RTree<T> {
-        private RTree(Node<T> root);
-        public static <T> RTree<T> create(List<Pair<ParameterPoint, T>> values);
-        public static <T> RTree<T> create(List<Pair<ParameterPoint, T>> values, int childrenPerNode);
-        public T search(TargetPoint target, DistanceMetric<T> distanceMetric);
+        private RTree(Climate.RTree.Node<T> root);
+        public static <T> Climate.RTree<T> create(List<Pair<Climate.ParameterPoint, T>> values);
+        public static <T> Climate.RTree<T> create(List<Pair<Climate.ParameterPoint, T>> values, int childrenPerNode);
+        public T search(Climate.TargetPoint target, Climate.DistanceMetric<T> distanceMetric);
+        static final class Leaf<T> extends Climate.RTree.Node<T> {
+            private Leaf(Climate.ParameterPoint parameterPoint, T value);
+            protected Climate.RTree.Leaf<T> search(long[] target, Climate.RTree. Leaf<T> candidate, Climate.DistanceMetric<T> distanceMetric);
+        }
         static abstract class Node<T> {
-            protected final Parameter[] parameterSpace;
-            protected Node(List<Parameter> parameterSpace);
-            protected abstract Leaf<T> search(long[] target, Leaf<T> candidate, DistanceMetric<T> distanceMetric);
+            protected final Climate.Parameter[] parameterSpace;
+            protected Node(List<Climate.Parameter> parameterSpace);
+            protected abstract Climate.RTree.Leaf<T> search(long[] target, Climate.RTree. Leaf<T> candidate, Climate.DistanceMetric<T> distanceMetric);
             protected long distance(long[] target);
             public String toString();
         }
-        static final class Leaf<T> extends Node<T> {
-            private Leaf(ParameterPoint parameterPoint, T value);
-            protected Leaf<T> search(long[] target, Leaf<T> candidate, DistanceMetric<T> distanceMetric);
-        }
-        static final class SubTree<T> extends Node<T> {
-            public SubTree(List<? extends Node<T>> children);
-            public SubTree(List<Parameter> parameterSpace, List<? extends Node<T>> children);
-            protected Leaf<T> search(long[] target, Leaf<T> candidate, DistanceMetric<T> distanceMetric);
+        static final class SubTree<T> extends Climate.RTree.Node<T> {
+            public SubTree(List<? extends Climate.RTree.Node<T>> children);
+            public SubTree(List<Climate.Parameter> parameterSpace, List<? extends Climate.RTree.Node<T>> children);
+            protected Climate.RTree.Leaf<T> search(long[] target, Climate.RTree. Leaf<T> candidate, Climate.DistanceMetric<T> distanceMetric);
         }
     }
-    public static class ParameterList<T> {
-        public static <T> Codec<ParameterList<T>> codec(MapCodec<T> valueCodec);
-        public ParameterList(List<Pair<ParameterPoint, T>> values);
-        private ParameterList(List<Pair<ParameterPoint, T>> values, int childrenPerNode);
-        public ParameterList<T> rebuildWithChildrenPerNode(int childrenPerNode);
-        public List<Pair<ParameterPoint, T>> values();
-        public T findValue(TargetPoint target);
-        public T findValueBruteForce(TargetPoint target);
-        public T findValueIndex(TargetPoint target);
-        protected T findValueIndex(TargetPoint target, DistanceMetric<T> distanceMetric);
+    public record Sampler(DensitySampler.Bound temperature, DensitySampler.Bound humidity, DensitySampler.Bound continentalness, DensitySampler.Bound erosion, DensitySampler.Bound depth, DensitySampler.Bound weirdness) {
+        public Climate.TargetPoint sample(int quartX, int quartY, int quartZ);
     }
-    public static record TargetPoint(long temperature, long humidity, long continentalness, long erosion, long depth, long weirdness) {
+    public record TargetPoint(long temperature, long humidity, long continentalness, long erosion, long depth, long weirdness) {
         long[] toParameterArray();
-    }
-    public static record ParameterPoint(Parameter temperature, Parameter humidity, Parameter continentalness, Parameter erosion, Parameter depth, Parameter weirdness, long offset) {
-        public static final Codec<ParameterPoint> CODEC;
-        public long fitness(TargetPoint target);
-        List<Parameter> parameterSpace();
-    }
-    public static record Parameter(long min, long max) {
-        public static final Codec<Parameter> CODEC;
-        public static Parameter point(float min);
-        public static Parameter span(float min, float max);
-        public static Parameter span(Parameter min, Parameter max);
-        public String toString();
-        public long distance(long target);
-        public Parameter span(Parameter other);
-    }
-    public static record Sampler(DensitySampler.Bound temperature, DensitySampler.Bound humidity, DensitySampler.Bound continentalness, DensitySampler.Bound erosion, DensitySampler.Bound depth, DensitySampler.Bound weirdness) {
-        public TargetPoint sample(int quartX, int quartY, int quartZ);
-    }
-    interface DistanceMetric<T> {
-        long distance(RTree.Node<T> node, long[] target);
     }
 }
 //// FeatureSorter.java
@@ -336,8 +351,8 @@ import java.util.function.ToIntFunction;
 import net.minecraft.core.HolderSet;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 public class FeatureSorter {
-    public static <T> List<StepFeatureData> buildFeaturesPerStep(List<T> featureSources, Function<T, List<HolderSet<PlacedFeature>>> featureGetter, boolean tryReducingError);
-    public static record StepFeatureData(List<PlacedFeature> features, ToIntFunction<PlacedFeature> indexMapping) {
+    public static <T> List<FeatureSorter.StepFeatureData> buildFeaturesPerStep(List<T> featureSources, Function<T, List<HolderSet<PlacedFeature>>> featureGetter, boolean tryReducingError);
+    public record StepFeatureData(List<PlacedFeature> features, ToIntFunction<PlacedFeature> indexMapping) {
         private StepFeatureData(List<PlacedFeature> features);
     }
 }
@@ -352,12 +367,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.RandomState;
-public class FixedBiomeSource extends BiomeSource implements BiomeResolver {
+public class FixedBiomeSource extends BiomeSource implements NoiseBiomeResolver {
     public static final MapCodec<FixedBiomeSource> CODEC;
     public FixedBiomeSource(Holder<Biome> biome);
     protected Stream<Holder<Biome>> collectPossibleBiomes();
     protected MapCodec<FixedBiomeSource> codec();
-    public BiomeResolver createResolver(Climate.Sampler sampler);
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler);
     public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
     public Pair<BlockPos, Holder<Biome>> findBiomeHorizontal(int originX, int originY, int originZ, int r, int skipStep, Predicate<Holder<Biome>> allowed, RandomSource random, boolean findClosest, RandomState randomState);
     public Pair<BlockPos, Holder<Biome>> findClosestBiome3d(BlockPos origin, int searchRadius, int sampleResolutionHorizontal, int sampleResolutionVertical, Predicate<Holder<Biome>> allowed, RandomState randomState, LevelReader level);
@@ -374,40 +389,39 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 public class MobSpawnSettings {
     public static final float DEFAULT_CREATURE_WORLD_GEN_SPAWN_PROBABILITY = 0.1F;
-    public static final WeightedList<SpawnerData> EMPTY_MOB_LIST;
+    public static final WeightedList<MobSpawnSettings.SpawnerData> EMPTY_MOB_LIST;
     public static final MobSpawnSettings EMPTY;
     public static final MobSpawnSettings NO_SPAWNS;
     public static final Codec<MobSpawnSettings> CODEC;
-    private MobSpawnSettings(Map<MobCategory, WeightedList<SpawnerData>> spawnsByCategory, Map<EntityType<?>, MobSpawnCost> mobSpawnCosts);
-    public WeightedList<SpawnerData> getMobsToSpawn(MobCategory category);
-    public WeightedList<SpawnerData> getMobsInCategory(MobCategory category);
+    private MobSpawnSettings(Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>> spawnsByCategory, Map<EntityType<?>, MobSpawnSettings.MobSpawnCost> mobSpawnCosts);
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsToSpawn(MobCategory category);
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsInCategory(MobCategory category);
     public Set<MobCategory> definedCategories();
-    public MobSpawnCost getMobSpawnCost(EntityType<?> type);
-    public Map<EntityType<?>, MobSpawnCost> allSpawnCosts();
-    public static record SpawnerData(EntityType<?> type, IntProvider count) {
-        public static final MapCodec<SpawnerData> CODEC;
-        public SpawnerData(EntityType<?> type, IntProvider count);
-        public String toString();
-    }
-    public static record MobSpawnCost(double energyBudget, double charge) {
-        public static final Codec<MobSpawnCost> CODEC;
-    }
+    public MobSpawnSettings. MobSpawnCost getMobSpawnCost(EntityType<?> type);
+    public Map<EntityType<?>, MobSpawnSettings.MobSpawnCost> allSpawnCosts();
     public static class Builder {
-        public Builder addSpawn(EntityType<?> type, int weight, int minCount, int maxCount);
-        public Builder addSpawn(EntityType<?> type, int weight, IntProvider count);
-        public Builder addSpawn(EntityType<?> type, MobCategory category, int weight, IntProvider count);
-        public Builder addAllSpawns(MobCategory category, WeightedList<SpawnerData> spawns);
-        public Builder noSpawns(MobCategory category);
-        public Builder dontOverride(MobCategory category);
-        public Builder addMobSpawnCost(EntityType<?> type, double charge, double energyBudget);
-        public Builder addAllCosts(Map<EntityType<?>, MobSpawnCost> costs);
+        public MobSpawnSettings.Builder addSpawn(EntityType<?> type, int weight, int minCount, int maxCount);
+        public MobSpawnSettings.Builder addSpawn(EntityType<?> type, int weight, IntProvider count);
+        public MobSpawnSettings.Builder addSpawn(EntityType<?> type, MobCategory category, int weight, IntProvider count);
+        public MobSpawnSettings.Builder addAllSpawns(MobCategory category, WeightedList<MobSpawnSettings.SpawnerData> spawns);
+        public MobSpawnSettings.Builder noSpawns(MobCategory category);
+        public MobSpawnSettings.Builder dontOverride(MobCategory category);
+        public MobSpawnSettings.Builder addMobSpawnCost(EntityType<?> type, double charge, double energyBudget);
+        public MobSpawnSettings.Builder addAllCosts(Map<EntityType<?>, MobSpawnSettings.MobSpawnCost> costs);
         public MobSpawnSettings build();
+    }
+    public record MobSpawnCost(double energyBudget, double charge) {
+        public static final Codec<MobSpawnSettings.MobSpawnCost> CODEC;
+    }
+    public record SpawnerData(EntityType<?> type, IntProvider count) {
+        public static final MapCodec<MobSpawnSettings.SpawnerData> CODEC;
+        public String toString();
     }
 }
 //// MultiNoiseBiomeSource.java
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -421,10 +435,10 @@ public class MultiNoiseBiomeSource extends BiomeSource {
     protected Stream<Holder<Biome>> collectPossibleBiomes();
     protected MapCodec<MultiNoiseBiomeSource> codec();
     public boolean stable(ResourceKey<MultiNoiseBiomeSourceParameterList> expected);
-    public BiomeResolver createResolver(Climate.Sampler sampler);
-    public BiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ, int quartSizeX, int quartSizeY, int quartSizeZ);
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler);
+    public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minQuartX, int minQuartY, int minQuartZ, int quartSizeX, int quartSizeY, int quartSizeZ);
     public Holder<Biome> getNoiseBiome(Climate.TargetPoint target);
-    public void addDebugInfo(List<String> result, BlockPos feetPos, Climate.Sampler sampler);
+    public void addDebugInfo(BiConsumer<String, String> addFact, BlockPos feetPos, Climate.Sampler sampler);
 }
 //// MultiNoiseBiomeSourceParameterList.java
 import com.mojang.serialization.Codec;
@@ -438,13 +452,13 @@ import net.minecraft.resources.ResourceKey;
 public class MultiNoiseBiomeSourceParameterList {
     public static final Codec<MultiNoiseBiomeSourceParameterList> DIRECT_CODEC;
     public static final Codec<Holder<MultiNoiseBiomeSourceParameterList>> CODEC;
-    public MultiNoiseBiomeSourceParameterList(Preset preset, HolderGetter<Biome> biomes);
+    public MultiNoiseBiomeSourceParameterList(MultiNoiseBiomeSourceParameterList.Preset preset, HolderGetter<Biome> biomes);
     public Climate.ParameterList<Holder<Biome>> parameters();
-    public static Map<Preset, Climate.ParameterList<ResourceKey<Biome>>> knownPresets();
-    public static record Preset(Identifier id, SourceProvider provider) {
-        public static final Preset NETHER;
-        public static final Preset OVERWORLD;
-        public static final Codec<Preset> CODEC;
+    public static Map<MultiNoiseBiomeSourceParameterList.Preset, Climate.ParameterList<ResourceKey<Biome>>> knownPresets();
+    public record Preset(Identifier id, MultiNoiseBiomeSourceParameterList.Preset.SourceProvider provider) {
+        public static final MultiNoiseBiomeSourceParameterList.Preset NETHER;
+        public static final MultiNoiseBiomeSourceParameterList.Preset OVERWORLD;
+        public static final Codec<MultiNoiseBiomeSourceParameterList.Preset> CODEC;
         public Stream<ResourceKey<Biome>> usedBiomes();
         interface SourceProvider {
             <T> Climate.ParameterList<T> apply(Function<ResourceKey<Biome>, T> lookup);
@@ -458,6 +472,31 @@ public class MultiNoiseBiomeSourceParameterLists {
     public static final ResourceKey<MultiNoiseBiomeSourceParameterList> NETHER;
     public static final ResourceKey<MultiNoiseBiomeSourceParameterList> OVERWORLD;
     public static void bootstrap(BootstrapContext<MultiNoiseBiomeSourceParameterList> context);
+}
+//// NoiseBiomeChunk.java
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
+public class NoiseBiomeChunk implements NoiseBiomeResolver {
+    public NoiseBiomeChunk(LevelHeightAccessor levelHeightAccessor, ChunkPos pos, PalettedContainerFactory containerFactory);
+    private NoiseBiomeChunk(ChunkPos pos, LevelHeightAccessor levelHeightAccessor, PalettedContainerRO<Holder<Biome>>[] noiseBiomeSections);
+    public void fillSections(PalettedContainerFactory containerFactory, NoiseBiomeResolver noiseBiomeResolver, LevelHeightAccessor heightAccessor);
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
+    public PalettedContainerRO<Holder<Biome>> getSection(int y);
+    public static class Builder {
+        public Builder(LevelHeightAccessor levelHeight, ChunkPos pos);
+        public NoiseBiomeChunk.Builder addSection(int sectionY, PalettedContainerRO<Holder<Biome>> biomes);
+        public NoiseBiomeChunk build(PalettedContainerFactory containerFactory);
+    }
+}
+//// NoiseBiomeResolver.java
+import java.util.Set;
+import net.minecraft.core.Holder;
+public interface NoiseBiomeResolver {
+    Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ);
+    default Set<Holder<Biome>> getBiomesWithin(int x, int y, int z, int radius);
 }
 //// OverworldBiomeBuilder.java
 import com.mojang.datafixers.util.Pair;
@@ -476,7 +515,6 @@ public final class OverworldBiomeBuilder {
     public static final float FAR_INLAND_START = 0.3F;
     public static final float EROSION_INDEX_1_START = -0.78F;
     public static final float EROSION_INDEX_2_START = -0.375F;
-    public OverworldBiomeBuilder();
     public List<SpawnTargetPoint> spawnTarget(OverworldFunctionSet<Holder<DensityFunction>> functions, Holder<DensityFunction> weirdness);
     void addBiomes(Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> biomes);
     public static DensityFunction deepDarkRegion(DensityFunction erosion, DensityFunction depth);
@@ -503,5 +541,5 @@ public class TheEndBiomeSource extends BiomeSource {
     private TheEndBiomeSource(Holder<Biome> end, Holder<Biome> highlands, Holder<Biome> midlands, Holder<Biome> islands, Holder<Biome> barrens);
     protected Stream<Holder<Biome>> collectPossibleBiomes();
     protected MapCodec<TheEndBiomeSource> codec();
-    public BiomeResolver createResolver(Climate.Sampler sampler);
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler);
 }

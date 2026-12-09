@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.WritableRegistry;
 public interface EnchantmentLocationBasedEffect {
     Codec<EnchantmentLocationBasedEffect> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect.class, "CODEC");
     static MapCodec<? extends EnchantmentLocationBasedEffect> bootstrap(Registry<MapCodec<? extends EnchantmentLocationBasedEffect>> registry) {
@@ -36,4 +37,6 @@ public interface EnchantmentLocationBasedEffect {
     default void onDeactivated(EnchantedItemInUse item, Entity entity, Vec3 position, int level) {
     }
     MapCodec<? extends EnchantmentLocationBasedEffect> codec();
+    static void bootstrap(WritableRegistry<MapCodec<? extends EnchantmentLocationBasedEffect>> registry) {
+    }
 }

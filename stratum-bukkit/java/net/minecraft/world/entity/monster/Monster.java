@@ -81,4 +81,7 @@ public abstract class Monster extends PathfinderMob implements Enemy {
     public ItemStack getProjectile(ItemStack heldWeapon) {
         return super.getProjectile(heldWeapon);
     }
+    public static boolean checkColdVariantSpawnRules(EntityType<? extends Monster> type, ServerLevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random) {
+        return true;
+    }
 }

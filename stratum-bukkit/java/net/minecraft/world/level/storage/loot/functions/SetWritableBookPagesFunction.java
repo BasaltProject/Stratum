@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetWritableBookPagesFunction extends LootItemConditionalFunction {
     private final List<Filterable<String>> pages;
     private final ListOperation pageOperation;
@@ -28,5 +29,8 @@ public class SetWritableBookPagesFunction extends LootItemConditionalFunction {
     }
     public MapCodec<SetWritableBookPagesFunction> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

@@ -64,7 +64,7 @@ public final class PacketCodec {
         }
     }
     public static Object fromNative(int id, byte[] body) {
-        if (id == 0x65) {
+        if (id == PacketIds.clientbound("set_entity_data")) {
             ByteBuf in = io.netty.buffer.Unpooled.wrappedBuffer(body);
             try {
                 return net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket.read(in);

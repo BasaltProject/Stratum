@@ -1,10 +1,9 @@
 //// Parrot.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -41,7 +40,7 @@ public class Parrot extends ShoulderRidingEntity {
     public float oFlap;
     public Parrot(EntityType<? extends Parrot> type, Level level);
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData groupData);
-    protected boolean canBeABaby();
+    public boolean canBeABaby();
     protected void registerGoals();
     public static AttributeSupplier.Builder createAttributes();
     protected PathNavigation createNavigation(Level level);
@@ -52,7 +51,7 @@ public class Parrot extends ShoulderRidingEntity {
     public InteractionResult mobInteract(Player player, InteractionHand hand);
     public boolean isFood(ItemStack itemStack);
     public static boolean checkParrotSpawnRules(EntityType<Parrot> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean canMate(Animal partner);
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner);
     public SoundEvent getAmbientSound();
@@ -68,7 +67,7 @@ public class Parrot extends ShoulderRidingEntity {
     public boolean isPushable();
     protected void doPush(Entity entity);
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
-    public Variant getVariant();
+    public Parrot.Variant getVariant();
     public <T> T get(DataComponentType<? extends T> type);
     protected void applyImplicitComponents(DataComponentGetter components);
     protected <T> boolean applyImplicitComponent(DataComponentType<T> type, T value);
@@ -79,19 +78,19 @@ public class Parrot extends ShoulderRidingEntity {
     protected boolean omnidirectionalAirMover();
     protected boolean canFlyToOwner();
     public Vec3 getLeashOffset();
-    public static enum Variant implements StringRepresentable {
-        RED_BLUE, BLUE, GREEN, YELLOW_BLUE, GRAY;
-        public static final Variant DEFAULT;
-        public static final Codec<Variant> CODEC;
-        public static final Codec<Variant> LEGACY_CODEC;
-        public static final StreamCodec<ByteBuf, Variant> STREAM_CODEC;
-        public int getId();
-        public static Variant byId(int id);
-        public String getSerializedName();
-    }
     static class ParrotWanderGoal extends WaterAvoidingRandomFlyingGoal {
         public ParrotWanderGoal(PathfinderMob mob, double speedModifier);
         protected Vec3 getPosition();
+    }
+    public enum Variant implements StringRepresentable {
+        RED_BLUE, BLUE, GREEN, YELLOW_BLUE, GRAY;
+        public static final Parrot.Variant DEFAULT;
+        public static final EnumStreamCodec<Parrot.Variant> STREAM_CODEC;
+        public static final Codec<Parrot.Variant> CODEC;
+        public static final Codec<Parrot.Variant> LEGACY_CODEC;
+        public int getId();
+        public static Parrot.Variant byId(int id);
+        public String getSerializedName();
     }
 }
 //// ShoulderRidingEntity.java

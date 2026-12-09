@@ -101,4 +101,9 @@ public class ServerCommonPacketListenerImpl implements ServerCommonPacketListene
     protected CommonListenerCookie createCookie(ClientInformation clientInformation) {
         return new CommonListenerCookie(playerProfile(), latency(), clientInformation, cookie != null && cookie.transferred());
     }
+    public void disconnectForShutdown() {
+    }
+    public ClientDebugInfo debugInfo() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.network.ServerCommonPacketListenerImpl#debugInfo");
+    }
 }

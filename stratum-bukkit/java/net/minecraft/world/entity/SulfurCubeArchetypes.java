@@ -18,4 +18,5 @@ public class SulfurCubeArchetypes {
     public static void bootstrap(BootstrapContext<SulfurCubeArchetype> context) {
         // the archetypes come from the extracted datapack, so there is nothing for a bootstrap to add
     }
+    public static final ResourceKey<SulfurCubeArchetype> COLD = null;
 }

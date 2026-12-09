@@ -12,7 +12,7 @@ public class GossipContainer {
     public static final Codec<GossipContainer> CODEC;
     public static final int DISCARD_THRESHOLD = 2;
     public GossipContainer();
-    private GossipContainer(List<GossipEntry> entries);
+    private GossipContainer(List<GossipContainer.GossipEntry> entries);
     public Map<UUID, Object2IntMap<GossipType>> getGossipEntries();
     public void decay();
     public int transferFrom(GossipContainer source, RandomSource random, int maxCount);
@@ -25,17 +25,17 @@ public class GossipContainer {
     public void clear();
     public void putAll(GossipContainer container);
     public GossipContainer copy();
-    static record GossipEntry(UUID target, GossipType type, int value) {
-        public static final Codec<GossipEntry> CODEC;
-        public int weightedValue();
-    }
     static class EntityGossips {
         public int weightedValue(Predicate<GossipType> types);
-        public Stream<GossipEntry> unpack(UUID target);
+        public Stream<GossipContainer.GossipEntry> unpack(UUID target);
         public void decay();
         public boolean isEmpty();
         public void makeSureValueIsntTooLowOrTooHigh(GossipType type);
         public void remove(GossipType type);
+    }
+    record GossipEntry(UUID target, GossipType type, int value) {
+        public static final Codec<GossipContainer.GossipEntry> CODEC;
+        public int weightedValue();
     }
 }
 //// GossipType.java

@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.monster.creaking;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -198,7 +199,7 @@ public class Creaking extends Monster {
     public float getWalkTargetValue(BlockPos pos, LevelReader level) {
         return super.getWalkTargetValue(pos, level);
     }
-    class CreakingLookControl extends LookControl {
+    class CreakingLookControl extends StandardLookControl {
         public CreakingLookControl(Creaking creaking) {
             super(creaking);
         }

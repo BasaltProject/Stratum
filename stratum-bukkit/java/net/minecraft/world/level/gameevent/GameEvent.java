@@ -101,7 +101,7 @@ public record GameEvent(int notificationRadius) {
         }
     }
 
-    public static final class ListenerInfo implements Comparable<ListenerInfo> {
+    public static final class ListenerInfo implements Comparable<GameEvent.ListenerInfo> {
         private final Holder<GameEvent> gameEvent;
         private final Vec3 source;
         private final Context context;

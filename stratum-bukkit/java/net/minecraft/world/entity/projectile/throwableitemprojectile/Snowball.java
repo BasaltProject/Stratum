@@ -26,4 +26,7 @@ public class Snowball extends ThrowableItemProjectile {
         }
     protected void onHit(HitResult hitResult) {
         }
+    protected int getDamage(EntityHitResult hitResult) {
+        return 0;
+    }
 }

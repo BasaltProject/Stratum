@@ -52,4 +52,10 @@ public class KeybindContents implements ComponentContents {
     public MapCodec<KeybindContents> codec() {
         return MAP_CODEC;
     }
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+        return java.util.Optional.empty();
+    }
 }

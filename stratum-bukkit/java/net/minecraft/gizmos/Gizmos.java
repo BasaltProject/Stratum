@@ -91,4 +91,7 @@ public class Gizmos {
             }
         }
     }
+    public static GizmoProperties circle(Vec3 pos, float radius, CircleGizmo.Plane plane, GizmoStyle style) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.gizmos.Gizmos#circle");
+    }
 }

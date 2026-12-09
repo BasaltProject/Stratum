@@ -4,10 +4,10 @@ import java.util.Optional;
 import net.minecraft.resources.Identifier;
 public record MethodInfo<Params, Result>(String description, Optional<ParamInfo<Params>> params, Optional<ResultInfo<Result>> result) {
     public MethodInfo(String description, ParamInfo<Params> paramInfo, ResultInfo<Result> resultInfo);
-    public Named<Params, Result> named(Identifier name);
-    public static record Named<Params, Result>(Identifier name, MethodInfo<Params, Result> contents) {
-        public static final Codec<Named<?, ?>> CODEC;
-        public static <Params, Result> Codec<Named<Params, Result>> typedCodec();
+    public MethodInfo.Named<Params, Result> named(Identifier name);
+    public record Named<Params, Result>(Identifier name, MethodInfo<Params, Result> contents) {
+        public static final Codec<MethodInfo.Named<?, ?>> CODEC;
+        public static <Params, Result> Codec<MethodInfo.Named<Params, Result>> typedCodec();
     }
 }
 //// ParamInfo.java

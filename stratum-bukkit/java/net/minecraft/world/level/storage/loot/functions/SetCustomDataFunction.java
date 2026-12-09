@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 public class SetCustomDataFunction extends LootItemConditionalFunction {
     private final CompoundTag tag;
     public static final MapCodec<SetCustomDataFunction> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.functions.SetCustomDataFunction.class, "MAP_CODEC");
@@ -25,5 +26,8 @@ public class SetCustomDataFunction extends LootItemConditionalFunction {
     }
     public static LootItemConditionalFunction.Builder<?> setCustomData(CompoundTag value) {
         return simpleBuilder(conditions -> new SetCustomDataFunction(conditions, value));
+    }
+    protected void validateCustom(ValidationContext context) {
+        super.validateCustom(context);
     }
 }

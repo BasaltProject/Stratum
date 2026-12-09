@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.commands.arguments;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.LiteralMessage;
@@ -26,7 +27,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 
-public class ResourceOrTagKeyArgument<T> implements ArgumentType<ResourceOrTagKeyArgument.Result<T>> {
+public class ResourceOrTagKeyArgument<T> implements SerializableArgument.ContextFree<ResourceOrTagKeyArgument.Result<T>> {
+    public static final SerializableArgument.Type<ResourceOrTagKeyArgument<?>> TYPE = new SerializableArgument.Type<>(null, null);
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SerializableArgument.Type type() {
+        return TYPE;
+    }
+
     private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012", "#skeletons", "#minecraft:skeletons");
     private final ResourceKey<? extends Registry<T>> registryKey;
 
@@ -34,8 +43,8 @@ public class ResourceOrTagKeyArgument<T> implements ArgumentType<ResourceOrTagKe
         this.registryKey = registryKey;
     }
 
-    public static <T> ResourceOrTagKeyArgument<T> resourceOrTagKey(ResourceKey<? extends Registry<T>> key) {
-        return new ResourceOrTagKeyArgument<>(key);
+    public static <T> ArgumentType<ResourceOrTagKeyArgument.Result<T>> resourceOrTagKey(ResourceKey<? extends Registry<T>> key) {
+        return new ResourceOrTagKeyArgument<>(key).toBrigadier();
     }
 
     @SuppressWarnings("unchecked")
@@ -59,7 +68,7 @@ public class ResourceOrTagKeyArgument<T> implements ArgumentType<ResourceOrTagKe
         return new ResourceResult<>(ResourceKey.create(registryKey, Identifier.read(reader)));
     }
 
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
         return builder.buildFuture();
     }
 

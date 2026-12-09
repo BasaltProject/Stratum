@@ -92,9 +92,35 @@ public interface FormattedText {
 
     interface ContentConsumer<T> {
         Optional<T> accept(String contents);
-    }
+            default FormattedText.ContentConsumer<T> bounded(int limit, T terminator) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.chat.FormattedText.ContentConsumer#bounded");
+        }
+}
 
     interface StyledContentConsumer<T> {
         Optional<T> accept(Style style, String contents);
+            default FormattedText.StyledContentConsumer<T> bounded(int limit, T terminator) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.chat.FormattedText.StyledContentConsumer#bounded");
+        }
+}
+    int DEFAULT_MAX_ITERATION = 0;
+    default <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
+    default <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style parentStyle) {
+        return java.util.Optional.empty();
+    }
+    default <T> Optional<T> visit(FormattedText.ContentConsumer<T> output, T terminator) {
+        return java.util.Optional.empty();
+    }
+    default void visitWithoutResult(FormattedText.ContentConsumer<Unit> ouput) {
+    }
+    default <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, T terminator, Style parentStyle) {
+        return java.util.Optional.empty();
+    }
+    default void visitWithoutResult(FormattedText.StyledContentConsumer<Unit> ouput, Style parentStyle) {
+    }
+    default String getString(int limit) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.chat.FormattedText#getString");
     }
 }

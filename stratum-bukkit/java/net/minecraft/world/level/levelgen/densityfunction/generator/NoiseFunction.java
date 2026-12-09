@@ -126,4 +126,7 @@ public record NoiseFunction(Holder<NormalNoise> noise, double xzScale, double yS
         return noise.get(nx, ny, nz);
         }
     }
+    public String getDebugName() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.levelgen.densityfunction.generator.NoiseFunction#getDebugName");
+    }
 }

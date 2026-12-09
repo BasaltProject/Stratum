@@ -8,6 +8,8 @@ import java.util.stream.Stream;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 public record BlockSetType(String name, boolean canOpenByHand, boolean canOpenByWindCharge, boolean canButtonBeActivatedByArrows, PressurePlateSensitivity pressurePlateSensitivity, SoundType soundType, SoundEvent doorClose, SoundEvent doorOpen, SoundEvent trapdoorClose, SoundEvent trapdoorOpen, SoundEvent pressurePlateClickOff, SoundEvent pressurePlateClickOn, SoundEvent buttonClickOff, SoundEvent buttonClickOn) {
     private static final Map<String, BlockSetType> kTypes = new LinkedHashMap<>();
@@ -70,4 +72,5 @@ public record BlockSetType(String name, boolean canOpenByHand, boolean canOpenBy
     public static enum PressurePlateSensitivity {
         EVERYTHING, MOBS;
     }
+    public static final BlockSetType DEFAULT_WOOD = null;
 }

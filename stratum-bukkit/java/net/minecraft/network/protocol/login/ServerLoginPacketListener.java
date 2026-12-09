@@ -10,4 +10,6 @@ public interface ServerLoginPacketListener extends ServerCookiePacketListener {
     void handleKey(ServerboundKeyPacket packet);
     void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket packet);
     void handleLoginAcknowledgement(ServerboundLoginAcknowledgedPacket packet);
+    default void handleOptionsEnabled(ServerboundOptionsAppliedPacket packet) {
+    }
 }

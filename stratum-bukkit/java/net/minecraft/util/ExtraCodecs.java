@@ -59,6 +59,8 @@ import org.joml.Vector3i;
 import org.joml.Vector3ic;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
+import com.google.common.collect.Range;
+import com.mojang.serialization.Codec.ResultFunction;
 
 public class ExtraCodecs {
     public static final Codec<JsonElement> JSON = Codec.PASSTHROUGH.xmap(
@@ -626,5 +628,11 @@ public class ExtraCodecs {
         public Set<V> values() {
             return new HashSet<>(idToValue.values());
         }
+    }
+    public static <T extends Comparable<T>> Codec<T> inRange(Codec<T> raw, Range<T> bounds) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ExtraCodecs#inRange");
+    }
+    public static <K, V> Codec<V> singleKeyDispatch(Codec<K> keyCodec, Function<V, K> keyGetter, Function<K, Codec<V>> valueCodecGetter) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.util.ExtraCodecs#singleKeyDispatch");
     }
 }

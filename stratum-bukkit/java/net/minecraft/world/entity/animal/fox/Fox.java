@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.animal.fox;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -755,7 +756,7 @@ public class Fox extends Animal {
             }
         }
     }
-    public class FoxLookControl extends LookControl {
+    public class FoxLookControl extends StandardLookControl {
         public FoxLookControl() {
             super(Fox.this);
         }

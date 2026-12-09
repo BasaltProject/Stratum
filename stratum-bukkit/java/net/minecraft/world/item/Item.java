@@ -54,6 +54,8 @@ import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProvider;
 import net.minecraft.world.phys.BlockHitResult;
+import java.util.List;
+import net.minecraft.core.dispenser.DispenseBehavior;
 
 public class Item implements ItemLike, FeatureElement {
     private final Identifier key;
@@ -432,7 +434,13 @@ public class Item implements ItemLike, FeatureElement {
         public final Properties loweredMobVisibility(ResourceKey<EntityType<?>>... entityTypeIds) {
             return this;
         }
-    }
+            public Item.Properties spawns(EntityType<?> type) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.Item.Properties#spawns");
+        }
+        public Item.Properties dispensed(ResourceKey<List<DispenseBehavior>> behaviors) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.item.Item.Properties#dispensed");
+        }
+}
     public interface TooltipContext {
         TooltipContext EMPTY = new TooltipContext() {
             public HolderLookup.Provider registries() {

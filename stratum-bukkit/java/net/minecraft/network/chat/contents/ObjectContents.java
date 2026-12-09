@@ -36,4 +36,10 @@ public record ObjectContents(ObjectInfo contents, Optional<Component> fallback) 
     public <T> Optional<T> visit(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
         return output.accept(currentStyle.withFont(contents.fontDescription()), kPlaceholder);
     }
+    public <T> Optional<T> visitUnbounded(FormattedText.ContentConsumer<T> output) {
+        return java.util.Optional.empty();
+    }
+    public <T> Optional<T> visitUnbounded(FormattedText.StyledContentConsumer<T> output, Style currentStyle) {
+        return java.util.Optional.empty();
+    }
 }

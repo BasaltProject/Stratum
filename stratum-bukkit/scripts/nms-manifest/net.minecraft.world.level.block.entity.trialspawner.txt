@@ -12,13 +12,13 @@ public interface PlayerDetector {
     PlayerDetector NO_CREATIVE_PLAYERS;
     PlayerDetector INCLUDING_CREATIVE_PLAYERS;
     PlayerDetector SHEEP;
-    List<UUID> detect(ServerLevel level, EntitySelector selector, BlockPos spawnerPos, double requiredPlayerRange, boolean requireLineOfSight);
-    public interface EntitySelector {
-        EntitySelector SELECT_FROM_LEVEL;
+    List<UUID> detect(ServerLevel level, PlayerDetector.EntitySelector selector, BlockPos spawnerPos, double requiredPlayerRange, boolean requireLineOfSight);
+    interface EntitySelector {
+        PlayerDetector.EntitySelector SELECT_FROM_LEVEL;
         List<? extends Player> getPlayers(ServerLevel level, Predicate<? super Player> selector);
         <T extends Entity> List<T> getEntities(ServerLevel level, EntityTypeTest<Entity, T> type, AABB bb, Predicate<? super T> selector);
-        static EntitySelector onlySelectPlayer(Player player);
-        static EntitySelector onlySelectPlayers(List<Player> players);
+        static PlayerDetector.EntitySelector onlySelectPlayer(Player player);
+        static PlayerDetector.EntitySelector onlySelectPlayers(List<Player> players);
     }
 }
 //// TrialSpawner.java
@@ -40,7 +40,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
 public final class TrialSpawner {
     public static final int DETECT_PLAYER_SPAWN_BUFFER = 40;
-    public TrialSpawner(FullConfig config, StateAccessor stateAccessor, PlayerDetector playerDetector, PlayerDetector.EntitySelector entitySelector);
+    public TrialSpawner(TrialSpawner.FullConfig config, TrialSpawner.StateAccessor stateAccessor, PlayerDetector playerDetector, PlayerDetector.EntitySelector entitySelector);
     public TrialSpawnerConfig activeConfig();
     public TrialSpawnerConfig normalConfig();
     public TrialSpawnerConfig ominousConfig();
@@ -70,17 +70,17 @@ public final class TrialSpawner {
     public void overrideEntityToSpawn(TypedEntityData<EntityType<?>> entityData, Level level);
     public void setPlayerDetector(PlayerDetector playerDetector);
     public void overridePeacefulAndMobSpawnRule();
-    public static enum FlameParticle {
+    public enum FlameParticle {
         NORMAL, OMINOUS;
         public final SimpleParticleType particleType;
-        public static FlameParticle decode(int data);
+        public static TrialSpawner.FlameParticle decode(int data);
         public int encode();
     }
-    public static record FullConfig(Holder<TrialSpawnerConfig> normal, Holder<TrialSpawnerConfig> ominous, int targetCooldownLength, int requiredPlayerRange) {
-        public static final MapCodec<FullConfig> MAP_CODEC;
-        public static final FullConfig DEFAULT;
-        public FullConfig overrideEntity(EntityType<?> type);
-        public FullConfig overrideEntityData(TypedEntityData<EntityType<?>> entityData);
+    public record FullConfig(Holder<TrialSpawnerConfig> normal, Holder<TrialSpawnerConfig> ominous, int targetCooldownLength, int requiredPlayerRange) {
+        public static final MapCodec<TrialSpawner.FullConfig> MAP_CODEC;
+        public static final TrialSpawner.FullConfig DEFAULT;
+        public TrialSpawner.FullConfig overrideEntity(EntityType<?> type);
+        public TrialSpawner.FullConfig overrideEntityData(TypedEntityData<EntityType<?>> entityData);
     }
     public interface StateAccessor {
         void setState(Level level, TrialSpawnerState state);
@@ -104,20 +104,19 @@ public record TrialSpawnerConfig(int spawnRange, float totalMobs, float simultan
     public int calculateTargetTotalMobs(int additionalPlayers);
     public int calculateTargetSimultaneousMobs(int additionalPlayers);
     public long ticksBetweenItemSpawners();
-    public static Builder builder();
+    public static TrialSpawnerConfig.Builder builder();
     public TrialSpawnerConfig withSpawning(EntityType<?> type);
     public TrialSpawnerConfig withSpawning(TypedEntityData<EntityType<?>> entityData);
     public static class Builder {
-        public Builder();
-        public Builder spawnRange(int spawnRange);
-        public Builder totalMobs(float totalMobs);
-        public Builder simultaneousMobs(float simultaneousMobs);
-        public Builder totalMobsAddedPerPlayer(float totalMobsAddedPerPlayer);
-        public Builder simultaneousMobsAddedPerPlayer(float simultaneousMobsAddedPerPlayer);
-        public Builder ticksBetweenSpawn(int ticksBetweenSpawn);
-        public Builder spawnPotentialsDefinition(WeightedList<SpawnData> spawnPotentialsDefinition);
-        public Builder lootTablesToEject(WeightedList<ResourceKey<LootTable>> lootTablesToEject);
-        public Builder itemsToDropWhenOminous(ResourceKey<LootTable> itemsToDropWhenOminous);
+        public TrialSpawnerConfig.Builder spawnRange(int spawnRange);
+        public TrialSpawnerConfig.Builder totalMobs(float totalMobs);
+        public TrialSpawnerConfig.Builder simultaneousMobs(float simultaneousMobs);
+        public TrialSpawnerConfig.Builder totalMobsAddedPerPlayer(float totalMobsAddedPerPlayer);
+        public TrialSpawnerConfig.Builder simultaneousMobsAddedPerPlayer(float simultaneousMobsAddedPerPlayer);
+        public TrialSpawnerConfig.Builder ticksBetweenSpawn(int ticksBetweenSpawn);
+        public TrialSpawnerConfig.Builder spawnPotentialsDefinition(WeightedList<SpawnData> spawnPotentialsDefinition);
+        public TrialSpawnerConfig.Builder lootTablesToEject(WeightedList<ResourceKey<LootTable>> lootTablesToEject);
+        public TrialSpawnerConfig.Builder itemsToDropWhenOminous(ResourceKey<LootTable> itemsToDropWhenOminous);
         public TrialSpawnerConfig build();
     }
 }
@@ -126,8 +125,8 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 public class TrialSpawnerConfigs {
     public static void bootstrap(BootstrapContext<TrialSpawnerConfig> context);
-    static record Keys(ResourceKey<TrialSpawnerConfig> normal, ResourceKey<TrialSpawnerConfig> ominous) {
-        public static Keys of(String id);
+    record Keys(ResourceKey<TrialSpawnerConfig> normal, ResourceKey<TrialSpawnerConfig> ominous) {
+        public static TrialSpawnerConfigs.Keys of(String id);
     }
 }
 //// TrialSpawnerState.java
@@ -147,14 +146,14 @@ public enum TrialSpawnerState implements StringRepresentable {
     public String getSerializedName();
     static class LightLevel {
     }
-    static class SpinningMob {
-    }
     interface ParticleEmission {
-        ParticleEmission NONE;
-        ParticleEmission SMALL_FLAMES;
-        ParticleEmission FLAMES_AND_SMOKE;
-        ParticleEmission SMOKE_INSIDE_AND_TOP_FACE;
+        TrialSpawnerState.ParticleEmission NONE;
+        TrialSpawnerState.ParticleEmission SMALL_FLAMES;
+        TrialSpawnerState.ParticleEmission FLAMES_AND_SMOKE;
+        TrialSpawnerState.ParticleEmission SMOKE_INSIDE_AND_TOP_FACE;
         void emit(Level level, RandomSource random, BlockPos blockPos, boolean isOminous);
+    }
+    static class SpinningMob {
     }
 }
 //// TrialSpawnerStateData.java
@@ -183,8 +182,8 @@ public class TrialSpawnerStateData {
     Optional<ResourceKey<LootTable>> ejectingLootTable;
     double spin;
     double oSpin;
-    public Packed pack();
-    public void apply(Packed packed);
+    public TrialSpawnerStateData.Packed pack();
+    public void apply(TrialSpawnerStateData.Packed packed);
     public void reset();
     public void resetStatistics();
     public boolean hasMobToSpawn(TrialSpawner trialSpawner, RandomSource random);
@@ -203,7 +202,7 @@ public class TrialSpawnerStateData {
     public double getSpin();
     public double getOSpin();
     public WeightedList<ItemStack> getDispensingItems(ServerLevel level, TrialSpawnerConfig config, BlockPos pos);
-    public static record Packed(Set<UUID> detectedPlayers, Set<UUID> currentMobs, long cooldownEndsAt, long nextMobSpawnsAt, int totalMobsSpawned, Optional<SpawnData> nextSpawnData, Optional<ResourceKey<LootTable>> ejectingLootTable) {
-        public static final MapCodec<Packed> MAP_CODEC;
+    public record Packed(Set<UUID> detectedPlayers, Set<UUID> currentMobs, long cooldownEndsAt, long nextMobSpawnsAt, int totalMobsSpawned, Optional<SpawnData> nextSpawnData, Optional<ResourceKey<LootTable>> ejectingLootTable) {
+        public static final MapCodec<TrialSpawnerStateData.Packed> MAP_CODEC;
     }
 }

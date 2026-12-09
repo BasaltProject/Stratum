@@ -26,19 +26,19 @@ public class FallbackResourceManager implements ResourceManager {
     public Map<Identifier, Resource> listResources(String directory, ResourceManager.Selector selector);
     public Map<Identifier, List<Resource>> listResourceStacks(String directory, ResourceManager.Selector selector);
     public Stream<PackResources> listPacks();
+    record EntryStack(Identifier fileLocation, Identifier metadataLocation, List<FallbackResourceManager.ResourceWithSource> fileSources, Map<PackResources, IoSupplier<InputStream>> metaSources) {
+        public EntryStack(Identifier fileLocation);
+    }
     static class LeakedResourceWarningInputStream extends FilterInputStream {
         public LeakedResourceWarningInputStream(InputStream wrapped, Identifier location, String name);
         public void close() throws IOException;
         protected void finalize() throws Throwable;
     }
-    static record EntryStack(Identifier fileLocation, Identifier metadataLocation, List<ResourceWithSource> fileSources, Map<PackResources, IoSupplier<InputStream>> metaSources) {
-        public EntryStack(Identifier fileLocation);
-    }
-    static record PackEntry(String name, PackResources resources, PackResources. Filter filter) {
+    record PackEntry(String name, PackResources resources, PackResources. Filter filter) {
         public void filterAll(Collection<Identifier> collection);
         public boolean isFiltered(Identifier location);
     }
-    static record ResourceWithSource(PackResources source, IoSupplier<InputStream> resource) {
+    record ResourceWithSource(PackResources source, IoSupplier<InputStream> resource) {
     }
 }
 //// IoSupplier.java
@@ -75,19 +75,19 @@ public class MultiPackResourceManager implements CloseableResourceManager {
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 public interface PreparableReloadListener {
-    CompletableFuture<Void> reload(SharedState currentReload, Executor taskExecutor, PreparationBarrier preparationBarrier, Executor reloadExecutor);
-    default void prepareSharedState(SharedState currentReload);
+    CompletableFuture<Void> reload(PreparableReloadListener.SharedState currentReload, Executor taskExecutor, PreparableReloadListener.PreparationBarrier preparationBarrier, Executor reloadExecutor);
+    default void prepareSharedState(PreparableReloadListener.SharedState currentReload);
     default String getName();
-    public static final class StateKey<T> {
+    interface PreparationBarrier {
+        <T> CompletableFuture<T> wait(T t);
     }
-    public static final class SharedState {
+    final class SharedState {
         public SharedState(ResourceManager manager);
         public ResourceManager resourceManager();
-        public <T> void set(StateKey<T> key, T value);
-        public <T> T get(StateKey<T> key);
+        public <T> void set(PreparableReloadListener.StateKey<T> key, T value);
+        public <T> T get(PreparableReloadListener.StateKey<T> key);
     }
-    public interface PreparationBarrier {
-        <T> CompletableFuture<T> wait(T t);
+    final class StateKey<T> {
     }
 }
 //// ProfiledReloadInstance.java
@@ -96,11 +96,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.util.Unit;
-public class ProfiledReloadInstance extends SimpleReloadInstance<State> {
+public class ProfiledReloadInstance extends SimpleReloadInstance<ProfiledReloadInstance.State> {
     public static ReloadInstance of(ResourceManager resourceManager, List<PreparableReloadListener> listeners, Executor taskExecutor, Executor mainThreadExecutor, CompletableFuture<Unit> initialTask);
     private ProfiledReloadInstance(List<PreparableReloadListener> listeners);
-    protected CompletableFuture<List<State>> prepareTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, SimpleReloadInstance.StateFactory<State> stateFactory, CompletableFuture<?> initialTask);
-    public static record State(String name, AtomicLong preparationNanos, AtomicLong preparationCount, AtomicLong reloadNanos, AtomicLong reloadCount) {
+    protected CompletableFuture<List<ProfiledReloadInstance.State>> prepareTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, SimpleReloadInstance.StateFactory<ProfiledReloadInstance.State> stateFactory, CompletableFuture<?> initialTask);
+    public record State(String name, AtomicLong preparationNanos, AtomicLong preparationCount, AtomicLong reloadNanos, AtomicLong reloadCount) {
     }
 }
 //// ReloadInstance.java
@@ -174,19 +174,19 @@ import net.minecraft.server.packs.PackResources;
 public interface ResourceManager extends ResourceProvider {
     Set<String> getNamespaces();
     List<Resource> getResourceStack(Identifier location);
-    Map<Identifier, Resource> listResources(String directory, Selector selector);
-    Map<Identifier, List<Resource>> listResourceStacks(String directory, Selector selector);
+    Map<Identifier, Resource> listResources(String directory, ResourceManager.Selector selector);
+    Map<Identifier, List<Resource>> listResourceStacks(String directory, ResourceManager.Selector selector);
     Stream<PackResources> listPacks();
-    public static enum Empty implements ResourceManager {
+    enum Empty implements ResourceManager {
         INSTANCE;
         public Set<String> getNamespaces();
         public Optional<Resource> getResource(Identifier location);
         public List<Resource> getResourceStack(Identifier location);
-        public Map<Identifier, Resource> listResources(String directory, Selector selector);
-        public Map<Identifier, List<Resource>> listResourceStacks(String directory, Selector selector);
+        public Map<Identifier, Resource> listResources(String directory, ResourceManager.Selector selector);
+        public Map<Identifier, List<Resource>> listResourceStacks(String directory, ResourceManager.Selector selector);
         public Stream<PackResources> listPacks();
     }
-    public interface Selector {
+    interface Selector {
         boolean isIncluded(Identifier resourceId);
     }
 }
@@ -214,7 +214,7 @@ public interface ResourceMetadata {
     static <T> ResourceMetadata of(MetadataSectionType<T> k, T v);
     static <T1, T2> ResourceMetadata of(MetadataSectionType<T1> k1, T1 v1, MetadataSectionType<T2> k2, T2 v2);
     default List<MetadataSectionType.WithValue<?>> getTypedSections(Collection<MetadataSectionType<?>> types);
-    public static class MapBased implements ResourceMetadata {
+    class MapBased implements ResourceMetadata {
         private MapBased(Map<MetadataSectionType<?>, ?> values);
         public <T> Optional<T> getSection(MetadataSectionType<T> serializer);
     }
@@ -265,13 +265,13 @@ import net.minecraft.util.Unit;
 public class SimpleReloadInstance<S> implements ReloadInstance {
     public static ReloadInstance of(ResourceManager resourceManager, List<PreparableReloadListener> listeners, Executor taskExecutor, Executor mainThreadExecutor, CompletableFuture<Unit> initialTask);
     protected SimpleReloadInstance(List<PreparableReloadListener> listeners);
-    protected void startTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, StateFactory<S> stateFactory, CompletableFuture<?> initialTask);
-    protected CompletableFuture<List<S>> prepareTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, StateFactory<S> stateFactory, CompletableFuture<?> initialTask);
+    protected void startTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, SimpleReloadInstance.StateFactory<S> stateFactory, CompletableFuture<?> initialTask);
+    protected CompletableFuture<List<S>> prepareTasks(Executor taskExecutor, Executor mainThreadExecutor, ResourceManager resourceManager, List<PreparableReloadListener> listeners, SimpleReloadInstance.StateFactory<S> stateFactory, CompletableFuture<?> initialTask);
     public CompletableFuture<?> done();
     public float getActualProgress();
     public static ReloadInstance create(ResourceManager resourceManager, List<PreparableReloadListener> listeners, Executor backgroundExecutor, Executor mainThreadExecutor, CompletableFuture<Unit> initialTask, boolean enableProfiling);
     protected interface StateFactory<S> {
-        StateFactory<Void> SIMPLE;
+        SimpleReloadInstance.StateFactory<Void> SIMPLE;
         CompletableFuture<S> create(PreparableReloadListener.SharedState sharedState, PreparableReloadListener.PreparationBarrier previousStep, PreparableReloadListener listener, Executor taskExecutor, Executor reloadExecutor);
     }
 }

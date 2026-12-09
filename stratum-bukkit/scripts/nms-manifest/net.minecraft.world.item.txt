@@ -27,10 +27,13 @@ public class AirItem extends Item {
 }
 //// ArmorStandItem.java
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 public class ArmorStandItem extends Item {
     public ArmorStandItem(Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
+    public static void playSound(Level level, ArmorStand entity);
 }
 //// ArrayItemProvider.java
 import java.util.function.Predicate;
@@ -73,6 +76,7 @@ public class BannerItem extends StandingAndWallBlockItem {
 //// BlockItem.java
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -82,13 +86,14 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 public class BlockItem extends Item {
     public BlockItem(Block block, Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
     public InteractionResult place(BlockPlaceContext placeContext);
-    protected SoundEvent getPlaceSound(BlockState blockState);
+    protected Holder<SoundEvent> getPlaceSound(BlockSoundSet blockSoundSet);
     public BlockPlaceContext updatePlacementContext(BlockPlaceContext context);
     protected BlockState getPlacementState(BlockPlaceContext context);
     protected boolean canPlace(BlockPlaceContext context, BlockState stateForPlacement);
@@ -105,12 +110,10 @@ public class BlockItem extends Item {
 //// BoatItem.java
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 public class BoatItem extends Item {
-    public BoatItem(EntityType<? extends AbstractBoat> entityType, Item.Properties properties);
+    public BoatItem(Item.Properties properties);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
 }
 //// BoneMealItem.java
@@ -138,6 +141,8 @@ import net.minecraft.world.level.Level;
 public class BottleItem extends Item {
     public BottleItem(Item.Properties properties);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
+    public static void playGlassBottleFillSound(Level level, Player player);
+    public static void playGlassBottleFillSound(Level level, Player player, double x, double y, double z);
     protected ItemStack turnBottleIntoItem(ItemStack itemStack, Player player, ItemStack itemStackToTurnInto);
 }
 //// BowItem.java
@@ -175,8 +180,8 @@ public class BrushItem extends Item {
     public ItemUseAnimation getUseAnimation(ItemStack itemStack);
     public int getUseDuration(ItemStack itemStack, LivingEntity user);
     public void onUseTick(Level level, LivingEntity livingEntity, ItemStack itemStack, int ticksRemaining);
-    static record DustParticlesDelta(double xd, double yd, double zd) {
-        public static DustParticlesDelta fromDirection(Vec3 viewVector, Direction hitDirection);
+    record DustParticlesDelta(double xd, double yd, double zd) {
+        public static BrushItem.DustParticlesDelta fromDirection(Vec3 viewVector, Direction hitDirection);
     }
 }
 //// BucketItem.java
@@ -260,73 +265,73 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.ItemLike;
 public class CreativeModeTab {
-    private CreativeModeTab(Row row, int column, Type type, Component displayName, Supplier<ItemStack> iconGenerator, DisplayItemsGenerator displayItemsGenerator);
+    private CreativeModeTab(CreativeModeTab.Row row, int column, CreativeModeTab.Type type, Component displayName, Supplier<ItemStack> iconGenerator, CreativeModeTab.DisplayItemsGenerator displayItemsGenerator);
     public static Identifier createTextureLocation(String name);
-    public static Builder builder(Row row, int column);
+    public static CreativeModeTab.Builder builder(CreativeModeTab.Row row, int column);
     public Component getDisplayName();
     public ItemStack getIconItem();
     public Identifier getBackgroundTexture();
     public boolean showTitle();
     public boolean canScroll();
     public int column();
-    public Row row();
+    public CreativeModeTab.Row row();
     public boolean hasAnyItems();
     public boolean shouldDisplay();
     public boolean isAlignedRight();
-    public Type getType();
-    public void buildContents(ItemDisplayParameters parameters);
+    public CreativeModeTab.Type getType();
+    public void buildContents(CreativeModeTab.ItemDisplayParameters parameters);
     public Collection<ItemStack> getDisplayItems();
     public Collection<ItemStack> getSearchTabDisplayItems();
     public boolean contains(ItemStack stack);
-    public static record ItemDisplayParameters(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider holders) {
-        public boolean needsUpdate(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider holders);
-    }
-    public static enum Type {
-        CATEGORY, INVENTORY, HOTBAR, SEARCH;
-    }
-    public static enum Row {
-        TOP, BOTTOM;
-    }
     public static class Builder {
-        public Builder(Row row, int column);
-        public Builder title(Component displayName);
-        public Builder icon(Supplier<ItemStack> iconGenerator);
-        public Builder displayItems(DisplayItemsGenerator displayItemsGenerator);
-        public Builder alignedRight();
-        public Builder hideTitle();
-        public Builder noScrollBar();
-        protected Builder type(Type type);
-        public Builder backgroundTexture(Identifier backgroundTexture);
+        public Builder(CreativeModeTab.Row row, int column);
+        public CreativeModeTab.Builder title(Component displayName);
+        public CreativeModeTab.Builder icon(Supplier<ItemStack> iconGenerator);
+        public CreativeModeTab.Builder displayItems(CreativeModeTab.DisplayItemsGenerator displayItemsGenerator);
+        public CreativeModeTab.Builder alignedRight();
+        public CreativeModeTab.Builder hideTitle();
+        public CreativeModeTab.Builder noScrollBar();
+        protected CreativeModeTab.Builder type(CreativeModeTab.Type type);
+        public CreativeModeTab.Builder backgroundTexture(Identifier backgroundTexture);
         public CreativeModeTab build();
     }
-    static class ItemDisplayBuilder implements Output {
+    public interface DisplayItemsGenerator {
+        void accept(CreativeModeTab.ItemDisplayParameters parameters, CreativeModeTab.Output output);
+    }
+    static class ItemDisplayBuilder implements CreativeModeTab.Output {
         public final Collection<ItemStack> tabContents;
         public final Set<ItemStack> searchTabContents;
         public ItemDisplayBuilder(CreativeModeTab tab, FeatureFlagSet featureFlagSet);
-        public void accept(ItemStack stack, TabVisibility tabVisibility);
+        public void accept(ItemStack stack, CreativeModeTab.TabVisibility tabVisibility);
     }
-    protected static enum TabVisibility {
-        PARENT_AND_SEARCH_TABS, PARENT_TAB_ONLY, SEARCH_TAB_ONLY;
+    public record ItemDisplayParameters(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider holders) {
+        public boolean needsUpdate(FeatureFlagSet enabledFeatures, boolean hasPermissions, HolderLookup.Provider holders);
     }
     protected interface Output {
-        void accept(ItemStack stack, TabVisibility tabVisibility);
+        void accept(ItemStack stack, CreativeModeTab.TabVisibility tabVisibility);
         default void accept(ItemStack stack);
-        default void accept(ItemLike item, TabVisibility tabVisibility);
+        default void accept(ItemLike item, CreativeModeTab.TabVisibility tabVisibility);
         default void accept(ItemLike item);
-        default void acceptAll(Collection<ItemStack> stacks, TabVisibility tabVisibility);
+        default void acceptAll(Collection<ItemStack> stacks, CreativeModeTab.TabVisibility tabVisibility);
         default void acceptAll(Collection<ItemStack> stacks);
     }
-    public interface DisplayItemsGenerator {
-        void accept(ItemDisplayParameters parameters, Output output);
+    public enum Row {
+        TOP, BOTTOM;
+    }
+    protected enum TabVisibility {
+        PARENT_AND_SEARCH_TABS, PARENT_TAB_ONLY, SEARCH_TAB_ONLY;
+    }
+    public enum Type {
+        CATEGORY, INVENTORY, HOTBAR, SEARCH;
     }
 }
 //// CreativeModeTabs.java
 import java.util.List;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.world.flag.FeatureFlagSet;
 public class CreativeModeTabs {
-    public static CreativeModeTab bootstrap(Registry<CreativeModeTab> registry);
+    public static void bootstrap(WritableRegistry<CreativeModeTab> registry);
     public static void validate();
     public static CreativeModeTab getDefaultTab();
     public static List<CreativeModeTab> tabs();
@@ -366,13 +371,13 @@ public class CrossbowItem extends ProjectileWeaponItem {
     public ItemUseAnimation getUseAnimation(ItemStack itemStack);
     public boolean useOnRelease(ItemStack itemStack);
     public int getDefaultProjectileRange();
-    public static record ChargingSounds(Optional<Holder<SoundEvent>> start, Optional<Holder<SoundEvent>> mid, Optional<Holder<SoundEvent>> end) {
-        public static final Codec<ChargingSounds> CODEC;
-    }
-    public static enum ChargeType implements StringRepresentable {
+    public enum ChargeType implements StringRepresentable {
         NONE, ARROW, ROCKET;
-        public static final Codec<ChargeType> CODEC;
+        public static final Codec<CrossbowItem.ChargeType> CODEC;
         public String getSerializedName();
+    }
+    public record ChargingSounds(Optional<Holder<SoundEvent>> start, Optional<Holder<SoundEvent>> mid, Optional<Holder<SoundEvent>> end) {
+        public static final Codec<CrossbowItem.ChargingSounds> CODEC;
     }
 }
 //// CushionItem.java
@@ -423,43 +428,31 @@ public class DoubleHighBlockItem extends BlockItem {
 }
 //// DyeColor.java
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
 import java.util.List;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.EnumStreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.material.MapColor;
 public enum DyeColor implements StringRepresentable {
     WHITE, ORANGE, MAGENTA, LIGHT_BLUE, YELLOW, LIME, PINK, GRAY, LIGHT_GRAY, CYAN, PURPLE, BLUE, BROWN, GREEN, RED, BLACK;
     public static final List<DyeColor> VALUES;
     public static final StringRepresentable.EnumCodec<DyeColor> CODEC;
-    public static final StreamCodec<ByteBuf, DyeColor> STREAM_CODEC;
+    public static final EnumStreamCodec<DyeColor> STREAM_CODEC;
     public static final Codec<DyeColor> LEGACY_ID_CODEC;
     public int getId();
     public String getName();
-    public int getTextureDiffuseColor();
-    public MapColor getMapColor();
-    public MapColor getTerracottaColor();
-    public int getFireworkColor();
-    public int getTextColor();
     public static DyeColor byId(int id);
     public static DyeColor byName(String name, DyeColor def);
-    public static DyeColor byFireworkColor(int color);
     public String toString();
     public String getSerializedName();
     public static DyeColor getMixedColor(ServerLevel level, DyeColor dyeColor1, DyeColor dyeColor2);
 }
 //// DyeItem.java
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 public class DyeItem extends Item implements SignApplicator {
     public DyeItem(Item.Properties properties);
-    public InteractionResult interactLivingEntity(ItemStack itemStack, Player player, LivingEntity target, InteractionHand type);
     public boolean tryApplyToSign(Level level, SignBlockEntity sign, SignTextSlot slot, ItemStack item, Player player);
 }
 //// EggItem.java
@@ -527,9 +520,9 @@ public class ExperienceBottleItem extends Item implements ProjectileItem {
     public ExperienceBottleItem(Item.Properties properties);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
     public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
-    public ProjectileItem.DispenseConfig createDispenseConfig();
 }
 //// FireChargeItem.java
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
 import net.minecraft.world.InteractionResult;
@@ -539,9 +532,9 @@ import net.minecraft.world.level.Level;
 public class FireChargeItem extends Item implements ProjectileItem {
     public FireChargeItem(Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
+    public static void playSound(Level level, BlockPos pos);
     public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
     public void shoot(Projectile projectile, double xd, double yd, double zd, float pow, float uncertainty);
-    public ProjectileItem.DispenseConfig createDispenseConfig();
 }
 //// FireworkRocketItem.java
 import net.minecraft.core.Direction;
@@ -559,7 +552,6 @@ public class FireworkRocketItem extends Item implements ProjectileItem {
     public InteractionResult useOn(UseOnContext context);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
     public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
-    public ProjectileItem.DispenseConfig createDispenseConfig();
 }
 //// FishingRodItem.java
 import net.minecraft.world.InteractionHand;
@@ -571,11 +563,15 @@ public class FishingRodItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand);
 }
 //// FlintAndSteelItem.java
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 public class FlintAndSteelItem extends Item {
     public FlintAndSteelItem(Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
+    public static void playSound(Level level, BlockPos pos, SoundSource source);
 }
 //// FoodOnAStickItem.java
 import net.minecraft.world.InteractionHand;
@@ -659,8 +655,22 @@ public class HoneycombItem extends Item implements SignApplicator {
     public static Optional<BlockState> getWaxed(BlockState oldState);
     public boolean tryApplyToSign(Level level, SignBlockEntity sign, SignTextSlot slot, ItemStack item, Player player);
     public boolean canApplyToSign(SignText text, ItemStack item, Player player);
-    static record WaxedRecipeGroup(WeatheringCopperCollection<Block> block, Function<Block, Pair<RecipeCategory, String>> recipeIdProvider) {
+    record WaxedRecipeGroup(WeatheringCopperCollection<Block> block, Function<Block, Pair<RecipeCategory, String>> recipeIdProvider) {
     }
+}
+//// IceBallItem.java
+import net.minecraft.core.Direction;
+import net.minecraft.core.Position;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+public class IceBallItem extends Item implements ProjectileItem {
+    public static final float PROJECTILE_SHOOT_POWER = 1.5F;
+    public IceBallItem(Item.Properties properties);
+    public InteractionResult use(Level level, Player player, InteractionHand hand);
+    public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
 }
 //// InkSacItem.java
 import net.minecraft.world.entity.player.Player;
@@ -720,6 +730,7 @@ public interface Instruments {
 }
 //// Item.java
 import com.mojang.serialization.Codec;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -729,6 +740,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentInitializers;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -785,7 +797,7 @@ public class Item implements ItemLike, FeatureElement {
     public static int getId(Item item);
     public static Item byId(int id);
     public static Item byBlock(Block block);
-    public Item(Properties properties);
+    public Item(Item.Properties properties);
     public Holder.Reference<Item> builtInRegistryHolder();
     public DataComponentMap components();
     public int getDefaultMaxStackSize();
@@ -817,7 +829,7 @@ public class Item implements ItemLike, FeatureElement {
     public ItemUseAnimation getUseAnimation(ItemStack itemStack);
     public int getUseDuration(ItemStack itemStack, LivingEntity user);
     public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity entity, int remainingTime);
-    public void appendHoverText(ItemStack itemStack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag tooltipFlag);
+    public void appendHoverText(ItemStack itemStack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag tooltipFlag);
     public Optional<TooltipComponent> getTooltipImage(ItemStack itemStack);
     public final String getDescriptionId();
     public Component getName(ItemStack itemStack);
@@ -829,64 +841,62 @@ public class Item implements ItemLike, FeatureElement {
     public final FeatureFlagSet requiredFeatures();
     public boolean shouldPrintOpWarning(ItemStack stack, Player player);
     public static class Properties {
-        public Properties();
-        public Properties food(FoodProperties foodProperties);
-        public Properties food(FoodProperties foodProperties, Consumable consumable);
-        public Properties villagerFood(int nutrition);
-        public Properties usingConvertsTo(Item item);
-        public Properties useCooldown(float seconds);
-        public Properties stacksTo(int max);
-        public Properties durability(int maxDamage);
-        public Properties craftRemainder(Item craftingRemainingItem);
-        public Properties craftRemainder(ItemStackTemplate craftingRemainingItem);
-        public Properties rarity(Rarity rarity);
-        public Properties fireResistant();
-        public Properties jukeboxPlayable(ResourceKey<JukeboxSong> song);
-        public Properties enchantable(int value);
-        public Properties potPattern(ResourceKey<DecoratedPotPattern> pattern);
-        public Properties repairable(Item repairItem);
-        public Properties repairable(TagKey<Item> repairItems);
-        public Properties equippable(EquipmentSlot slot);
-        public Properties equippableUnswappable(EquipmentSlot slot);
-        public Properties tool(ToolMaterial material, TagKey<Block> minesEfficiently, float attackDamageBaseline, float attackSpeedBaseline, float disableBlockingSeconds);
-        public Properties pickaxe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
-        public Properties axe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
-        public Properties hoe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
-        public Properties shovel(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
-        public Properties sword(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
-        public Properties spear(ToolMaterial material, float attackDuration, float damageMultiplier, float delay, float dismountTime, float dismountThreshold, float knockbackTime, float knockbackThreshold, float damageTime, float damageThreshold);
-        public Properties spawnEgg(EntityType<?> type);
-        public Properties humanoidArmor(ArmorMaterial material, ArmorType type);
-        public Properties wolfArmor(ArmorMaterial material);
-        public Properties horseArmor(ArmorMaterial material);
-        public Properties nautilusArmor(ArmorMaterial material);
-        public Properties trimMaterial(ResourceKey<TrimMaterial> material);
-        public Properties signText();
-        public Properties cookingFuel(ResourceKey<ContextIntProvider> burnTime);
-        public Properties brewingFuel(ResourceKey<ContextIntProvider> uses);
-        public Properties requiredFeatures(FeatureFlag... flags);
-        public Properties requiredFeatures(FeatureFlagSet flags);
-        public Properties setId(ResourceKey<Item> id);
-        public Properties overrideDescription(String descriptionId);
-        public Properties useBlockDescriptionPrefix();
-        public Properties useItemDescriptionPrefix();
-        protected String effectiveDescriptionId();
-        public Identifier effectiveModel();
-        public <T> Properties component(DataComponentType<T> type, T value);
-        public <T> Properties delayedComponent(DataComponentType<T> type, DataComponentInitializers.SingleComponentInitializer<T> initializer);
-        public <T> Properties delayedHolderComponent(DataComponentType<Holder<T>> type, ResourceKey<T> valueKey);
-        public Properties attributes(ItemAttributeModifiers attributes);
-        public Properties compostable(ResourceKey<ContextIntProvider> layers);
-        public final Properties loweredMobVisibility(ResourceKey<EntityType<?>>... entityTypeIds);
+        public Item.Properties food(FoodProperties foodProperties);
+        public Item.Properties food(FoodProperties foodProperties, Consumable consumable);
+        public Item.Properties villagerFood(int nutrition);
+        public Item.Properties usingConvertsTo(Item item);
+        public Item.Properties useCooldown(float seconds);
+        public Item.Properties stacksTo(int max);
+        public Item.Properties durability(int maxDamage);
+        public Item.Properties craftRemainder(Item craftingRemainingItem);
+        public Item.Properties craftRemainder(ItemStackTemplate craftingRemainingItem);
+        public Item.Properties rarity(Rarity rarity);
+        public Item.Properties fireResistant();
+        public Item.Properties jukeboxPlayable(ResourceKey<JukeboxSong> song);
+        public Item.Properties enchantable(int value);
+        public Item.Properties potPattern(ResourceKey<DecoratedPotPattern> pattern);
+        public Item.Properties repairable(Item repairItem);
+        public Item.Properties repairable(TagKey<Item> repairItems);
+        public Item.Properties equippable(EquipmentSlot slot);
+        public Item.Properties equippableUnswappable(EquipmentSlot slot);
+        public Item.Properties tool(ToolMaterial material, TagKey<Block> minesEfficiently, float attackDamageBaseline, float attackSpeedBaseline, float disableBlockingSeconds);
+        public Item.Properties pickaxe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
+        public Item.Properties axe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
+        public Item.Properties hoe(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
+        public Item.Properties shovel(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
+        public Item.Properties sword(ToolMaterial material, float attackDamageBaseline, float attackSpeedBaseline);
+        public Item.Properties spear(ToolMaterial material, float attackDuration, float damageMultiplier, float delay, float dismountTime, float dismountThreshold, float knockbackTime, float knockbackThreshold, float damageTime, float damageThreshold);
+        public Item.Properties spawns(EntityType<?> type);
+        public Item.Properties humanoidArmor(ArmorMaterial material, ArmorType type);
+        public Item.Properties wolfArmor(ArmorMaterial material);
+        public Item.Properties horseArmor(ArmorMaterial material);
+        public Item.Properties nautilusArmor(ArmorMaterial material);
+        public Item.Properties trimMaterial(ResourceKey<TrimMaterial> material);
+        public Item.Properties signText();
+        public Item.Properties cookingFuel(ResourceKey<ContextIntProvider> burnTime);
+        public Item.Properties brewingFuel(ResourceKey<ContextIntProvider> uses);
+        public Item.Properties requiredFeatures(FeatureFlag... flags);
+        public Item.Properties requiredFeatures(FeatureFlagSet flags);
+        public Item.Properties setId(ResourceKey<Item> id);
+        public Item.Properties overrideDescription(String descriptionId);
+        public Item.Properties useBlockDescriptionPrefix();
+        public Item.Properties useItemDescriptionPrefix();
+        public <T> Item.Properties component(DataComponentType<T> type, T value);
+        public <T> Item.Properties delayedComponent(DataComponentType<T> type, DataComponentInitializers.SingleComponentInitializer<T> initializer);
+        public <T> Item.Properties delayedHolderComponent(DataComponentType<Holder<T>> type, ResourceKey<T> valueKey);
+        public Item.Properties attributes(ItemAttributeModifiers attributes);
+        public Item.Properties compostable(ResourceKey<ContextIntProvider> layers);
+        public Item.Properties dispensed(ResourceKey<List<DispenseBehavior>> behaviors);
+        public final Item.Properties loweredMobVisibility(ResourceKey<EntityType<?>>... entityTypeIds);
     }
     public interface TooltipContext {
-        TooltipContext EMPTY;
+        Item.TooltipContext EMPTY;
         HolderLookup. Provider registries();
         float tickRate();
         MapItemSavedData mapData(MapId id);
         boolean isPeaceful();
-        static TooltipContext of(Level level);
-        static TooltipContext of(HolderLookup.Provider registries);
+        static Item.TooltipContext of(Level level);
+        static Item.TooltipContext of(HolderLookup.Provider registries);
     }
 }
 //// ItemCooldowns.java
@@ -901,7 +911,7 @@ public class ItemCooldowns {
     public void removeCooldown(Identifier cooldownGroup);
     protected void onCooldownStarted(Identifier cooldownGroup, int duration);
     protected void onCooldownEnded(Identifier cooldownGroup);
-    static record CooldownInstance(int startTime, int endTime) {
+    record CooldownInstance(int startTime, int endTime) {
     }
 }
 //// ItemDisplayContext.java
@@ -953,7 +963,7 @@ public interface ItemProvider {
     static ItemProvider of(Collection<ItemStack> items);
     static ItemProvider cycle(ItemStack... items);
     static ItemProvider cycle(Collection<ItemStack> items);
-    public static class FallbackItemProvider implements ItemProvider {
+    class FallbackItemProvider implements ItemProvider {
         public FallbackItemProvider(ItemProvider itemProvider, ItemStack fallbackItem);
         public boolean hasNext();
         public void restart();
@@ -1049,6 +1059,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
     public Holder<Item> typeHolder();
     public boolean is(Predicate<Holder<Item>> item);
     public InteractionResult useOn(UseOnContext context);
+    public InteractionResult.Success transformAfterSuccessfulInteraction(InteractionResult.Success success, Player player, ItemStack stackBeforeUse);
     public float getDestroySpeed(BlockState state);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
     public ItemStack finishUsingItem(Level level, LivingEntity livingEntity);
@@ -1216,6 +1227,18 @@ public class Items {
     public static final Item COBBLED_DEEPSLATE;
     public static final Item POLISHED_DEEPSLATE;
     public static final Item CALCITE;
+    public static final Item CALCITE_PILLAR;
+    public static final Item CALCITE_SLAB;
+    public static final Item CALCITE_STAIRS;
+    public static final Item CALCITE_WALL;
+    public static final Item POLISHED_CALCITE;
+    public static final Item POLISHED_CALCITE_SLAB;
+    public static final Item POLISHED_CALCITE_STAIRS;
+    public static final Item POLISHED_CALCITE_WALL;
+    public static final Item POLISHED_CALCITE_BRICKS;
+    public static final Item POLISHED_CALCITE_BRICK_SLAB;
+    public static final Item POLISHED_CALCITE_BRICK_STAIRS;
+    public static final Item POLISHED_CALCITE_BRICK_WALL;
     public static final Item TUFF;
     public static final Item TUFF_SLAB;
     public static final Item TUFF_STAIRS;
@@ -1537,6 +1560,10 @@ public class Items {
     public static final Item SNOW;
     public static final Item ICE;
     public static final Item SNOW_BLOCK;
+    public static final Item SNOW_BRICKS;
+    public static final Item SNOW_BRICK_STAIRS;
+    public static final Item SNOW_BRICK_SLAB;
+    public static final Item SNOW_BRICK_WALL;
     public static final Item CACTUS;
     public static final Item CACTUS_FLOWER;
     public static final Item CLAY;
@@ -1617,6 +1644,7 @@ public class Items {
     public static final Item SCULK_VEIN;
     public static final Item SCULK_CATALYST;
     public static final Item SCULK_SHRIEKER;
+    public static final Item CHISELED_SOULSHALE;
     public static final Item ENCHANTING_TABLE;
     public static final Item END_PORTAL_FRAME;
     public static final Item END_STONE;
@@ -1678,6 +1706,11 @@ public class Items {
     public static final ColorCollection<Item> CARPET;
     public static final Item TERRACOTTA;
     public static final Item PACKED_ICE;
+    public static final Item PACKED_ICE_BRICKS;
+    public static final Item PACKED_ICE_BRICK_SLAB;
+    public static final Item PACKED_ICE_BRICK_STAIRS;
+    public static final Item PACKED_ICE_BRICK_WALL;
+    public static final Item CHISELED_PACKED_ICE;
     public static final Item DIRT_PATH;
     public static final Item SUNFLOWER;
     public static final Item LILAC;
@@ -1747,6 +1780,7 @@ public class Items {
     public static final Item DEAD_FIRE_CORAL_FAN;
     public static final Item DEAD_HORN_CORAL_FAN;
     public static final Item BLUE_ICE;
+    public static final Item BRITTLE_ICE;
     public static final Item CONDUIT;
     public static final Item POLISHED_GRANITE_STAIRS;
     public static final Item SMOOTH_RED_SANDSTONE_STAIRS;
@@ -2057,6 +2091,7 @@ public class Items {
     public static final Item LAVA_BUCKET;
     public static final Item POWDER_SNOW_BUCKET;
     public static final Item SNOWBALL;
+    public static final Item ICE_BALL;
     public static final Item LEATHER;
     public static final Item MILK_BUCKET;
     public static final Item PUFFERFISH_BUCKET;
@@ -2190,6 +2225,7 @@ public class Items {
     public static final Item BOGGED_SPAWN_EGG;
     public static final Item CAMEL_HUSK_SPAWN_EGG;
     public static final Item DROWNED_SPAWN_EGG;
+    public static final Item FROSTBITE_SPAWN_EGG;
     public static final Item HUSK_SPAWN_EGG;
     public static final Item PARCHED_SPAWN_EGG;
     public static final Item SKELETON_SPAWN_EGG;
@@ -2317,6 +2353,7 @@ public class Items {
     public static final Item MUSIC_DISC_CREATOR;
     public static final Item MUSIC_DISC_CREATOR_MUSIC_BOX;
     public static final Item MUSIC_DISC_FAR;
+    public static final Item MUSIC_DISC_FLURRY;
     public static final Item MUSIC_DISC_LAVA_CHICKEN;
     public static final Item MUSIC_DISC_MALL;
     public static final Item MUSIC_DISC_MELLOHI;
@@ -2398,6 +2435,8 @@ public class Items {
     public static final Item MEDIUM_AMETHYST_BUD;
     public static final Item LARGE_AMETHYST_BUD;
     public static final Item AMETHYST_CLUSTER;
+    public static final Item ICE_CRYSTAL;
+    public static final Item ICICLE;
     public static final Item POINTED_DRIPSTONE;
     public static final Item SULFUR_SPIKE;
     public static final Item OCHRE_FROGLIGHT;
@@ -2495,13 +2534,14 @@ public record JukeboxSong(Holder<SoundEvent> soundEvent, Component description, 
     public static Optional<Holder<JukeboxSong>> fromStack(ItemStack stack);
 }
 //// JukeboxSongPlayer.java
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 public class JukeboxSongPlayer {
     public static final int PLAY_EVENT_INTERVAL_TICKS = 20;
-    public JukeboxSongPlayer(OnSongChanged onSongChanged, BlockPos blockPos);
+    public JukeboxSongPlayer(JukeboxSongPlayer.OnSongChanged onSongChanged, BlockPos blockPos, BooleanSupplier shouldEmitParticlesHigher);
     public boolean isPlaying();
     public JukeboxSong getSong();
     public long getTicksSinceSongStarted();
@@ -2539,6 +2579,7 @@ public interface JukeboxSongs {
     ResourceKey<JukeboxSong> TEARS;
     ResourceKey<JukeboxSong> LAVA_CHICKEN;
     ResourceKey<JukeboxSong> BOUNCE;
+    ResourceKey<JukeboxSong> FLURRY;
     static void bootstrap(BootstrapContext<JukeboxSong> context);
 }
 //// KnowledgeBookItem.java
@@ -2619,11 +2660,9 @@ public class MapItem extends Item {
 }
 //// MinecartItem.java
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.context.UseOnContext;
 public class MinecartItem extends Item {
-    public MinecartItem(EntityType<? extends AbstractMinecart> type, Item.Properties properties);
+    public MinecartItem(Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
 }
 //// MobBucketItem.java
@@ -2653,15 +2692,15 @@ public class NameTagItem extends Item {
     public NameTagItem(Item.Properties properties);
     public InteractionResult interactLivingEntity(ItemStack itemStack, Player player, LivingEntity target, InteractionHand type);
 }
-//// PlaceOnWaterBlockItem.java
+//// PlaceOnFluidBlockItem.java
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-public class PlaceOnWaterBlockItem extends BlockItem {
-    public PlaceOnWaterBlockItem(Block block, Item.Properties properties);
+public class PlaceOnFluidBlockItem extends BlockItem {
+    public PlaceOnFluidBlockItem(Block block, Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
     public InteractionResult use(Level level, Player player, InteractionHand hand);
 }
@@ -2683,30 +2722,13 @@ public class PotionItem extends Item {
     public Component getName(ItemStack itemStack);
 }
 //// ProjectileItem.java
-import java.util.Optional;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
-import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 public interface ProjectileItem {
     Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
-    default DispenseConfig createDispenseConfig();
     default void shoot(Projectile projectile, double xd, double yd, double zd, float pow, float uncertainty);
-    public static record DispenseConfig(PositionFunction positionFunction, float uncertainty, float power, Optional< Integer> overrideDispenseEvent) {
-        public static final DispenseConfig DEFAULT;
-        public static Builder builder();
-        public static class Builder {
-            public Builder positionFunction(PositionFunction positionFunction);
-            public Builder uncertainty(float uncertainty);
-            public Builder power(float power);
-            public Builder overrideDispenseEvent(int dispenseEvent);
-            public DispenseConfig build();
-        }
-    }
-    public interface PositionFunction {
-        Position getDispensePosition(BlockSource source, Direction direction);
-    }
 }
 //// ProjectileWeaponItem.java
 import java.util.List;
@@ -2734,14 +2756,12 @@ public abstract class ProjectileWeaponItem extends Item {
 //// Rarity.java
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import java.util.function.IntFunction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 public enum Rarity implements StringRepresentable {
     COMMON, UNCOMMON, RARE, EPIC;
     public static final Codec<Rarity> CODEC;
-    public static final IntFunction<Rarity> BY_ID;
     public static final StreamCodec<ByteBuf, Rarity> STREAM_CODEC;
     public ChatFormatting color();
     public String getSerializedName();
@@ -2764,6 +2784,7 @@ public class ServerItemCooldowns extends ItemCooldowns {
 }
 //// ShearsItem.java
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.Tool;
@@ -2772,7 +2793,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 public class ShearsItem extends Item {
     public ShearsItem(Item.Properties properties);
-    public static Tool createToolProperties();
+    public static Tool createToolProperties(HolderGetter.Provider context);
     public boolean mineBlock(ItemStack itemStack, Level level, BlockState state, BlockPos pos, LivingEntity miner);
     public InteractionResult useOn(UseOnContext context);
 }
@@ -2824,18 +2845,19 @@ public class SnowballItem extends Item implements ProjectileItem {
 }
 //// SolidBucketItem.java
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.phys.BlockHitResult;
 public class SolidBucketItem extends BlockItem implements DispensibleContainerItem {
-    public SolidBucketItem(Block content, SoundEvent placeSound, Item.Properties properties);
+    public SolidBucketItem(Block content, Holder<SoundEvent> placeSound, Item.Properties properties);
     public InteractionResult useOn(UseOnContext context);
-    protected SoundEvent getPlaceSound(BlockState blockState);
+    protected Holder<SoundEvent> getPlaceSound(BlockSoundSet blockSoundSet);
     public boolean emptyContents(LivingEntity user, Level level, BlockPos pos, BlockHitResult hitResult);
 }
 //// SpawnEggItem.java
@@ -2856,7 +2878,6 @@ public class SpawnEggItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand);
     public static boolean spawnsEntity(ItemStack itemStack, EntityType<?> type);
     public static Optional<Holder<Item>> byId(EntityType<?> type);
-    public static EntityType<?> getType(ItemStack itemStack);
     public static Optional<Mob> spawnOffspringFromSpawnEgg(Player player, Mob parent, EntityType<? extends Mob> type, ServerLevel level, Vec3 pos, ItemStack spawnEggStack);
     public boolean shouldPrintOpWarning(ItemStack stack, Player player);
 }
@@ -2948,7 +2969,6 @@ public abstract class ThrowablePotionItem extends PotionItem implements Projecti
     protected abstract AbstractThrownPotion createPotion(ServerLevel level, LivingEntity owner, ItemStack itemStack);
     protected abstract AbstractThrownPotion createPotion(Level level, Position position, ItemStack itemStack);
     public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
-    public ProjectileItem.DispenseConfig createDispenseConfig();
 }
 //// TippedArrowItem.java
 import net.minecraft.network.chat.Component;
@@ -2973,14 +2993,14 @@ public record ToolMaterial(TagKey<Block> incorrectBlocksForDrops, int durability
 }
 //// TooltipFlag.java
 public interface TooltipFlag {
-    Default NORMAL;
-    Default ADVANCED;
+    TooltipFlag.Default NORMAL;
+    TooltipFlag.Default ADVANCED;
     boolean isAdvanced();
     boolean isCreative();
-    public static record Default(boolean advanced, boolean creative) implements TooltipFlag {
+    record Default(boolean advanced, boolean creative) implements TooltipFlag {
         public boolean isAdvanced();
         public boolean isCreative();
-        public Default asCreative();
+        public TooltipFlag.Default asCreative();
     }
 }
 //// TridentItem.java
@@ -3021,7 +3041,6 @@ public class WindChargeItem extends Item implements ProjectileItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand);
     public Projectile asProjectile(Level level, Position position, ItemStack itemStack, Direction direction);
     public void shoot(Projectile projectile, double xd, double yd, double zd, float pow, float uncertainty);
-    public ProjectileItem.DispenseConfig createDispenseConfig();
 }
 //// WritableBookItem.java
 import net.minecraft.world.InteractionHand;

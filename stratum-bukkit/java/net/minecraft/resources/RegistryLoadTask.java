@@ -22,6 +22,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.registries.ConcurrentHolderGetter;
+import net.minecraft.core.HolderGetter;
 
 /** Registry contents are loaded natively, so these tasks only carry the declaration and report an empty load. */
 public abstract class RegistryLoadTask<T> {
@@ -89,4 +90,7 @@ public abstract class RegistryLoadTask<T> {
         }
     }
     protected ConcurrentHolderGetter<T> concurrentRegistrationGetter = null;
+    public CompletableFuture<?> load(HolderGetter.Provider context, Executor executor) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.resources.RegistryLoadTask#load");
+    }
 }

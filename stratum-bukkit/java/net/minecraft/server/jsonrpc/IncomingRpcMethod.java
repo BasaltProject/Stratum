@@ -16,6 +16,7 @@ import net.minecraft.server.jsonrpc.internalapi.MinecraftApi;
 import net.minecraft.server.jsonrpc.methods.ClientInfo;
 import net.minecraft.server.jsonrpc.methods.EncodeJsonRpcException;
 import net.minecraft.server.jsonrpc.methods.InvalidParameterJsonRpcException;
+import net.minecraft.core.WritableRegistry;
 
 public interface IncomingRpcMethod<Params, Result> {
     MethodInfo<Params, Result> info();
@@ -158,7 +159,10 @@ public interface IncomingRpcMethod<Params, Result> {
         public IncomingRpcMethod<?, ?> register(Registry<IncomingRpcMethod<?, ?>> methodRegistry, String key) {
             return Registry.register(methodRegistry, Identifier.withDefaultNamespace(key), build());
         }
-    }
+            public IncomingRpcMethod<?, ?> register(WritableRegistry<IncomingRpcMethod<?, ?>> methodRegistry, String key) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.jsonrpc.IncomingRpcMethod.IncomingRpcMethodBuilder#register");
+        }
+}
 
     public interface ParameterlessRpcMethodFunction<Result> {
         Result apply(MinecraftApi api, ClientInfo client);

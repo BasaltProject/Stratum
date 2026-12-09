@@ -82,4 +82,7 @@ public class CamelHusk extends Camel {
 
 
     }
+    public Holder<SoundEvent> getSaddleEquipSound() {
+        return super.getSaddleEquipSound();
+    }
 }

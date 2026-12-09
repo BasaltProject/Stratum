@@ -10,6 +10,7 @@ import java.util.function.Function;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.util.context.ContextKeySet;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 public interface Validatable {
     private static void validateElements(ValidationContext context, HolderSet<? extends Validatable> holderSet) {
         if (!holderSet.isBound()) {
@@ -28,7 +29,8 @@ public interface Validatable {
             validateHolder(scope.forChild(new ProblemReporter.IndexedPathElement(i)), holderSet.get(i));
         }
     }
-    void validate(ValidationContext context);
+    default void validate(ValidationContext context) {
+    }
     static void validate(ValidationContext context, String name, Validatable v) {
         v.validate(context.forField(name));
     }
@@ -91,5 +93,15 @@ public interface Validatable {
             validate(new ValidationContext(found, params), values);
             return found.isEmpty() ? DataResult.success(values) : DataResult.error(() -> "Validation error: " + found.getReport());
         };
+    }
+    static void validateConditionHolder(ValidationContext context, String name, Holder<? extends LootItemCondition> holder) {
+    }
+    static boolean validateIfConditionCanPass(ValidationContext context, String name, Holder<? extends LootItemCondition> holder) {
+        return false;
+    }
+    static boolean validateIfConditionCanPass(ValidationContext context, String name, Optional<? extends Holder<? extends LootItemCondition>> optional) {
+        return false;
+    }
+    static void validateConditionHolder(ValidationContext context, String name, Optional<? extends Holder<? extends LootItemCondition>> optional) {
     }
 }

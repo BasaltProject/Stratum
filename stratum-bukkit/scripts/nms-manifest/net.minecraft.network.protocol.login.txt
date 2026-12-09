@@ -3,11 +3,22 @@ import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.cookie.ClientCookiePacketListener;
 public interface ClientLoginPacketListener extends ClientCookiePacketListener {
     default ConnectionProtocol protocol();
-    void handleHello(ClientboundHelloPacket packet);
+    void handleKey(ClientboundKeyPacket packet);
     void handleLoginFinished(ClientboundLoginFinishedPacket packet);
     void handleDisconnect(ClientboundLoginDisconnectPacket packet);
-    void handleCompression(ClientboundLoginCompressionPacket packet);
+    void handleCompression(ClientboundSetupCompressionPacket packet);
+    void handleEnableOptions(ClientboundApplyOptionsPacket packet);
     void handleCustomQuery(ClientboundCustomQueryPacket packet);
+}
+//// ClientboundApplyOptionsPacket.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+public record ClientboundApplyOptionsPacket(byte options) implements Packet<ClientLoginPacketListener>, ConnectionOptionsPacket {
+    public static final StreamCodec<ByteBuf, ClientboundApplyOptionsPacket> STREAM_CODEC;
+    public PacketType<ClientboundApplyOptionsPacket> type();
+    public void handle(ClientLoginPacketListener listener);
 }
 //// ClientboundCustomQueryPacket.java
 import net.minecraft.network.FriendlyByteBuf;
@@ -21,36 +32,16 @@ public record ClientboundCustomQueryPacket(int transactionId, CustomQueryPayload
     public PacketType<ClientboundCustomQueryPacket> type();
     public void handle(ClientLoginPacketListener listener);
 }
-//// ClientboundHelloPacket.java
+//// ClientboundKeyPacket.java
+import io.netty.buffer.ByteBuf;
 import java.security.PublicKey;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-import net.minecraft.util.CryptException;
-public class ClientboundHelloPacket implements Packet<ClientLoginPacketListener> {
-    public static final StreamCodec<FriendlyByteBuf, ClientboundHelloPacket> STREAM_CODEC;
-    public ClientboundHelloPacket(String serverId, byte[] publicKey, byte[] challenge, boolean shouldAuthenticate);
-    private ClientboundHelloPacket(FriendlyByteBuf input);
-    public PacketType<ClientboundHelloPacket> type();
+public record ClientboundKeyPacket(long salt, String serverId, PublicKey serverKey, boolean shouldAuthenticate) implements Packet<ClientLoginPacketListener> {
+    public static final StreamCodec<ByteBuf, ClientboundKeyPacket> STREAM_CODEC;
+    public PacketType<ClientboundKeyPacket> type();
     public void handle(ClientLoginPacketListener listener);
-    public String getServerId();
-    public PublicKey getPublicKey() throws CryptException;
-    public byte[] getChallenge();
-    public boolean shouldAuthenticate();
-}
-//// ClientboundLoginCompressionPacket.java
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.PacketType;
-public class ClientboundLoginCompressionPacket implements Packet<ClientLoginPacketListener> {
-    public static final StreamCodec<FriendlyByteBuf, ClientboundLoginCompressionPacket> STREAM_CODEC;
-    public ClientboundLoginCompressionPacket(int compressionThreshold);
-    private ClientboundLoginCompressionPacket(FriendlyByteBuf input);
-    public PacketType<ClientboundLoginCompressionPacket> type();
-    public void handle(ClientLoginPacketListener listener);
-    public int getCompressionThreshold();
 }
 //// ClientboundLoginDisconnectPacket.java
 import io.netty.buffer.ByteBuf;
@@ -70,23 +61,48 @@ import java.util.UUID;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-public record ClientboundLoginFinishedPacket(GameProfile gameProfile, UUID sessionId) implements Packet<ClientLoginPacketListener> {
+public record ClientboundLoginFinishedPacket(GameProfile gameProfile, UUID sessionId, byte options) implements Packet<ClientLoginPacketListener>, ConnectionOptionsPacket {
     public static final StreamCodec<ByteBuf, ClientboundLoginFinishedPacket> STREAM_CODEC;
     public PacketType<ClientboundLoginFinishedPacket> type();
     public void handle(ClientLoginPacketListener listener);
     public boolean isTerminal();
+}
+//// ClientboundSetupCompressionPacket.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+public record ClientboundSetupCompressionPacket(int compressionThreshold) implements Packet<ClientLoginPacketListener> {
+    public static final StreamCodec<ByteBuf, ClientboundSetupCompressionPacket> STREAM_CODEC;
+    public PacketType<ClientboundSetupCompressionPacket> type();
+    public void handle(ClientLoginPacketListener listener);
+}
+//// ConnectionOptionsPacket.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public interface ConnectionOptionsPacket {
+    StreamCodec<ByteBuf, Byte> FLAG_FIELD_STREAM_CODEC;
+    byte FLAG_ENCRYPTION;
+    byte FLAG_COMPRESSION;
+    static boolean isEncryption(byte value);
+    static boolean isCompression(byte value);
+    byte options();
+    @interface Flags {
+    }
 }
 //// LoginPacketTypes.java
 import net.minecraft.network.protocol.PacketType;
 public class LoginPacketTypes {
     public static final PacketType<ClientboundCustomQueryPacket> CLIENTBOUND_CUSTOM_QUERY;
     public static final PacketType<ClientboundLoginFinishedPacket> CLIENTBOUND_LOGIN_FINISHED;
-    public static final PacketType<ClientboundHelloPacket> CLIENTBOUND_HELLO;
-    public static final PacketType<ClientboundLoginCompressionPacket> CLIENTBOUND_LOGIN_COMPRESSION;
+    public static final PacketType<ClientboundKeyPacket> CLIENTBOUND_KEY;
+    public static final PacketType<ClientboundSetupCompressionPacket> CLIENTBOUND_SETUP_COMPRESSION;
+    public static final PacketType<ClientboundApplyOptionsPacket> CLIENTBOUND_APPLY_OPTIONS;
     public static final PacketType<ClientboundLoginDisconnectPacket> CLIENTBOUND_LOGIN_DISCONNECT;
     public static final PacketType<ServerboundCustomQueryAnswerPacket> SERVERBOUND_CUSTOM_QUERY_ANSWER;
     public static final PacketType<ServerboundHelloPacket> SERVERBOUND_HELLO;
     public static final PacketType<ServerboundKeyPacket> SERVERBOUND_KEY;
+    public static final PacketType<ServerboundOptionsAppliedPacket> SERVERBOUND_OPTIONS_APPLIED;
     public static final PacketType<ServerboundLoginAcknowledgedPacket> SERVERBOUND_LOGIN_ACKNOWLEDGED;
 }
 //// LoginProtocols.java
@@ -107,6 +123,7 @@ public interface ServerLoginPacketListener extends ServerCookiePacketListener {
     void handleHello(ServerboundHelloPacket packet);
     void handleKey(ServerboundKeyPacket packet);
     void handleCustomQueryPacket(ServerboundCustomQueryAnswerPacket packet);
+    void handleOptionsEnabled(ServerboundOptionsAppliedPacket packet);
     void handleLoginAcknowledgement(ServerboundLoginAcknowledgedPacket packet);
 }
 //// ServerboundCustomQueryAnswerPacket.java
@@ -133,22 +150,15 @@ public record ServerboundHelloPacket(String name, UUID profileId) implements Pac
     public void handle(ServerLoginPacketListener listener);
 }
 //// ServerboundKeyPacket.java
-import java.security.PrivateKey;
+import io.netty.buffer.ByteBuf;
 import java.security.PublicKey;
-import javax.crypto.SecretKey;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
-import net.minecraft.util.CryptException;
-public class ServerboundKeyPacket implements Packet<ServerLoginPacketListener> {
-    public static final StreamCodec<FriendlyByteBuf, ServerboundKeyPacket> STREAM_CODEC;
-    public ServerboundKeyPacket(SecretKey secretKey, PublicKey publicKey, byte[] challenge) throws CryptException;
-    private ServerboundKeyPacket(FriendlyByteBuf input);
+public record ServerboundKeyPacket(PublicKey clientKey, byte[] signature) implements Packet<ServerLoginPacketListener> {
+    public static final StreamCodec<ByteBuf, ServerboundKeyPacket> STREAM_CODEC;
     public PacketType<ServerboundKeyPacket> type();
     public void handle(ServerLoginPacketListener listener);
-    public SecretKey getSecretKey(PrivateKey privateKey) throws CryptException;
-    public boolean isChallengeValid(byte[] challenge, PrivateKey privateKey);
 }
 //// ServerboundLoginAcknowledgedPacket.java
 import io.netty.buffer.ByteBuf;
@@ -162,4 +172,16 @@ public class ServerboundLoginAcknowledgedPacket implements Packet<ServerLoginPac
     public PacketType<ServerboundLoginAcknowledgedPacket> type();
     public void handle(ServerLoginPacketListener listener);
     public boolean isTerminal();
+}
+//// ServerboundOptionsAppliedPacket.java
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+public class ServerboundOptionsAppliedPacket implements Packet<ServerLoginPacketListener> {
+    public static final ServerboundOptionsAppliedPacket INSTANCE;
+    public static final StreamCodec<ByteBuf, ServerboundOptionsAppliedPacket> STREAM_CODEC;
+    private ServerboundOptionsAppliedPacket();
+    public PacketType<ServerboundOptionsAppliedPacket> type();
+    public void handle(ServerLoginPacketListener listener);
 }

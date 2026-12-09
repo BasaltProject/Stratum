@@ -22,7 +22,7 @@ public class KelpPlantBlock extends GrowingPlantBodyBlock implements LiquidBlock
     protected boolean canAttachTo(BlockState state) {
         return getHeadBlock().canAttachTo(state);
     }
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
         return false;
     }
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {

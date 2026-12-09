@@ -10,6 +10,16 @@ public class BlockParticleOption implements ParticleOptions {
     public ParticleType<BlockParticleOption> getType();
     public BlockState getState();
 }
+//// BubbleColumnUpParticleOptions.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public record BubbleColumnUpParticleOptions(float popChance) implements ParticleOptions {
+    public static final BubbleColumnUpParticleOptions HALF_POP;
+    public static final MapCodec<BubbleColumnUpParticleOptions> CODEC;
+    public static final StreamCodec<RegistryFriendlyByteBuf, BubbleColumnUpParticleOptions> STREAM_CODEC;
+    public ParticleType<?> getType();
+}
 //// ColorParticleOption.java
 import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
@@ -96,8 +106,10 @@ public class ItemParticleOption implements ParticleOptions {
     public ItemStackTemplate getItem();
 }
 //// ParticleLimit.java
-public record ParticleLimit(int limit) {
+public class ParticleLimit {
     public static final ParticleLimit SPORE_BLOSSOM;
+    public ParticleLimit(int limit);
+    public int limit();
 }
 //// ParticleOptions.java
 public interface ParticleOptions {
@@ -149,6 +161,7 @@ public class ParticleTypes {
     public static final ParticleType<ColorParticleOption> ENTITY_EFFECT;
     public static final SimpleParticleType EXPLOSION_EMITTER;
     public static final SimpleParticleType EXPLOSION;
+    public static final SimpleParticleType FREEZING;
     public static final SimpleParticleType GUST;
     public static final SimpleParticleType SMALL_GUST;
     public static final SimpleParticleType GUST_EMITTER_LARGE;
@@ -182,7 +195,6 @@ public class ParticleTypes {
     public static final SimpleParticleType RESET_MOB_GROWTH;
     public static final SimpleParticleType ITEM_SLIME;
     public static final SimpleParticleType ITEM_COBWEB;
-    public static final SimpleParticleType ITEM_SNOWBALL;
     public static final SimpleParticleType LARGE_SMOKE;
     public static final SimpleParticleType LAVA;
     public static final SimpleParticleType MYCELIUM;
@@ -201,8 +213,8 @@ public class ParticleTypes {
     public static final SimpleParticleType SPLASH;
     public static final SimpleParticleType WITCH;
     public static final SimpleParticleType BUBBLE_POP;
-    public static final SimpleParticleType CURRENT_DOWN;
-    public static final SimpleParticleType BUBBLE_COLUMN_UP;
+    public static final ParticleType<WaterCurrentDownParticleOptions> CURRENT_DOWN;
+    public static final ParticleType<BubbleColumnUpParticleOptions> BUBBLE_COLUMN_UP;
     public static final SimpleParticleType NAUTILUS;
     public static final SimpleParticleType DOLPHIN;
     public static final SimpleParticleType CAMPFIRE_COSY_SMOKE;
@@ -338,4 +350,14 @@ public class VibrationParticleOption implements ParticleOptions {
     public ParticleType<VibrationParticleOption> getType();
     public PositionSource getDestination();
     public int getArrivalInTicks();
+}
+//// WaterCurrentDownParticleOptions.java
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public record WaterCurrentDownParticleOptions(float radius) implements ParticleOptions {
+    public static final WaterCurrentDownParticleOptions DEFAULT;
+    public static final MapCodec<WaterCurrentDownParticleOptions> CODEC;
+    public static final StreamCodec<RegistryFriendlyByteBuf, WaterCurrentDownParticleOptions> STREAM_CODEC;
+    public ParticleType<?> getType();
 }

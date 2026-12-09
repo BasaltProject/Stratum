@@ -9,11 +9,12 @@ import java.util.Optional;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import com.mojang.datafixers.kinds.Const.Mu;
 public interface MemoryCondition<F extends K1, Value> {
     MemoryModuleType<Value> memory();
     MemoryStatus condition();
     MemoryAccessor<F, Value> createAccessor(Brain<?> brain, Optional<Value> value);
-    public static record Registered<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<OptionalBox.Mu, Value> {
+    public static record Registered<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<com.mojang.datafixers.kinds.OptionalBox.Mu, Value> {
         public MemoryStatus condition() {
             return MemoryStatus.REGISTERED;
         }
@@ -21,7 +22,7 @@ public interface MemoryCondition<F extends K1, Value> {
             return new MemoryAccessor<>(brain, memory, OptionalBox.create(value));
         }
     }
-    public static record Present<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<IdF.Mu, Value> {
+    public static record Present<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<com.mojang.datafixers.kinds.IdF.Mu, Value> {
         public MemoryStatus condition() {
             return MemoryStatus.VALUE_PRESENT;
         }
@@ -29,7 +30,7 @@ public interface MemoryCondition<F extends K1, Value> {
             return value.isEmpty() ? null : new MemoryAccessor(brain, memory, IdF.create(value.get()));
         }
     }
-    public static record Absent<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<Const.Mu<Unit>, Value> {
+    public static record Absent<Value>(MemoryModuleType<Value> memory) implements MemoryCondition<Mu<Unit>, Value> {
         public MemoryStatus condition() {
             return MemoryStatus.VALUE_ABSENT;
         }

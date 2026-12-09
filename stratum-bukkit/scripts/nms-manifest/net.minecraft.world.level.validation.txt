@@ -2,25 +2,26 @@
 import java.nio.file.Path;
 import java.util.List;
 public class ContentValidationException extends Exception {
-    public ContentValidationException(Path directory, List<ForbiddenSymlinkInfo> entries);
+    public ContentValidationException(Path path, List<ForbiddenLinkInfo> entries);
     public String getMessage();
-    public static String getMessage(Path directory, List<ForbiddenSymlinkInfo> entries);
+    public List<ForbiddenLinkInfo> getIssues();
 }
 //// DirectoryValidator.java
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
-import java.util.List;
+import java.nio.file.attribute.BasicFileAttributes;
 public class DirectoryValidator {
     public DirectoryValidator(PathMatcher symlinkTargetAllowList);
-    public void validateSymlink(Path path, List<ForbiddenSymlinkInfo> issues) throws IOException;
-    public List<ForbiddenSymlinkInfo> validateSymlink(Path path) throws IOException;
-    public List<ForbiddenSymlinkInfo> validateDirectory(Path directory, boolean allowTopSymlink) throws IOException;
-    public void validateKnownDirectory(Path directory, List<ForbiddenSymlinkInfo> issues) throws IOException;
+    public Path validateAndResolveLink(Path path) throws IOException, ContentValidationException;
+    public Path validateAndResolveLink(Path path, BasicFileAttributes attributes) throws IOException, ContentValidationException;
+    public void validateDirectory(Path directory, boolean allowTopSymlink) throws IOException, ContentValidationException;
+    public void validateKnownDirectory(Path directory) throws IOException, ContentValidationException;
 }
-//// ForbiddenSymlinkInfo.java
+//// ForbiddenLinkInfo.java
 import java.nio.file.Path;
-public record ForbiddenSymlinkInfo(Path link, Path target) {
+public record ForbiddenLinkInfo(Path link, Path target, boolean isJuction) {
+    public ForbiddenLinkInfo(Path link, Path target);
 }
 //// PathAllowList.java
 import java.io.BufferedReader;
@@ -30,20 +31,20 @@ import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Optional;
 public class PathAllowList implements PathMatcher {
-    public PathAllowList(List<ConfigEntry> entries);
+    public PathAllowList(List<PathAllowList.ConfigEntry> entries);
     public PathMatcher getForFileSystem(FileSystem fileSystem);
     public boolean matches(Path path);
     public static PathAllowList readPlain(BufferedReader reader);
-    public interface EntryType {
-        EntryType FILESYSTEM;
-        EntryType PREFIX;
-        PathMatcher compile(FileSystem fileSystem, String pattern);
-    }
-    public static record ConfigEntry(EntryType type, String pattern) {
+    public record ConfigEntry(PathAllowList.EntryType type, String pattern) {
         public PathMatcher compile(FileSystem fileSystem);
-        public static Optional<ConfigEntry> parse(String definition);
-        static ConfigEntry glob(String pattern);
-        static ConfigEntry regex(String pattern);
-        static ConfigEntry prefix(String pattern);
+        public static Optional<PathAllowList.ConfigEntry> parse(String definition);
+        static PathAllowList.ConfigEntry glob(String pattern);
+        static PathAllowList.ConfigEntry regex(String pattern);
+        static PathAllowList.ConfigEntry prefix(String pattern);
+    }
+    public interface EntryType {
+        PathAllowList.EntryType FILESYSTEM;
+        PathAllowList.EntryType PREFIX;
+        PathMatcher compile(FileSystem fileSystem, String pattern);
     }
 }

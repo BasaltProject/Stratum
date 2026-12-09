@@ -1,3 +1,13 @@
+//// AgeableSoundVariant.java
+import com.mojang.serialization.Codec;
+public interface AgeableSoundVariant<T> {
+    static <T, S extends AgeableSoundVariant<T>> Codec<S> codec(Codec<T> elementCodec, AgeableSoundVariant.Factory<T, S> factory);
+    T adultSounds();
+    T babySounds();
+    interface Factory<T, S extends AgeableSoundVariant<T>> {
+        S create(T adultSounds, T babySounds);
+    }
+}
 //// AgeableWaterCreature.java
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

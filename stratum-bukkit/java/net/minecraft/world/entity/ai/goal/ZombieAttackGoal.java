@@ -30,4 +30,8 @@ public class ZombieAttackGoal extends MeleeAttackGoal {
         raiseArmTicks++;
         zombie.setAggressive(raiseArmTicks >= 5 && getTicksUntilNextAttack() < getAttackInterval() / 2);
     }
+    public ZombieAttackGoal(Zombie zombie, double speedModifier, boolean trackTarget, int attackInterval) {
+        super((net.minecraft.world.entity.PathfinderMob) null, (double) 0, false);
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.ai.goal.ZombieAttackGoal#<init>");
+    }
 }

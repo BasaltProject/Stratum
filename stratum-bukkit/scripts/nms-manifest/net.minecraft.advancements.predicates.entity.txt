@@ -39,20 +39,21 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.phys.Vec3;
-public record EntityEquipmentPredicate(Optional<ItemPredicate> head, Optional<ItemPredicate> chest, Optional<ItemPredicate> legs, Optional<ItemPredicate> feet, Optional<ItemPredicate> body, Optional<ItemPredicate> mainhand, Optional<ItemPredicate> offhand) implements EntitySubPredicate {
+public record EntityEquipmentPredicate(Optional<ItemPredicate> head, Optional<ItemPredicate> chest, Optional<ItemPredicate> legs, Optional<ItemPredicate> feet, Optional<ItemPredicate> body, Optional<ItemPredicate> saddle, Optional<ItemPredicate> mainhand, Optional<ItemPredicate> offhand) implements EntitySubPredicate {
     public static final Codec<EntityEquipmentPredicate> CODEC;
     public static EntityEquipmentPredicate captainPredicate(HolderGetter<Item> items, HolderGetter<BannerPattern> patternGetter);
     public boolean matches(Entity entity);
     public boolean matches(Entity entity, ServerLevel level, Vec3 position);
     public static class Builder {
-        public static Builder equipment();
-        public Builder head(ItemPredicate.Builder head);
-        public Builder chest(ItemPredicate.Builder chest);
-        public Builder legs(ItemPredicate.Builder legs);
-        public Builder feet(ItemPredicate.Builder feet);
-        public Builder body(ItemPredicate.Builder body);
-        public Builder mainhand(ItemPredicate.Builder mainhand);
-        public Builder offhand(ItemPredicate.Builder offhand);
+        public static EntityEquipmentPredicate.Builder equipment();
+        public EntityEquipmentPredicate.Builder head(ItemPredicate.Builder head);
+        public EntityEquipmentPredicate.Builder chest(ItemPredicate.Builder chest);
+        public EntityEquipmentPredicate.Builder legs(ItemPredicate.Builder legs);
+        public EntityEquipmentPredicate.Builder feet(ItemPredicate.Builder feet);
+        public EntityEquipmentPredicate.Builder body(ItemPredicate.Builder body);
+        public EntityEquipmentPredicate.Builder saddle(ItemPredicate.Builder saddle);
+        public EntityEquipmentPredicate.Builder mainhand(ItemPredicate.Builder mainhand);
+        public EntityEquipmentPredicate.Builder offhand(ItemPredicate.Builder offhand);
         public EntityEquipmentPredicate build();
     }
 }
@@ -77,16 +78,16 @@ public record EntityFlagsPredicate(Optional<Boolean> isOnGround, Optional<Boolea
     public boolean matches(Entity entity);
     public boolean matches(Entity entity, ServerLevel level, Vec3 position);
     public static class Builder {
-        public static Builder flags();
-        public Builder setOnGround(Boolean onGround);
-        public Builder setOnFire(Boolean onFire);
-        public Builder setCrouching(Boolean crouching);
-        public Builder setSprinting(Boolean sprinting);
-        public Builder setSwimming(Boolean swimming);
-        public Builder setIsFlying(Boolean flying);
-        public Builder setIsBaby(Boolean baby);
-        public Builder setIsInWater(Boolean inWater);
-        public Builder setIsFallFlying(Boolean fallFlying);
+        public static EntityFlagsPredicate.Builder flags();
+        public EntityFlagsPredicate.Builder setOnGround(Boolean onGround);
+        public EntityFlagsPredicate.Builder setOnFire(Boolean onFire);
+        public EntityFlagsPredicate.Builder setCrouching(Boolean crouching);
+        public EntityFlagsPredicate.Builder setSprinting(Boolean sprinting);
+        public EntityFlagsPredicate.Builder setSwimming(Boolean swimming);
+        public EntityFlagsPredicate.Builder setIsFlying(Boolean flying);
+        public EntityFlagsPredicate.Builder setIsBaby(Boolean baby);
+        public EntityFlagsPredicate.Builder setIsInWater(Boolean inWater);
+        public EntityFlagsPredicate.Builder setIsFallFlying(Boolean fallFlying);
         public EntityFlagsPredicate build();
     }
 }
@@ -147,9 +148,9 @@ import net.minecraft.world.phys.Vec3;
 public final class EntityPredicate {
     public static final Codec<EntityPredicate> CODEC;
     public EntityPredicate(Map<Codec<? extends EntitySubPredicate>, EntitySubPredicate> parts);
-    public static Holder<LootItemCondition> wrap(Builder singlePredicate);
+    public static Holder<LootItemCondition> wrap(EntityPredicate.Builder singlePredicate);
     public static Optional<Holder<LootItemCondition>> wrap(Optional<EntityPredicate> singlePredicate);
-    public static List<Holder<LootItemCondition>> wrap(Builder... predicates);
+    public static List<Holder<LootItemCondition>> wrap(EntityPredicate.Builder... predicates);
     public static Holder<LootItemCondition> wrap(EntityPredicate singlePredicate);
     public boolean matches(ServerPlayer player, Entity entity);
     public boolean matches(ServerLevel level, Vec3 position, Entity entity);
@@ -158,36 +159,36 @@ public final class EntityPredicate {
     public int hashCode();
     public String toString();
     public static class Builder {
-        public static Builder entity();
-        public <T extends EntitySubPredicate> Builder put(Codec<T> key, T predicate);
-        public Builder of(HolderGetter<EntityType<?>> lookup, EntityType<?> entityType);
-        public Builder of(HolderGetter<EntityType<?>> lookup, TagKey<EntityType<?>> entityTypeTag);
-        public Builder entityType(EntityTypePredicate entityType);
-        public Builder distance(DistancePredicate distanceToPlayer);
-        public Builder moving(MovementPredicate movement);
-        public Builder located(LocationPredicate.Builder location);
-        public Builder steppingOn(LocationPredicate.Builder location);
-        public Builder movementAffectedBy(LocationPredicate.Builder location);
-        public Builder effects(MobEffectsPredicate.Builder effects);
-        public Builder nbt(NbtPredicate nbt);
-        public Builder flags(EntityFlagsPredicate.Builder flags);
-        public Builder equipment(EntityEquipmentPredicate.Builder equipment);
-        public Builder equipment(EntityEquipmentPredicate equipment);
-        public Builder periodicTick(int period);
-        public Builder vehicle(Builder vehicle);
-        public Builder passenger(Builder passenger);
-        public Builder targetedEntity(Builder targetedEntity);
-        public Builder team(String team);
-        public Builder slots(SlotsPredicate slots);
-        public Builder components(DataComponentMatchers components);
-        public Builder components(DataComponentExactPredicate components);
-        public Builder components(Map<DataComponentPredicate.Type<?>, DataComponentPredicate> components);
-        public Builder lightingBolt(LightningBoltPredicate lightningBolt);
-        public Builder player(PlayerPredicate player);
-        public Builder sheep(SheepPredicate sheep);
-        public Builder cubeMob(CubeMobPredicate cubeMob);
-        public Builder raider(RaiderPredicate raider);
-        public Builder fishingHook(FishingHookPredicate fishingHook);
+        public static EntityPredicate.Builder entity();
+        public <T extends EntitySubPredicate> EntityPredicate.Builder put(Codec<T> key, T predicate);
+        public EntityPredicate.Builder of(HolderGetter<EntityType<?>> lookup, EntityType<?> entityType);
+        public EntityPredicate.Builder of(HolderGetter<EntityType<?>> lookup, TagKey<EntityType<?>> entityTypeTag);
+        public EntityPredicate.Builder entityType(EntityTypePredicate entityType);
+        public EntityPredicate.Builder distance(DistancePredicate distanceToPlayer);
+        public EntityPredicate.Builder moving(MovementPredicate movement);
+        public EntityPredicate.Builder located(LocationPredicate.Builder location);
+        public EntityPredicate.Builder steppingOn(LocationPredicate.Builder location);
+        public EntityPredicate.Builder movementAffectedBy(LocationPredicate.Builder location);
+        public EntityPredicate.Builder effects(MobEffectsPredicate.Builder effects);
+        public EntityPredicate.Builder nbt(NbtPredicate nbt);
+        public EntityPredicate.Builder flags(EntityFlagsPredicate.Builder flags);
+        public EntityPredicate.Builder equipment(EntityEquipmentPredicate.Builder equipment);
+        public EntityPredicate.Builder equipment(EntityEquipmentPredicate equipment);
+        public EntityPredicate.Builder periodicTick(int period);
+        public EntityPredicate.Builder vehicle(EntityPredicate.Builder vehicle);
+        public EntityPredicate.Builder passenger(EntityPredicate.Builder passenger);
+        public EntityPredicate.Builder targetedEntity(EntityPredicate.Builder targetedEntity);
+        public EntityPredicate.Builder team(String team);
+        public EntityPredicate.Builder slots(SlotsPredicate slots);
+        public EntityPredicate.Builder components(DataComponentMatchers components);
+        public EntityPredicate.Builder components(DataComponentExactPredicate components);
+        public EntityPredicate.Builder components(Map<DataComponentPredicate.Type<?>, DataComponentPredicate> components);
+        public EntityPredicate.Builder lightingBolt(LightningBoltPredicate lightningBolt);
+        public EntityPredicate.Builder player(PlayerPredicate player);
+        public EntityPredicate.Builder sheep(SheepPredicate sheep);
+        public EntityPredicate.Builder cubeMob(CubeMobPredicate cubeMob);
+        public EntityPredicate.Builder raider(RaiderPredicate raider);
+        public EntityPredicate.Builder fishingHook(FishingHookPredicate fishingHook);
         public EntityPredicate build();
     }
 }
@@ -212,9 +213,9 @@ public interface EntitySubPredicate {
 }
 //// EntitySubPredicates.java
 import com.mojang.serialization.Codec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class EntitySubPredicates {
-    public static Codec<? extends EntitySubPredicate> bootstrap(Registry<Codec<? extends EntitySubPredicate>> registry);
+    public static void bootstrap(WritableRegistry<Codec<? extends EntitySubPredicate>> registry);
 }
 //// EntityTagPredicate.java
 import com.mojang.serialization.Codec;
@@ -336,39 +337,38 @@ import net.minecraft.stats.StatsCounter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.phys.Vec3;
-public record PlayerPredicate(MinMaxBounds.Ints level, FoodPredicate food, GameTypePredicate gameType, List<StatMatcher<?>> stats, Object2BooleanMap<ResourceKey<Recipe<?>>> recipes, Map<Identifier, AdvancementPredicate> advancements, Optional<EntityPredicate> lookingAt, Optional<InputPredicate> input) implements EntitySubPredicate {
+public record PlayerPredicate(MinMaxBounds.Ints level, FoodPredicate food, GameTypePredicate gameType, List<PlayerPredicate.StatMatcher<?>> stats, Object2BooleanMap<ResourceKey<Recipe<?>>> recipes, Map<Identifier, PlayerPredicate.AdvancementPredicate> advancements, Optional<EntityPredicate> lookingAt, Optional<InputPredicate> input) implements EntitySubPredicate {
     public static final int LOOKING_AT_RANGE = 100;
     public static final Codec<PlayerPredicate> CODEC;
     public boolean matches(Entity entity, ServerLevel level, Vec3 position);
+    record AdvancementCriterionsPredicate(Object2BooleanMap<String> criterions) implements PlayerPredicate.AdvancementPredicate {
+        public static final Codec<PlayerPredicate.AdvancementCriterionsPredicate> CODEC;
+        public boolean test(AdvancementProgress progress);
+    }
+    record AdvancementDonePredicate(boolean state) implements PlayerPredicate.AdvancementPredicate {
+        public static final Codec<PlayerPredicate.AdvancementDonePredicate> CODEC;
+        public boolean test(AdvancementProgress progress);
+    }
     interface AdvancementPredicate extends Predicate<AdvancementProgress> {
-        Codec<AdvancementPredicate> CODEC;
-    }
-    static record AdvancementDonePredicate(boolean state) implements AdvancementPredicate {
-        public static final Codec<AdvancementDonePredicate> CODEC;
-        public boolean test(AdvancementProgress progress);
-    }
-    static record AdvancementCriterionsPredicate(Object2BooleanMap<String> criterions) implements AdvancementPredicate {
-        public static final Codec<AdvancementCriterionsPredicate> CODEC;
-        public boolean test(AdvancementProgress progress);
-    }
-    static record StatMatcher<T>(StatType<T> type, Holder<T> value, MinMaxBounds.Ints range, Supplier<Stat<T>> stat) {
-        public static final Codec<StatMatcher<?>> CODEC;
-        public StatMatcher(StatType<T> type, Holder<T> value, MinMaxBounds.Ints range);
-        public boolean matches(StatsCounter counter);
+        Codec<PlayerPredicate.AdvancementPredicate> CODEC;
     }
     public static class Builder {
-        public Builder();
-        public static Builder player();
-        public Builder setLevel(MinMaxBounds.Ints level);
-        public Builder setFood(FoodPredicate food);
-        public <T> Builder addStat(StatType<T> type, Holder.Reference<T> value, MinMaxBounds.Ints range);
-        public Builder addRecipe(ResourceKey<Recipe<?>> recipe, boolean present);
-        public Builder setGameType(GameTypePredicate gameType);
-        public Builder setLookingAt(EntityPredicate.Builder lookingAt);
-        public Builder checkAdvancementDone(Identifier advancement, boolean isDone);
-        public Builder checkAdvancementCriterions(Identifier advancement, Map<String, Boolean> criterions);
-        public Builder hasInput(InputPredicate input);
+        public static PlayerPredicate.Builder player();
+        public PlayerPredicate.Builder setLevel(MinMaxBounds.Ints level);
+        public PlayerPredicate.Builder setFood(FoodPredicate food);
+        public <T> PlayerPredicate.Builder addStat(StatType<T> type, Holder.Reference<T> value, MinMaxBounds.Ints range);
+        public PlayerPredicate.Builder addRecipe(ResourceKey<Recipe<?>> recipe, boolean present);
+        public PlayerPredicate.Builder setGameType(GameTypePredicate gameType);
+        public PlayerPredicate.Builder setLookingAt(EntityPredicate.Builder lookingAt);
+        public PlayerPredicate.Builder checkAdvancementDone(Identifier advancement, boolean isDone);
+        public PlayerPredicate.Builder checkAdvancementCriterions(Identifier advancement, Map<String, Boolean> criterions);
+        public PlayerPredicate.Builder hasInput(InputPredicate input);
         public PlayerPredicate build();
+    }
+    record StatMatcher<T>(StatType<T> type, Holder<T> value, MinMaxBounds.Ints range, Supplier<Stat<T>> stat) {
+        public static final Codec<PlayerPredicate.StatMatcher<?>> CODEC;
+        public StatMatcher(StatType<T> type, Holder<T> value, MinMaxBounds.Ints range);
+        public boolean matches(StatsCounter counter);
     }
 }
 //// RaiderPredicate.java

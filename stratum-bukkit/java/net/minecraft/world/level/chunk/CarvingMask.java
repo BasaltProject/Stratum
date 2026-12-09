@@ -45,4 +45,17 @@ public class CarvingMask implements CarverOutput {
     public interface Visitor {
         void visitColumn(int x, int z, int bottomY, int topY);
     }
+    public void applyFilter(CarvingMask.Filter filter) {
+    }
+    public CarvingMask.Column getColumn(int x, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.CarvingMask#getColumn");
+    }
+    public class Column {
+        private Column(int baseIndex) {
+            
+        }
+        public boolean isCarved(int y) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.CarvingMask.Column#isCarved");
+        }
+    }
 }

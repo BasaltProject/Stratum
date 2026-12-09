@@ -50,4 +50,25 @@ public class OrePlacements {
     private static ResourceKey<PlacedFeature> k(String n) {
         return PlacementUtils.createKey(n);
     }
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COAL_UPPER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COAL_LOWER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COPPER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_MEDIUM = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_LARGE = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_BURIED = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_UPPER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_MIDDLE = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_SMALL = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GOLD = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GOLD_LOWER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_LAPIS = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_LAPIS_BURIED = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_REDSTONE = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_REDSTONE_LOWER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_ANDESITE_UPPER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_ANDESITE_LOWER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIORITE_UPPER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIORITE_LOWER = null;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GRAVEL = null;
 }

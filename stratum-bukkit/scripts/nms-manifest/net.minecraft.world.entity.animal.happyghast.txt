@@ -18,7 +18,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.animal.Animal;
@@ -46,7 +46,7 @@ public class HappyGhast extends Animal {
     protected void ageBoundaryReached();
     public static AttributeSupplier.Builder createAttributes();
     protected float sanitizeScale(float scale);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean onClimbable();
     public void travel(Vec3 input);
     public float getWalkTargetValue(BlockPos pos, LevelReader level);
@@ -102,17 +102,17 @@ public class HappyGhast extends Animal {
         public BabyFlyingPathNavigation(HappyGhast mob, Level level);
         protected boolean canMoveDirectly(Vec3 startPos, Vec3 stopPos);
     }
+    class HappyGhastBodyRotationControl extends BodyRotationControl {
+        public HappyGhastBodyRotationControl();
+        public void clientTick();
+    }
     class HappyGhastFloatGoal extends FloatGoal {
         public HappyGhastFloatGoal();
         public boolean canUse();
     }
-    class HappyGhastLookControl extends LookControl {
+    class HappyGhastLookControl extends StandardLookControl {
         private HappyGhastLookControl();
         public void tick();
-    }
-    class HappyGhastBodyRotationControl extends BodyRotationControl {
-        public HappyGhastBodyRotationControl();
-        public void clientTick();
     }
 }
 //// HappyGhastAi.java

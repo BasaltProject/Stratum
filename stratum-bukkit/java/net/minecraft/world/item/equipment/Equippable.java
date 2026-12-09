@@ -16,7 +16,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-public record Equippable(EquipmentSlot slot, Holder<SoundEvent> equipSound, Optional<ResourceKey<EquipmentAsset>> assetId, Optional<Identifier> cameraOverlay, Optional<HolderSet<EntityType<?>>> allowedEntities, boolean dispensable, boolean swappable, boolean damageOnHurt, boolean equipOnInteract, boolean canBeSheared, Holder<SoundEvent> shearingSound) {
+import net.minecraft.core.HolderGetter;
+public record Equippable(EquipmentSlot slot, Optional<Holder<SoundEvent>> equipSound, Optional<ResourceKey<EquipmentAsset>> assetId, Optional<Identifier> cameraOverlay, Optional<HolderSet<EntityType<?>>> allowedEntities, boolean dispensable, boolean swappable, boolean damageOnHurt, boolean equipOnInteract, boolean canBeSheared, Optional<Holder<SoundEvent>> shearingSound) {
     public static final Codec<Equippable> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.codec(net.minecraft.world.item.equipment.Equippable.class, "CODEC");
     public static final StreamCodec<RegistryFriendlyByteBuf, Equippable> STREAM_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.streamCodec(net.minecraft.world.item.equipment.Equippable.class, "STREAM_CODEC");
     public static Equippable llamaSwag(DyeColor color) {
@@ -157,7 +158,22 @@ public record Equippable(EquipmentSlot slot, Holder<SoundEvent> equipSound, Opti
         }
 
         public Equippable build() {
-            return new Equippable(slot, equipSound, assetId, cameraOverlay, allowedEntities, dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, shearingSound);
+            return new Equippable(slot, Optional.ofNullable(equipSound), assetId, cameraOverlay, allowedEntities, dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, Optional.ofNullable(shearingSound));
         }
+        public Builder noEquidSound() {
+            this.equipSound = null;
+            return this;
+        }
+
+        public Builder noShearingSound() {
+            this.shearingSound = null;
+            return this;
+        }
+    }
+    public static Equippable saddle(HolderGetter.Provider context) {
+        return saddle();
+    }
+    public static Equippable harness(HolderGetter.Provider context, DyeColor color) {
+        return harness(color);
     }
 }

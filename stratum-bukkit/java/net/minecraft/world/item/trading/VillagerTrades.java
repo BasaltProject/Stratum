@@ -375,4 +375,6 @@ public class VillagerTrades {
     public static List<Holder<LootItemFunction>> discardItemIfItsNot(LootItemFunction.Builder function, ItemPredicate.Builder preserveCondition) {
         return List.of(Holder.direct(function.build()), discardItemIfItsNot(preserveCondition));
     }
+    public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_ICICLE = null;
+    public static final ResourceKey<VillagerTrade> WANDERING_TRADER_EMERALD_ICE_CRYSTAL = null;
 }

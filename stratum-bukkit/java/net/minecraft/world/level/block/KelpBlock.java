@@ -24,7 +24,7 @@ public class KelpBlock extends GrowingPlantHeadBlock implements LiquidBlockConta
     protected boolean canAttachTo(BlockState state) {
         return !state.is(net.minecraft.tags.BlockTags.CANNOT_SUPPORT_KELP);
     }
-    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, Fluid type) {
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
         return false;
     }
     public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {

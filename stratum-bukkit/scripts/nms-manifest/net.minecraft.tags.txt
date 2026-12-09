@@ -28,6 +28,7 @@ public class BiomeTags {
     public static final TagKey<Biome> IS_JUNGLE;
     public static final TagKey<Biome> IS_FOREST;
     public static final TagKey<Biome> IS_SAVANNA;
+    public static final TagKey<Biome> IS_CAVE;
     public static final TagKey<Biome> IS_OVERWORLD;
     public static final TagKey<Biome> IS_NETHER;
     public static final TagKey<Biome> IS_END;
@@ -88,6 +89,7 @@ public class BiomeTags {
     public static final TagKey<Biome> MINESHAFT_BLOCKING;
     public static final TagKey<Biome> WATER_ON_MAP_OUTLINES;
     public static final TagKey<Biome> PRODUCES_CORALS_FROM_BONEMEAL;
+    public static final TagKey<Biome> GENERATED_IN_BELOW_ZERO_RETROGEN;
     public static final TagKey<Biome> WITHOUT_ZOMBIE_SIEGES;
     public static final TagKey<Biome> WITHOUT_WANDERING_TRADER_SPAWNS;
     public static final TagKey<Biome> SPAWNS_COLD_VARIANT_FROGS;
@@ -103,6 +105,7 @@ public class BiomeTags {
     public static final TagKey<Biome> ALLOWS_SURFACE_SLIME_SPAWNS;
     public static final TagKey<Biome> SPAWNS_SNOW_FOXES;
     public static final TagKey<Biome> SPAWNS_CORAL_VARIANT_ZOMBIE_NAUTILUS;
+    public static final TagKey<Biome> SPAWNS_COLD_VARIANTS_UNDERGROUND;
     private BiomeTags();
 }
 //// BlockItemTagId.java
@@ -186,6 +189,7 @@ public class BlockItemTags {
     public static final BlockItemTagId COMPLETES_FIND_TREE_TUTORIAL;
     public static final BlockItemTagId SHULKER_BOXES;
     public static final BlockItemTagId COPPER_CHESTS;
+    public static final BlockItemTagId JUKEBOX_CONTAINERS;
     public static final BlockItemTagId LIGHTNING_RODS;
     public static final BlockItemTagId COPPER_GOLEM_STATUES;
     public static final BlockItemTagId COPPER;
@@ -199,6 +203,11 @@ public class BlockItemTags {
     public static final BlockItemTagId SIGNS;
     public static final BlockItemTagId HANGING_SIGNS;
     public static final BlockItemTagId BEE_FOOD;
+}
+//// BlockSoundSetTags.java
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+public interface BlockSoundSetTags {
+    TagKey<BlockSoundSet> SOUNDS_WOODEN;
 }
 //// BlockTags.java
 import net.minecraft.world.level.block.Block;
@@ -257,6 +266,7 @@ public final class BlockTags {
     public static final TagKey<Block> COMPLETES_FIND_TREE_TUTORIAL;
     public static final TagKey<Block> SHULKER_BOXES;
     public static final TagKey<Block> COPPER_CHESTS;
+    public static final TagKey<Block> JUKEBOX_CONTAINERS;
     public static final TagKey<Block> LIGHTNING_RODS;
     public static final TagKey<Block> COPPER;
     public static final TagKey<Block> CHAINS;
@@ -279,6 +289,7 @@ public final class BlockTags {
     public static final TagKey<Block> FLOWER_POTS;
     public static final TagKey<Block> ENDERMAN_HOLDABLE;
     public static final TagKey<Block> ICE;
+    public static final TagKey<Block> FACE_OCCLUDING_ICE_BLOCKS;
     public static final TagKey<Block> VALID_SPAWN;
     public static final TagKey<Block> IMPERMEABLE;
     public static final TagKey<Block> UNDERWATER_BONEMEALS;
@@ -304,6 +315,7 @@ public final class BlockTags {
     public static final TagKey<Block> BEACON_BASE_BLOCKS;
     public static final TagKey<Block> SOUL_SPEED_BLOCKS;
     public static final TagKey<Block> WALL_POST_OVERRIDE;
+    public static final TagKey<Block> WALL_SIDE_SHAPE_OVERRIDE;
     public static final TagKey<Block> CLIMBABLE;
     public static final TagKey<Block> FALL_DAMAGE_RESETTING;
     public static final TagKey<Block> HOGLIN_REPELLENTS;
@@ -326,6 +338,8 @@ public final class BlockTags {
     public static final TagKey<Block> STONE_ORE_REPLACEABLES;
     public static final TagKey<Block> HEIGHT_SPECIFIC_ORE_REPLACEABLES;
     public static final TagKey<Block> DEEPSLATE_ORE_REPLACEABLES;
+    public static final TagKey<Block> ICE_CAVE_ORE_REPLACEABLES;
+    public static final TagKey<Block> ICE_CREVASSE_REPLACEABLES;
     public static final TagKey<Block> BASE_STONE_NETHER;
     public static final TagKey<Block> BENEATH_TREE_PODZOL_REPLACEABLE;
     public static final TagKey<Block> BENEATH_BAMBOO_PODZOL_REPLACEABLE;
@@ -348,6 +362,7 @@ public final class BlockTags {
     public static final TagKey<Block> LUSH_GROUND_REPLACEABLE;
     public static final TagKey<Block> AZALEA_ROOT_REPLACEABLE;
     public static final TagKey<Block> ICE_SPIKE_REPLACEABLE;
+    public static final TagKey<Block> LARGE_ICICLE_REPLACEABLE;
     public static final TagKey<Block> FOREST_ROCK_CAN_PLACE_ON;
     public static final TagKey<Block> HUGE_BROWN_MUSHROOM_CAN_PLACE_ON;
     public static final TagKey<Block> HUGE_RED_MUSHROOM_CAN_PLACE_ON;
@@ -461,6 +476,8 @@ public final class BlockTags {
     public static final TagKey<Block> TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS;
     public static final TagKey<Block> TRIGGERS_AMBIENT_DESERT_DRY_VEGETATION_BLOCK_SOUNDS;
     public static final TagKey<Block> TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS;
+    public static final TagKey<Block> TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS;
+    public static final TagKey<Block> TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS;
     public static final TagKey<Block> REQUIRED_FOR_POPLAR_LEAF_AMBIENCE;
     public static final TagKey<Block> SPELEOTHEMS;
     public static final TagKey<Block> DANGEROUS_FOR_TELEPORTATION;
@@ -480,12 +497,23 @@ public final class BlockTags {
     public static final TagKey<Block> ENTITIES_CAN_TELEPORT_TO;
     public static final TagKey<Block> BLOCKS_DOLPHIN_JUMP;
     public static final TagKey<Block> ICE_MELTS_WHEN_DESTROYED_ABOVE;
+    public static final TagKey<Block> MELTS_ICICLE_ABOVE;
     public static final TagKey<Block> CAUSES_SUFFOCATION;
     public static final TagKey<Block> BLOCKS_MOTION_IN_HEIGHTMAP;
     public static final TagKey<Block> BLOCKS_MOTION_IN_HEIGHTMAP_NO_LEAVES;
     public static final TagKey<Block> BLOCKS_LAVA_FIRE_SPREAD;
     public static final TagKey<Block> BLOCKS_FLUID_FLOW;
     public static final TagKey<Block> WASHED_AWAY_BY_FLUIDS;
+    public static final TagKey<Block> DROP_DOWN;
+    public static final TagKey<Block> PATHFINDING_AVOID_IN_AIR;
+    public static final TagKey<Block> PATHFINDING_DAMAGE_CAUTIOUS;
+    public static final TagKey<Block> PATHFINDING_DAMAGING;
+    public static final TagKey<Block> PATHFINDING_DROP_DOWN;
+    public static final TagKey<Block> PATHFINDING_LEAVES;
+    public static final TagKey<Block> PATHFINDING_OPEN;
+    public static final TagKey<Block> PATHFINDING_POWDER_SNOW;
+    public static final TagKey<Block> PATHFINDING_RAILS;
+    public static final TagKey<Block> PATHFINDING_STICKY;
     public static final TagKey<Block> AIR;
     private BlockTags();
 }
@@ -511,6 +539,7 @@ public interface DamageTypeTags {
     TagKey<DamageType> NO_ANGER;
     TagKey<DamageType> NO_WOLF_RETALIATION;
     TagKey<DamageType> NO_IMPACT;
+    TagKey<DamageType> NO_HURT_SOUND;
     TagKey<DamageType> ALWAYS_MOST_SIGNIFICANT_FALL;
     TagKey<DamageType> WITHER_IMMUNE_TO;
     TagKey<DamageType> SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO;
@@ -528,6 +557,7 @@ public interface DamageTypeTags {
     TagKey<DamageType> PANIC_CAUSES;
     TagKey<DamageType> PANIC_ENVIRONMENTAL_CAUSES;
     TagKey<DamageType> IS_MACE_SMASH;
+    TagKey<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON;
 }
 //// DialogTags.java
 import net.minecraft.server.dialog.Dialog;
@@ -583,7 +613,6 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> POWDER_SNOW_WALKABLE_MOBS;
     TagKey<EntityType<?>> AXOLOTL_ALWAYS_HOSTILES;
     TagKey<EntityType<?>> AXOLOTL_HUNT_TARGETS;
-    TagKey<EntityType<?>> FREEZE_IMMUNE_ENTITY_TYPES;
     TagKey<EntityType<?>> FREEZE_HURTS_EXTRA_TYPES;
     TagKey<EntityType<?>> CAN_BREATHE_UNDER_WATER;
     TagKey<EntityType<?>> FROG_FOOD;
@@ -595,7 +624,6 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> ILLAGER;
     TagKey<EntityType<?>> AQUATIC;
     TagKey<EntityType<?>> ARTHROPOD;
-    TagKey<EntityType<?>> IGNORES_POISON_AND_REGEN;
     TagKey<EntityType<?>> INVERTED_HEALING_AND_HARM;
     TagKey<EntityType<?>> WITHER_FRIENDS;
     TagKey<EntityType<?>> ILLAGER_FRIENDS;
@@ -604,8 +632,6 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> SENSITIVE_TO_BANE_OF_ARTHROPODS;
     TagKey<EntityType<?>> SENSITIVE_TO_SMITE;
     TagKey<EntityType<?>> NO_ANGER_FROM_WIND_CHARGE;
-    TagKey<EntityType<?>> IMMUNE_TO_OOZING;
-    TagKey<EntityType<?>> IMMUNE_TO_INFESTED;
     TagKey<EntityType<?>> REDIRECTABLE_PROJECTILE;
     TagKey<EntityType<?>> BOAT;
     TagKey<EntityType<?>> CAN_EQUIP_SADDLE;
@@ -621,6 +647,14 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> CANNOT_BE_AGE_LOCKED;
     TagKey<EntityType<?>> NOT_AFFECTED_BY_GEYSERS;
     TagKey<EntityType<?>> CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE;
+    TagKey<EntityType<?>> DOES_NOT_BREAK_BRITTLE_ICE;
+    TagKey<EntityType<?>> IMMUNE_TO_FREEZING;
+    TagKey<EntityType<?>> IMMUNE_TO_POISON;
+    TagKey<EntityType<?>> IMMUNE_TO_REGENERATION;
+    TagKey<EntityType<?>> IMMUNE_TO_OOZING;
+    TagKey<EntityType<?>> IMMUNE_TO_INFESTED;
+    TagKey<EntityType<?>> IMMUNE_TO_WEAKNESS;
+    TagKey<EntityType<?>> IMMUNE_TO_WITHER;
 }
 //// FeatureTags.java
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -647,6 +681,7 @@ public final class FluidTags {
     public static final TagKey<Fluid> DOLPHIN_TRIES_TO_FIND;
     public static final TagKey<Fluid> FROG_TRIES_TO_FIND_LAND_NEAR;
     public static final TagKey<Fluid> ENTITY_FLOATABLE;
+    public static final TagKey<Fluid> SWIMMABLE;
     private FluidTags();
 }
 //// GameEventTags.java
@@ -746,6 +781,7 @@ public final class ItemTags {
     public static final TagKey<Item> SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE;
     public static final TagKey<Item> SULFUR_CUBE_ARCHETYPE_EXPLOSIVE;
     public static final TagKey<Item> SULFUR_CUBE_ARCHETYPE_HOT;
+    public static final TagKey<Item> SULFUR_CUBE_ARCHETYPE_COLD;
     public static final TagKey<Item> SULFUR_CUBE_SWALLOWABLE;
     public static final TagKey<Item> BANNERS;
     public static final TagKey<Item> PIGLIN_REPELLENTS;
@@ -853,12 +889,15 @@ public final class ItemTags {
     public static final TagKey<Item> CAULDRON_CAN_REMOVE_DYE;
     public static final TagKey<Item> CAT_COLLAR_DYES;
     public static final TagKey<Item> WOLF_COLLAR_DYES;
+    public static final TagKey<Item> SHEEP_WOOL_DYES;
     public static final TagKey<Item> CUSHIONS;
     public static final TagKey<Item> SKELETON_PREFERRED_WEAPONS;
     public static final TagKey<Item> DROWNED_PREFERRED_WEAPONS;
+    public static final TagKey<Item> FROSTBITE_PREFERRED_WEAPONS;
     public static final TagKey<Item> PIGLIN_PREFERRED_WEAPONS;
     public static final TagKey<Item> PILLAGER_PREFERRED_WEAPONS;
     public static final TagKey<Item> WITHER_SKELETON_DISLIKED_WEAPONS;
+    public static final TagKey<Item> KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE;
     public static final TagKey<Item> SHEARABLE_FROM_COPPER_GOLEM;
     public static final TagKey<Item> METAL_NUGGETS;
     public static final TagKey<Item> DOUSES_CAMPFIRES;
@@ -979,7 +1018,7 @@ public class TagEntry {
     public static TagEntry optionalElement(Identifier id);
     public static TagEntry tag(Identifier id);
     public static TagEntry optionalTag(Identifier id);
-    public <T> boolean build(Lookup<T> lookup, Consumer<T> output);
+    public <T> boolean build(TagEntry.Lookup<T> lookup, Consumer<T> output);
     public void visitRequiredDependencies(Consumer<Identifier> output);
     public void visitOptionalDependencies(Consumer<Identifier> output);
     public boolean verifyIfPresent(Predicate<Identifier> elementCheck, Predicate<Identifier> tagCheck);
@@ -1004,11 +1043,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 public record TagKey<T>(ResourceKey<? extends Registry<T>> registry, Identifier location) {
-    public TagKey(ResourceKey<? extends Registry<T>> registry, Identifier location);
     public static <T> Codec<TagKey<T>> codec(ResourceKey<? extends Registry<T>> registryName);
     public static <T> Codec<TagKey<T>> hashedCodec(ResourceKey<? extends Registry<T>> registryName);
     public static <T> StreamCodec<ByteBuf, TagKey<T>> streamCodec(ResourceKey<? extends Registry<T>> registryName);
-    public static <T> TagKey<T> create(ResourceKey<? extends Registry<T>> registry, Identifier location);
+    public static <T> TagKey<T> create(ResourceKey<? extends Registry<? extends T>> registry, Identifier location);
     public boolean isFor(ResourceKey<? extends Registry<?>> registry);
     public <E> Optional<TagKey<E>> cast(ResourceKey<? extends Registry<E>> registry);
     public String toString();
@@ -1017,6 +1055,7 @@ public record TagKey<T>(ResourceKey<? extends Registry<T>> registry, Identifier 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Map.Entry;
 import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -1029,28 +1068,28 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.DependencySorter;
 public class TagLoader<T> {
-    public TagLoader(ElementLookup<T> elementLookup, String directory);
-    public Map<Identifier, List<EntryWithSource>> load(ResourceManager resourceManager);
-    public Map<Identifier, List<T>> build(Map<Identifier, List<EntryWithSource>> builders);
+    public TagLoader(TagLoader.ElementLookup<T> elementLookup, String directory);
+    public Map<Identifier, List<TagLoader.EntryWithSource>> load(ResourceManager resourceManager);
+    public Map<Identifier, List<T>> build(Map<Identifier, List<TagLoader.EntryWithSource>> builders);
     public static <T> Map<TagKey<T>, List<Holder<T>>> loadTagsFromNetwork(TagNetworkSerialization.NetworkPayload tags, Registry<T> registry);
     public static List<Registry.PendingTags<?>> loadTagsForExistingRegistries(ResourceManager manager, RegistryAccess layer);
     public static <T> void loadTagsForRegistry(ResourceManager manager, WritableRegistry<T> registry);
-    public static <T> Map<TagKey<T>, List<Holder<T>>> loadTagsForRegistry(ResourceManager manager, ResourceKey<? extends Registry<T>> registryKey, ElementLookup<Holder<T>> lookup);
+    public static <T> Map<TagKey<T>, List<Holder<T>>> loadTagsForRegistry(ResourceManager manager, ResourceKey<? extends Registry<T>> registryKey, TagLoader.ElementLookup<Holder<T>> lookup);
     public static List<HolderLookup.RegistryLookup<?>> buildUpdatedLookups(RegistryAccess.Frozen registries, List<Registry.PendingTags<?>> tags);
-    public static record EntryWithSource(TagEntry entry, String source) {
-        public String toString();
-    }
-    static record SortingEntry(List<EntryWithSource> entries) implements DependencySorter.Entry<Identifier> {
-        public void visitRequiredDependencies(Consumer<Identifier> output);
-        public void visitOptionalDependencies(Consumer<Identifier> output);
-    }
-    public static record LoadResult<T>(ResourceKey<? extends Registry<T>> key, Map<TagKey<T>, List<Holder<T>>> tags) {
-    }
     public interface ElementLookup<T> {
         Optional<? extends T> get(Identifier id, boolean required);
-        static <T> ElementLookup<? extends Holder<T>> fromFrozenRegistry(Registry<T> registry);
-        static <T> ElementLookup<Holder<T>> fromWritableRegistry(WritableRegistry<T> registry);
-        static <T> ElementLookup<Holder<T>> fromGetters(ResourceKey<? extends Registry<T>> registryKey, HolderGetter<T> writable, HolderGetter<T> immutable);
+        static <T> TagLoader.ElementLookup<? extends Holder<T>> fromFrozenRegistry(Registry<T> registry);
+        static <T> TagLoader.ElementLookup<Holder<T>> fromWritableRegistry(WritableRegistry<T> registry);
+        static <T> TagLoader.ElementLookup<Holder<T>> fromGetters(ResourceKey<? extends Registry<T>> registryKey, HolderGetter<T> writable, HolderGetter<T> immutable);
+    }
+    public record EntryWithSource(TagEntry entry, String source) {
+        public String toString();
+    }
+    public record LoadResult<T>(ResourceKey<? extends Registry<T>> key, Map<TagKey<T>, List<Holder<T>>> tags) {
+    }
+    record SortingEntry(List<TagLoader.EntryWithSource> entries) implements DependencySorter.Entry<Identifier> {
+        public void visitRequiredDependencies(Consumer<Identifier> output);
+        public void visitOptionalDependencies(Consumer<Identifier> output);
     }
 }
 //// TagNetworkSerialization.java
@@ -1064,10 +1103,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.RegistryLayer;
 public class TagNetworkSerialization {
-    public static Map<ResourceKey<? extends Registry<?>>, NetworkPayload> serializeTagsToNetwork(LayeredRegistryAccess<RegistryLayer> registries);
-    public static record NetworkPayload(Map<Identifier, IntList> tags) {
-        public static final NetworkPayload EMPTY;
-        public static final StreamCodec<ByteBuf, NetworkPayload> STREAM_CODEC;
+    public static Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> serializeTagsToNetwork(LayeredRegistryAccess<RegistryLayer> registries);
+    public record NetworkPayload(Map<Identifier, IntList> tags) {
+        public static final TagNetworkSerialization.NetworkPayload EMPTY;
+        public static final StreamCodec<ByteBuf, TagNetworkSerialization.NetworkPayload> STREAM_CODEC;
         public boolean isEmpty();
         public int size();
         public <T> TagLoader.LoadResult<T> resolve(Registry<T> registry);

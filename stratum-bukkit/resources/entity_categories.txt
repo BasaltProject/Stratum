@@ -55,6 +55,7 @@ fireball misc
 firework_rocket misc
 fox creature
 frog creature
+frostbite monster
 furnace_minecart misc
 ghast monster
 happy_ghast creature
@@ -67,6 +68,7 @@ hoglin monster
 hopper_minecart misc
 horse creature
 husk monster
+ice_ball misc
 illusioner monster
 interaction misc
 iron_golem misc

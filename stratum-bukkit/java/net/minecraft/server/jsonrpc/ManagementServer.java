@@ -69,4 +69,5 @@ public class ManagementServer {
             throw new IllegalStateException("The management server is turned off in config/server.toml ([network.management])");
         }
     }
+    static final long HANDSHAKE_TIMEOUT_MILLIS = 0;
 }

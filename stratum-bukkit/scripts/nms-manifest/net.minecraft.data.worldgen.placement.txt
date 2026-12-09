@@ -28,7 +28,9 @@ public class CavePlacements {
     public static final ResourceKey<PlacedFeature> FOSSIL_LOWER;
     public static final ResourceKey<PlacedFeature> DRIPSTONE_CLUSTER;
     public static final ResourceKey<PlacedFeature> SULFUR_SPIKE_CLUSTER;
+    public static final ResourceKey<PlacedFeature> ICICLE_CLUSTER;
     public static final ResourceKey<PlacedFeature> LARGE_DRIPSTONE;
+    public static final ResourceKey<PlacedFeature> LARGE_ICICLE;
     public static final ResourceKey<PlacedFeature> POINTED_DRIPSTONE;
     public static final ResourceKey<PlacedFeature> SULFUR_SPIKE;
     public static final ResourceKey<PlacedFeature> UNDERWATER_MAGMA;
@@ -42,6 +44,9 @@ public class CavePlacements {
     public static final ResourceKey<PlacedFeature> SPORE_BLOSSOM;
     public static final ResourceKey<PlacedFeature> CLASSIC_VINES;
     public static final ResourceKey<PlacedFeature> AMETHYST_GEODE;
+    public static final ResourceKey<PlacedFeature> SNOW_LAYERS;
+    public static final ResourceKey<PlacedFeature> ICE_CRYSTALS;
+    public static final ResourceKey<PlacedFeature> ICE_CREVASSE;
     public static final ResourceKey<PlacedFeature> SCULK_PATCH_DEEP_DARK;
     public static final ResourceKey<PlacedFeature> SCULK_PATCH_ANCIENT_CITY;
     public static final ResourceKey<PlacedFeature> SCULK_VEIN;
@@ -160,6 +165,27 @@ public class OrePlacements {
     public static final ResourceKey<PlacedFeature> ORE_COPPER;
     public static final ResourceKey<PlacedFeature> ORE_COPPER_LARGE;
     public static final ResourceKey<PlacedFeature> ORE_CLAY;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COAL_UPPER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COAL_LOWER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_COPPER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_MEDIUM;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_LARGE;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIAMOND_BURIED;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_UPPER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_MIDDLE;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_IRON_SMALL;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GOLD;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GOLD_LOWER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_LAPIS;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_LAPIS_BURIED;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_REDSTONE;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_REDSTONE_LOWER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_ANDESITE_UPPER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_ANDESITE_LOWER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIORITE_UPPER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_DIORITE_LOWER;
+    public static final ResourceKey<PlacedFeature> ICE_CAVE_ORE_GRAVEL;
     public static void bootstrap(BootstrapContext<PlacedFeature> context);
 }
 //// PlacementUtils.java

@@ -89,7 +89,7 @@ final class BasaltProxy extends ProxyServer {
 
     @Override
     public String getVersion() {
-        return "26.3";
+        return "26.4";
     }
 
     @Override
@@ -189,12 +189,12 @@ final class BasaltProxy extends ProxyServer {
 
     @Override
     public String getGameVersion() {
-        return "26.3";
+        return "26.4";
     }
 
     @Override
     public int getProtocolVersion() {
-        return 777;
+        return 778;
     }
 
     @Override

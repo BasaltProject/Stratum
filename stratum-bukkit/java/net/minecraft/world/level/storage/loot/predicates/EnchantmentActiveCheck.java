@@ -5,7 +5,8 @@ import com.mojang.serialization.MapCodec;
 import java.util.Set;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.level.storage.loot.LootContext;
-public record EnchantmentActiveCheck(boolean active) implements LootItemCondition {
+import net.minecraft.world.level.storage.loot.ValidationContext;
+public record EnchantmentActiveCheck(boolean active) implements LootItemCondition, LootItemCondition.ContextUser {
     public static final MapCodec<EnchantmentActiveCheck> MAP_CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.storage.loot.predicates.EnchantmentActiveCheck.class, "MAP_CODEC");
     public boolean test(LootContext lootContext) {
         Boolean state = lootContext.getOptional(LootContextParams.ENCHANTMENT_ACTIVE);
@@ -14,7 +15,7 @@ public record EnchantmentActiveCheck(boolean active) implements LootItemConditio
     public MapCodec<EnchantmentActiveCheck> codec() {
         return (com.mojang.serialization.MapCodec) MAP_CODEC;
     }
-    public Set<ContextKey<?>> getReferencedContextParams() {
+    public Set<ContextKey<?>> getRequiredParams() {
         return Set.of(LootContextParams.ENCHANTMENT_ACTIVE);
     }
     public static LootItemCondition.Builder enchantmentActiveCheck() {
@@ -22,5 +23,10 @@ public record EnchantmentActiveCheck(boolean active) implements LootItemConditio
     }
     public static LootItemCondition.Builder enchantmentInactiveCheck() {
         return () -> new EnchantmentActiveCheck(false);
+    }
+    public void validate(ValidationContext context) {
+    }
+    public Set<ContextKey<?>> requiredContextParams() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.storage.loot.predicates.EnchantmentActiveCheck#requiredContextParams");
     }
 }

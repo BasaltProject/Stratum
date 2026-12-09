@@ -1145,4 +1145,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
             
         }
     }
+    public ServerLevel(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess levelStorage, ServerLevelData levelData, ResourceKey<Level> dimension, LevelStem levelStem, List<CustomSpawner> customSpawners, boolean tickTime) {
+        super();
+    }
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.level.ServerLevel#getUncachedBiome");
+    }
+    public PersistentEntitySectionManager<Entity> getEntityManager() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.level.ServerLevel#getEntityManager");
+    }
 }

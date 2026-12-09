@@ -30,6 +30,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.util.valueproviders.IntProvider;
 
 public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final int ACTIVE_TICKS = 30;
@@ -131,5 +132,8 @@ public class SculkSensorBlock extends BaseEntityBlock implements SimpleWaterlogg
     }
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         super.spawnAfterBreak(state, level, pos, tool, dropExperience);
+    }
+    public SculkSensorBlock(IntProvider xpRange, BlockBehaviour.Properties properties) {
+        super((int) 0);
     }
 }

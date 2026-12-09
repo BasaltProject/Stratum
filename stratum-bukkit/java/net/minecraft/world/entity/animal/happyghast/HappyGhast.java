@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.world.entity.animal.happyghast;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
@@ -243,7 +244,7 @@ public class HappyGhast extends Animal {
             return false;
         }
     }
-    class HappyGhastLookControl extends LookControl {
+    class HappyGhastLookControl extends StandardLookControl {
         private HappyGhastLookControl() {
             super((net.minecraft.world.entity.Mob) null);
         }
@@ -264,4 +265,6 @@ public class HappyGhast extends Animal {
 
         }
     }
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos) {
+        }
 }

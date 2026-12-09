@@ -19,6 +19,9 @@ import net.minecraft.world.item.ItemProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.slot.SlotCollection;
 import net.minecraft.world.item.slot.SlotSource;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.ValidationWrapper;
+import net.minecraft.util.context.ContextKeySet;
 public class ItemCommands {
     public static final Dynamic3CommandExceptionType ERROR_TARGET_NOT_A_CONTAINER = new Dynamic3CommandExceptionType((x, y, z) -> Component.translatableEscape("commands.item.target.not_a_container", x, y, z));
     public static final Dynamic3CommandExceptionType ERROR_SOURCE_NOT_A_CONTAINER = new Dynamic3CommandExceptionType((x, y, z) -> Component.translatableEscape("commands.item.source.not_a_container", x, y, z));
@@ -52,5 +55,11 @@ public class ItemCommands {
     }
     interface ItemDistributor {
         ItemProvider apply(Collection<ItemStack> items);
+    }
+    public static final ContextKeySet SLOT_SOURCE_CONTEXT = null;
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    }
+    static SlotCollection getSlotsFromProvider(CommandSourceStack source, SlotProvider container, ValidationWrapper<SlotSource> wrappedSlotSource) throws CommandSyntaxException {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.commands.item.ItemCommands#getSlotsFromProvider");
     }
 }

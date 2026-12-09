@@ -48,10 +48,10 @@ import java.nio.file.Path;
 import net.minecraft.util.filefix.access.FileAccessProvider;
 import net.minecraft.util.worldupdate.UpgradeProgress;
 public class ModifyContent implements FileFixOperation {
-    public ModifyContent(FileAccessProvider fileAccessProvider, FixFunction fixFunction);
+    public ModifyContent(FileAccessProvider fileAccessProvider, ModifyContent.FixFunction fixFunction);
     public void fix(Path baseDirectory, UpgradeProgress upgradeProgress) throws IOException;
     public interface FileAccessFunction {
-        FixFunction make(FileAccessProvider fileAccessProvider);
+        ModifyContent.FixFunction make(FileAccessProvider fileAccessProvider);
     }
     public interface FixFunction {
         void run(UpgradeProgress upgradeProgress) throws IOException;

@@ -65,6 +65,8 @@ public class AABB {
     public Vec3 getMinPosition();
     public Vec3 getMaxPosition();
     public static AABB ofSize(Vec3 center, double sizeX, double sizeY, double sizeZ);
+    public static AABB ofRadius(Vec3 center, double xAdd, double yAdd, double zAdd);
+    public static AABB sizedAround(Vec3 center, double negativeSizeX, double negativeSizeY, double negativeSizeZ, double positiveSizeX, double positiveSizeY, double positiveSizeZ);
     public AABB nextDeflated();
     public static class Builder {
         public void include(Vector3fc v);
@@ -106,9 +108,9 @@ public abstract class HitResult {
     protected final Vec3 location;
     protected HitResult(Vec3 location);
     public double distanceTo(Entity entity);
-    public abstract Type getType();
+    public abstract HitResult.Type getType();
     public Vec3 getLocation();
-    public static enum Type {
+    public enum Type {
         MISS, BLOCK, ENTITY;
     }
 }
@@ -121,8 +123,6 @@ public class Vec2 {
     public static final Vec2 NEG_UNIT_X;
     public static final Vec2 UNIT_Y;
     public static final Vec2 NEG_UNIT_Y;
-    public static final Vec2 MAX;
-    public static final Vec2 MIN;
     public static final Codec<Vec2> CODEC;
     public final float x;
     public final float y;

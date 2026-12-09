@@ -63,6 +63,7 @@ public abstract class AbstractVillager extends AgeableMob implements Npc, Mercha
     protected abstract void updateTrades(ServerLevel level);
     protected void addOffersFromTradeSet(ServerLevel level, MerchantOffers offers, ResourceKey<TradeSet> resourceKey);
     static void addOffersFromItemListings(LootContext lootContext, MerchantOffers merchantOffers, HolderSet<VillagerTrade> potentialOffers, int numberOfOffers);
+    protected boolean canShearEquipment(Player player);
     public Vec3 getRopeHoldPosition(float partialTickTime);
     public boolean isClientSide();
     public boolean stillValid(Player player);
@@ -184,7 +185,6 @@ public record VillagerData(Holder<VillagerType> type, Holder<VillagerProfession>
     public static final int MAX_VILLAGER_LEVEL = 5;
     public static final Codec<VillagerData> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, VillagerData> STREAM_CODEC;
-    public VillagerData(Holder<VillagerType> type, Holder<VillagerProfession> profession, int level);
     public VillagerData withType(Holder<VillagerType> type);
     public VillagerData withType(HolderGetter.Provider registries, ResourceKey<VillagerType> type);
     public VillagerData withProfession(Holder<VillagerProfession> profession);
@@ -209,7 +209,7 @@ import com.google.common.collect.ImmutableSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
@@ -234,13 +234,13 @@ public record VillagerProfession(Component name, Predicate<Holder<PoiType>> held
     public static final ResourceKey<VillagerProfession> SHEPHERD;
     public static final ResourceKey<VillagerProfession> TOOLSMITH;
     public static final ResourceKey<VillagerProfession> WEAPONSMITH;
-    public static VillagerProfession bootstrap(Registry<VillagerProfession> registry);
+    public static void bootstrap(WritableRegistry<VillagerProfession> registry);
     public ResourceKey<TradeSet> getTrades(int level);
 }
 //// VillagerType.java
 import com.mojang.serialization.Codec;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
@@ -255,6 +255,6 @@ public final class VillagerType {
     public static final ResourceKey<VillagerType> TAIGA;
     public static final Codec<Holder<VillagerType>> CODEC;
     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<VillagerType>> STREAM_CODEC;
-    public static VillagerType bootstrap(Registry<VillagerType> registry);
+    public static void bootstrap(WritableRegistry<VillagerType> registry);
     public static ResourceKey<VillagerType> byBiome(Holder<Biome> biome);
 }

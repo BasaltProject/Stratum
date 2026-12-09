@@ -10,6 +10,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.function.Consumer;
+import net.minecraft.resources.ResourceKey;
 public class EntityFluidInteraction {
     private final java.util.List<Tracker> trackers = new java.util.ArrayList<>();
     private final java.util.Map<TagKey<Fluid>, CurrentAccumulator> currents = new java.util.LinkedHashMap<>();
@@ -125,7 +129,13 @@ public class EntityFluidInteraction {
             eyesInside = false;
             return false;
         }
-    }
+            public EntityFluidInteraction.CurrentAccumulator getOrCreateCurrentAccumulator() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.EntityFluidInteraction.Tracker#getOrCreateCurrentAccumulator");
+        }
+        public EntityFluidInteraction. CurrentAccumulator getCurrentAccumulator() {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.EntityFluidInteraction.Tracker#getCurrentAccumulator");
+        }
+}
     static class CurrentAccumulator {
         private double height;
         private Vec3 accumulated = Vec3.ZERO;
@@ -154,5 +164,35 @@ public class EntityFluidInteraction {
             }
             entity.addDeltaMovement(push);
         }
+            public Vec3 getImpulse(Entity entity, double scale) {
+            throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.EntityFluidInteraction.CurrentAccumulator#getImpulse");
+        }
+}
+    public void applyCurrentsTo(Entity entity) {
+    }
+    public BlockPos getFluidPos(TagKey<Fluid> fluid) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.EntityFluidInteraction#getFluidPos");
+    }
+    public boolean isInFluid(ResourceKey<Fluid> fluid) {
+        return false;
+    }
+    public boolean isInFluid() {
+        return false;
+    }
+    public boolean isEyeInFluid(ResourceKey<Fluid> fluid) {
+        return false;
+    }
+    public void forEnteredFluids(Consumer<Holder<Fluid>> onEnterFluid) {
+    }
+    public List<Holder<Fluid>> getFluidsToJumpIn(double fluidJumpThreshold) {
+        return java.util.List.of();
+    }
+    public OptionalDouble getDrag() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.entity.EntityFluidInteraction#getDrag");
+    }
+    public float getFallDistanceMultiplier() {
+        return (float) 0;
+    }
+    public void visitedFluidDuringMovement(Fluid type) {
     }
 }

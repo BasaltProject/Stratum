@@ -1,5 +1,6 @@
 // Independent reimplementation, not Mojang code. See stratum-bukkit/NOTICE.md
 package net.minecraft.server.commands.item;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
@@ -24,14 +25,16 @@ public record EntityItemAccessor(Collection<? extends Entity> entities) implemen
     private static final CommandResponseTracker.Messages<Entity> RESPONSE_MODIFY = CommandResponseTracker.messages(ItemCommands.ERROR_TARGET_NO_CHANGES,
         (entity, slotCount) -> Component.translatable("commands.item.entity.modify.success.single", slotCount, entity.getDisplayName()),
         (entityCount, total) -> Component.translatable("commands.item.entity.modify.success.multiple", entityCount));
-    public SlotCollection getSlots(CommandSourceStack source, SlotSource slotSource) {
+    public SlotCollection getSlots(CommandSourceStack source, ValidationWrapper<SlotSource> wrapper) throws CommandSyntaxException {
+        SlotSource slotSource = wrapper.validateAndGet(null).value();
         java.util.List<SlotCollection> parts = new java.util.ArrayList<>();
         for (Entity entity : entities) {
             parts.add(ItemCommands.getSlotsFromProvider(source, entity, slotSource));
         }
         return SlotCollection.concat(parts);
     }
-    public void setItems(CommandSourceStack source, SlotSource slotSource, ItemAccessor.SetterFunction<Entity> function) {
+    public void setItems(CommandSourceStack source, ValidationWrapper<SlotSource> wrapper, ItemAccessor.SetterFunction<Entity> function) throws CommandSyntaxException {
+        SlotSource slotSource = wrapper.validateAndGet(null).value();
         for (Entity entity : entities) {
             int updated = function.apply(entity, ItemCommands.getSlotsFromProvider(source, entity, slotSource));
             if (updated > 0 && entity instanceof net.minecraft.server.level.ServerPlayer player) {

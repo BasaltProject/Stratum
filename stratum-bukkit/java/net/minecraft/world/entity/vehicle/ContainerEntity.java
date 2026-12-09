@@ -98,4 +98,8 @@ public interface ContainerEntity extends Container, MenuProvider {
     default boolean isChestVehicleStillValid(Player player) {
         return !isRemoved() && position().closerThan(player.position(), 8.0);
     }
+    default void chestVehicleDestroyed(DamageSource source, ServerLevel level) {
+    }
+    default void chestVehicleRemoved(Entity entity, Entity.RemovalReason reason) {
+    }
 }

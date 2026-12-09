@@ -15,6 +15,16 @@ class BadOmenMobEffect extends MobEffect {
     public boolean shouldApplyEffectTickThisTick(int remainingDuration, int amplification);
     public boolean applyEffectTick(ServerLevel level, LivingEntity mob, int amplification);
 }
+//// FreezingMobEffect.java
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+public class FreezingMobEffect extends MobEffect {
+    public static final int TICKS_ADDED = 1;
+    public static final float DAMAGE_VALUE = 1.5F;
+    protected FreezingMobEffect(MobEffectCategory category, int color);
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity mob, int amplification);
+    public boolean shouldApplyEffectTickThisTick(int tickCount, int amplification);
+}
 //// HealOrHarmMobEffect.java
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -100,7 +110,7 @@ public class MobEffect implements FeatureElement {
     public MobEffect withSoundOnAdded(SoundEvent soundEvent);
     public MobEffect requiredFeatures(FeatureFlag... flags);
     public FeatureFlagSet requiredFeatures();
-    static record AttributeTemplate(Identifier id, double amount, AttributeModifier.Operation operation) {
+    record AttributeTemplate(Identifier id, double amount, AttributeModifier.Operation operation) {
         public AttributeModifier create(int amplifier);
     }
 }
@@ -109,6 +119,51 @@ import net.minecraft.ChatFormatting;
 public enum MobEffectCategory {
     BENEFICIAL, HARMFUL, NEUTRAL;
     public ChatFormatting getTooltipFormatting();
+}
+//// MobEffectIds.java
+import net.minecraft.resources.ResourceKey;
+public class MobEffectIds {
+    public static final ResourceKey<MobEffect> SPEED;
+    public static final ResourceKey<MobEffect> SLOWNESS;
+    public static final ResourceKey<MobEffect> HASTE;
+    public static final ResourceKey<MobEffect> MINING_FATIGUE;
+    public static final ResourceKey<MobEffect> STRENGTH;
+    public static final ResourceKey<MobEffect> INSTANT_HEALTH;
+    public static final ResourceKey<MobEffect> INSTANT_DAMAGE;
+    public static final ResourceKey<MobEffect> JUMP_BOOST;
+    public static final ResourceKey<MobEffect> NAUSEA;
+    public static final ResourceKey<MobEffect> REGENERATION;
+    public static final ResourceKey<MobEffect> RESISTANCE;
+    public static final ResourceKey<MobEffect> FIRE_RESISTANCE;
+    public static final ResourceKey<MobEffect> WATER_BREATHING;
+    public static final ResourceKey<MobEffect> INVISIBILITY;
+    public static final ResourceKey<MobEffect> BLINDNESS;
+    public static final ResourceKey<MobEffect> NIGHT_VISION;
+    public static final ResourceKey<MobEffect> HUNGER;
+    public static final ResourceKey<MobEffect> WEAKNESS;
+    public static final ResourceKey<MobEffect> POISON;
+    public static final ResourceKey<MobEffect> WITHER;
+    public static final ResourceKey<MobEffect> HEALTH_BOOST;
+    public static final ResourceKey<MobEffect> ABSORPTION;
+    public static final ResourceKey<MobEffect> SATURATION;
+    public static final ResourceKey<MobEffect> GLOWING;
+    public static final ResourceKey<MobEffect> LEVITATION;
+    public static final ResourceKey<MobEffect> LUCK;
+    public static final ResourceKey<MobEffect> UNLUCK;
+    public static final ResourceKey<MobEffect> SLOW_FALLING;
+    public static final ResourceKey<MobEffect> CONDUIT_POWER;
+    public static final ResourceKey<MobEffect> DOLPHINS_GRACE;
+    public static final ResourceKey<MobEffect> BAD_OMEN;
+    public static final ResourceKey<MobEffect> HERO_OF_THE_VILLAGE;
+    public static final ResourceKey<MobEffect> DARKNESS;
+    public static final ResourceKey<MobEffect> TRIAL_OMEN;
+    public static final ResourceKey<MobEffect> RAID_OMEN;
+    public static final ResourceKey<MobEffect> WIND_CHARGED;
+    public static final ResourceKey<MobEffect> WEAVING;
+    public static final ResourceKey<MobEffect> OOZING;
+    public static final ResourceKey<MobEffect> INFESTED;
+    public static final ResourceKey<MobEffect> BREATH_OF_THE_NAUTILUS;
+    public static final ResourceKey<MobEffect> FREEZING;
 }
 //// MobEffectInstance.java
 import com.mojang.serialization.Codec;
@@ -137,7 +192,7 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
     public MobEffectInstance(Holder<MobEffect> effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon);
     public MobEffectInstance(Holder<MobEffect> effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon, MobEffectInstance hiddenEffect);
     public MobEffectInstance(MobEffectInstance copy);
-    private MobEffectInstance(Holder<MobEffect> effect, Details details);
+    private MobEffectInstance(Holder<MobEffect> effect, MobEffectInstance.Details details);
     public float getBlendFactor(LivingEntity livingEntity, float partialTickTime);
     public ParticleOptions getParticleOptions();
     public boolean update(MobEffectInstance takeOver);
@@ -165,15 +220,15 @@ public class MobEffectInstance implements Comparable<MobEffectInstance> {
     public boolean is(Holder<MobEffect> effect);
     public void copyBlendState(MobEffectInstance instance);
     public void skipBlending();
-    static record Details(int amplifier, int duration, boolean ambient, boolean showParticles, boolean showIcon, Optional<Details> hiddenEffect) {
-        public static final MapCodec<Details> MAP_CODEC;
-        public static final StreamCodec<ByteBuf, Details> STREAM_CODEC;
-    }
     static class BlendState {
         public void setImmediate(MobEffectInstance instance);
-        public void copyFrom(BlendState other);
+        public void copyFrom(MobEffectInstance.BlendState other);
         public void tick(MobEffectInstance instance);
         public float getFactor(LivingEntity livingEntity, float partialTickTime);
+    }
+    record Details(int amplifier, int duration, boolean ambient, boolean showParticles, boolean showIcon, Optional<MobEffectInstance.Details> hiddenEffect) {
+        public static final MapCodec<MobEffectInstance.Details> MAP_CODEC;
+        public static final StreamCodec<ByteBuf, MobEffectInstance.Details> STREAM_CODEC;
     }
 }
 //// MobEffectUtil.java
@@ -194,7 +249,6 @@ public final class MobEffectUtil {
 }
 //// MobEffects.java
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 public class MobEffects {
     public static final Holder<MobEffect> SPEED;
     public static final Holder<MobEffect> SLOWNESS;
@@ -236,7 +290,7 @@ public class MobEffects {
     public static final Holder<MobEffect> OOZING;
     public static final Holder<MobEffect> INFESTED;
     public static final Holder<MobEffect> BREATH_OF_THE_NAUTILUS;
-    public static Holder<MobEffect> bootstrap(Registry<MobEffect> registry);
+    public static final Holder<MobEffect> FREEZING;
 }
 //// OozingMobEffect.java
 import java.util.function.ToIntFunction;
@@ -247,7 +301,7 @@ import net.minecraft.world.entity.LivingEntity;
 class OozingMobEffect extends MobEffect {
     public static final int SLIME_SIZE = 2;
     protected OozingMobEffect(MobEffectCategory category, int color, ToIntFunction<RandomSource> spawnedCount);
-    protected static int numberOfSlimesToSpawn(int maxEntityCramming, NearbySlimes nearbySlimes, int numberRequested);
+    protected static int numberOfSlimesToSpawn(int maxEntityCramming, OozingMobEffect.NearbySlimes nearbySlimes, int numberRequested);
     public void onMobRemoved(ServerLevel level, LivingEntity mob, int amplifier, Entity.RemovalReason reason);
     protected interface NearbySlimes {
         int count(int maxResults);

@@ -4,11 +4,10 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class AllOfRuleTest extends RuleTest {
+public record AllOfRuleTest(List<RuleTest> rules) implements RuleTest {
     public static final MapCodec<AllOfRuleTest> CODEC;
-    public AllOfRuleTest(List<RuleTest> rules);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<AllOfRuleTest> codec();
 }
 //// AlwaysTrueTest.java
 import com.mojang.serialization.MapCodec;
@@ -16,13 +15,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-public class AlwaysTrueTest extends RuleTest {
+public record AlwaysTrueTest() implements RuleTest {
     public static final MapCodec<AlwaysTrueTest> CODEC;
     public static final AlwaysTrueTest INSTANCE;
-    private AlwaysTrueTest();
     public boolean testAgainstWorldState(LevelReader level, BlockPos pos, RandomSource random);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<AlwaysTrueTest> codec();
 }
 //// AnyOfRuleTest.java
 import com.mojang.serialization.MapCodec;
@@ -30,11 +28,10 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class AnyOfRuleTest extends RuleTest {
+public record AnyOfRuleTest(List<RuleTest> rules) implements RuleTest {
     public static final MapCodec<AnyOfRuleTest> CODEC;
-    public AnyOfRuleTest(List<RuleTest> rules);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<AnyOfRuleTest> codec();
 }
 //// AxisAlignedLinearPosTest.java
 import com.mojang.serialization.MapCodec;
@@ -89,11 +86,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-public class BlockMatchTest extends RuleTest {
+public record BlockMatchTest(Block block) implements RuleTest {
     public static final MapCodec<BlockMatchTest> CODEC;
-    public BlockMatchTest(Block block);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<BlockMatchTest> codec();
 }
 //// BlockRotProcessor.java
 import com.mojang.serialization.MapCodec;
@@ -115,11 +111,10 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class BlockStateMatchTest extends RuleTest {
+public record BlockStateMatchTest(BlockState blockState) implements RuleTest {
     public static final MapCodec<BlockStateMatchTest> CODEC;
-    public BlockStateMatchTest(BlockState blockState);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<BlockStateMatchTest> codec();
 }
 //// CappedProcessor.java
 import com.mojang.serialization.MapCodec;
@@ -133,6 +128,29 @@ public class CappedProcessor implements StructureProcessor {
     public MapCodec<CappedProcessor> codec();
     public boolean evaluatesEntirePieceState();
     public final List<StructureTemplate.StructureBlockInfo> finalizeProcessing(ServerLevelAccessor level, BlockPos position, BlockPos referencePos, List<StructureTemplate.StructureBlockInfo> originalBlockInfoList, List<StructureTemplate.StructureBlockInfo> processedBlockInfoList, StructurePlaceSettings settings);
+}
+//// CornerConstraint.java
+import com.mojang.serialization.Codec;
+import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.util.InclusiveRange;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+public record CornerConstraint(List<CornerConstraint.DensityPredicate> densityPredicates) {
+    public static final Codec<CornerConstraint> CODEC;
+    public boolean test(BoundingBox boundingBox, RandomState randomState);
+    public record DensityPredicate(Holder<DensityFunction> densityFunction, InclusiveRange<Double> acceptableDensity, int padding, CornersToCheck corners, InclusiveRange<Integer> requiredCorners) {
+        public static final Codec<CornerConstraint.DensityPredicate> CODEC;
+    }
+}
+//// CornersToCheck.java
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
+public enum CornersToCheck implements StringRepresentable {
+    TOP, BOTTOM, ALL;
+    public static final Codec<CornersToCheck> CODEC;
+    public String getSerializedName();
 }
 //// GravityProcessor.java
 import com.mojang.serialization.MapCodec;
@@ -150,13 +168,12 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class HeightMatchTest extends RuleTest {
+public record HeightMatchTest(int minInclusive, int maxInclusive) implements RuleTest {
     public static final MapCodec<HeightMatchTest> CODEC;
-    public HeightMatchTest(int minInclusive, int maxInclusive);
     public static RuleTest min(int minInclusive);
     public static RuleTest max(int maxInclusive);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<HeightMatchTest> codec();
 }
 //// JigsawReplacementProcessor.java
 import com.mojang.serialization.MapCodec;
@@ -210,11 +227,10 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class NotRuleTest extends RuleTest {
+public record NotRuleTest(RuleTest rule) implements RuleTest {
     public static final MapCodec<NotRuleTest> CODEC;
-    public NotRuleTest(RuleTest rule);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<NotRuleTest> codec();
 }
 //// PosAlwaysTrueTest.java
 import com.mojang.serialization.MapCodec;
@@ -281,22 +297,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-public class RandomBlockMatchTest extends RuleTest {
+public record RandomBlockMatchTest(Block block, float probability) implements RuleTest {
     public static final MapCodec<RandomBlockMatchTest> CODEC;
-    public RandomBlockMatchTest(Block block, float probability);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<RandomBlockMatchTest> codec();
 }
 //// RandomBlockStateMatchTest.java
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-public class RandomBlockStateMatchTest extends RuleTest {
+public record RandomBlockStateMatchTest(BlockState blockState, float probability) implements RuleTest {
     public static final MapCodec<RandomBlockStateMatchTest> CODEC;
-    public RandomBlockStateMatchTest(BlockState blockState, float probability);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<RandomBlockStateMatchTest> codec();
 }
 //// RuleProcessor.java
 import com.mojang.serialization.MapCodec;
@@ -311,38 +325,28 @@ public class RuleProcessor implements StructureProcessor {
 }
 //// RuleTest.java
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-public abstract class RuleTest {
-    public static final Codec<RuleTest> CODEC;
-    public boolean testAgainstWorldState(LevelReader level, BlockPos pos, RandomSource random);
-    public abstract boolean test(BlockState state, BlockPos pos, RandomSource random);
-    protected abstract RuleTestType<?> getType();
-    public static RuleTest allOf(List<RuleTest> predicates);
-    public static RuleTest allOf(RuleTest... predicates);
-    public static RuleTest anyOf(List<RuleTest> predicates);
-    public static RuleTest anyOf(RuleTest... predicates);
-    public static RuleTest not(RuleTest predicate);
-    public static RuleTest either(RuleTest condition, RuleTest ifTrue, RuleTest ifFalse);
+public interface RuleTest {
+    Codec<RuleTest> CODEC;
+    default boolean testAgainstWorldState(LevelReader level, BlockPos pos, RandomSource random);
+    boolean test(BlockState state, BlockPos pos, RandomSource random);
+    MapCodec<? extends RuleTest> codec();
+    static RuleTest allOf(List<RuleTest> predicates);
+    static RuleTest allOf(RuleTest... predicates);
+    static RuleTest anyOf(List<RuleTest> predicates);
+    static RuleTest anyOf(RuleTest... predicates);
+    static RuleTest not(RuleTest predicate);
 }
-//// RuleTestType.java
+//// RuleTestTypes.java
 import com.mojang.serialization.MapCodec;
-public interface RuleTestType<P extends RuleTest> {
-    RuleTestType<AllOfRuleTest> ALL_OF_TEST;
-    RuleTestType<AlwaysTrueTest> ALWAYS_TRUE_TEST;
-    RuleTestType<AnyOfRuleTest> ANY_OF_TEST;
-    RuleTestType<BlockMatchTest> BLOCK_TEST;
-    RuleTestType<BlockStateMatchTest> BLOCKSTATE_TEST;
-    RuleTestType<NotRuleTest> NOT_TEST;
-    RuleTestType<TagMatchTest> TAG_TEST;
-    RuleTestType<HeightMatchTest> HEIGHT_TEST;
-    RuleTestType<RandomBlockMatchTest> RANDOM_BLOCK_TEST;
-    RuleTestType<RandomBlockStateMatchTest> RANDOM_BLOCKSTATE_TEST;
-    MapCodec<P> codec();
-    static <P extends RuleTest> RuleTestType<P> register(String id, MapCodec<P> codec);
+import net.minecraft.core.WritableRegistry;
+public class RuleTestTypes {
+    public static void bootstrap(WritableRegistry<MapCodec<? extends RuleTest>> registry);
 }
 //// StructurePlaceSettings.java
 import java.util.List;
@@ -352,7 +356,6 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public class StructurePlaceSettings {
-    public StructurePlaceSettings();
     public StructurePlaceSettings copy();
     public StructurePlaceSettings setMirror(Mirror mirror);
     public StructurePlaceSettings setRotation(Rotation rotation);
@@ -408,9 +411,9 @@ public interface StructureProcessorType {
 }
 //// StructureProcessorTypes.java
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 public class StructureProcessorTypes {
-    public static MapCodec<? extends StructureProcessor> bootstrap(Registry<MapCodec<? extends StructureProcessor>> registry);
+    public static void bootstrap(WritableRegistry<MapCodec<? extends StructureProcessor>> registry);
 }
 //// StructureTemplate.java
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -422,8 +425,8 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -436,6 +439,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 public class StructureTemplate {
+    public static final StructureTemplate EMPTY;
     public static final String PALETTE_TAG = "palette";
     public static final String PALETTE_LIST_TAG = "palettes";
     public static final String ENTITIES_TAG = "entities";
@@ -447,20 +451,19 @@ public class StructureTemplate {
     public static final String ENTITY_TAG_BLOCKPOS = "blockPos";
     public static final String ENTITY_TAG_NBT = "nbt";
     public static final String SIZE_TAG = "size";
-    public StructureTemplate();
+    private StructureTemplate();
     public Vec3i getSize();
-    public void setAuthor(String author);
     public String getAuthor();
-    public void fillFromWorld(Level level, BlockPos position, Vec3i size, boolean inludeEntities, List<Block> ignoreBlocks);
-    public List<StructureBlockInfo> filterBlocks(BlockPos position, StructurePlaceSettings settings, Block block);
-    public List<JigsawBlockInfo> getJigsaws(BlockPos position, Rotation rotation);
-    public ObjectArrayList<StructureBlockInfo> filterBlocks(BlockPos position, StructurePlaceSettings settings, Block block, boolean absolute);
+    public static StructureTemplate createFromWorld(ServerLevel level, BlockPos pos, Vec3i structureSize, String author, boolean includeEntities, List<Block> ignoreBlocks);
+    public List<StructureTemplate.StructureBlockInfo> filterBlocks(BlockPos position, StructurePlaceSettings settings, Block block);
+    public List<StructureTemplate.JigsawBlockInfo> getJigsaws(BlockPos position, Rotation rotation);
+    public ObjectArrayList<StructureTemplate.StructureBlockInfo> filterBlocks(BlockPos position, StructurePlaceSettings settings, Block block, boolean absolute);
     public BlockPos calculateConnectedPosition(StructurePlaceSettings settings1, BlockPos connection1, StructurePlaceSettings settings2, BlockPos connection2);
     public static BlockPos calculateRelativePosition(StructurePlaceSettings settings, BlockPos pos);
     public boolean placeInWorld(ServerLevelAccessor level, BlockPos position, BlockPos referencePos, StructurePlaceSettings settings, RandomSource random, int updateMode);
     public static void updateShapeAtEdge(LevelAccessor level, int updateMode, DiscreteVoxelShape shape, BlockPos pos);
     public static void updateShapeAtEdge(LevelAccessor level, int updateMode, DiscreteVoxelShape shape, int startX, int startY, int startZ);
-    public static List<StructureBlockInfo> processBlockInfos(ServerLevelAccessor level, BlockPos position, BlockPos referencePos, StructurePlaceSettings settings, List<StructureBlockInfo> blockInfoList);
+    public static List<StructureTemplate.StructureBlockInfo> processBlockInfos(ServerLevelAccessor level, BlockPos position, BlockPos referencePos, StructurePlaceSettings settings, List<StructureTemplate.StructureBlockInfo> blockInfoList);
     public Vec3i getSize(Rotation rotation);
     public static BlockPos transform(BlockPos pos, Mirror mirror, Rotation rotation, BlockPos pivot);
     public static Vec3 transform(Vec3 pos, Mirror mirror, Rotation rotation, BlockPos pivot);
@@ -470,9 +473,20 @@ public class StructureTemplate {
     public BoundingBox getBoundingBox(BlockPos position, Rotation rotation, BlockPos pivot, Mirror mirror);
     protected static BoundingBox getBoundingBox(BlockPos position, Rotation rotation, BlockPos pivot, Mirror mirror, Vec3i size);
     public CompoundTag save(CompoundTag tag);
-    public void load(HolderGetter<Block> blockLookup, CompoundTag tag);
+    public static StructureTemplate load(HolderGetter<Block> blockLookup, CompoundTag tag);
     public static JigsawBlockEntity.JointType getJointType(CompoundTag nbt, BlockState state);
     public static JigsawBlockEntity.JointType getDefaultJointType(BlockState state);
+    public record JigsawBlockInfo(BlockPos pos, BlockState state, JigsawBlockEntity.JointType jointType, Identifier name, ResourceKey<StructureTemplatePool> pool, Identifier target, int placementPriority, int selectionPriority) {
+        public static StructureTemplate.JigsawBlockInfo parse(StructureTemplate.StructureBlockInfo info);
+        public String toString();
+        public StructureTemplate.JigsawBlockInfo withInfo(BlockPos pos, BlockState state);
+    }
+    public static final class Palette {
+        private Palette(List<StructureTemplate.StructureBlockInfo> blocks);
+        public List<StructureTemplate.JigsawBlockInfo> jigsaws();
+        public List<StructureTemplate.StructureBlockInfo> blocks();
+        public List<StructureTemplate.StructureBlockInfo> blocks(Block filter);
+    }
     static class SimplePalette implements Iterable<BlockState> {
         public static final BlockState DEFAULT_BLOCK_STATE;
         public int idFor(BlockState state);
@@ -480,25 +494,14 @@ public class StructureTemplate {
         public Iterator<BlockState> iterator();
         public void addMapping(BlockState state, int id);
     }
-    public static record StructureBlockInfo(BlockPos pos, BlockState state, CompoundTag nbt) {
+    public record StructureBlockInfo(BlockPos pos, BlockState state, CompoundTag nbt) {
         public String toString();
-    }
-    public static record JigsawBlockInfo(BlockPos pos, BlockState state, JigsawBlockEntity.JointType jointType, Identifier name, ResourceKey<StructureTemplatePool> pool, Identifier target, int placementPriority, int selectionPriority) {
-        public static JigsawBlockInfo parse(StructureBlockInfo info);
-        public String toString();
-        public JigsawBlockInfo withInfo(BlockPos pos, BlockState state);
     }
     public static class StructureEntityInfo {
         public final Vec3 pos;
         public final BlockPos blockPos;
         public final CompoundTag nbt;
         public StructureEntityInfo(Vec3 pos, BlockPos blockPos, CompoundTag nbt);
-    }
-    public static final class Palette {
-        private Palette(List<StructureBlockInfo> blocks);
-        public List<JigsawBlockInfo> jigsaws();
-        public List<StructureBlockInfo> blocks();
-        public List<StructureBlockInfo> blocks(Block filter);
     }
 }
 //// StructureTemplateManager.java
@@ -519,10 +522,11 @@ public class StructureTemplateManager {
     public static final FileToIdConverter WORLD_STRUCTURE_LISTER;
     public static final FileToIdConverter RESOURCE_TEXT_STRUCTURE_LISTER;
     public StructureTemplateManager(ResourceManager resourceManager, LevelStorageSource.LevelStorageAccess storage, DataFixer fixerUpper, HolderGetter<Block> blockLookup);
-    public StructureTemplate getOrCreate(Identifier id);
+    public StructureTemplate getOrEmpty(Identifier id);
     public Optional<StructureTemplate> get(Identifier id);
     public Stream<Identifier> listTemplates();
     public void onResourceManagerReload(ResourceManager resourceManager);
+    public void store(Identifier id, StructureTemplate template);
     public boolean save(Identifier id);
     public static boolean save(Path file, StructureTemplate structureTemplate, boolean asText) throws IOException;
     public TemplatePathFactory worldTemplates();
@@ -536,9 +540,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-public class TagMatchTest extends RuleTest {
+public record TagMatchTest(TagKey<Block> tag) implements RuleTest {
     public static final MapCodec<TagMatchTest> CODEC;
-    public TagMatchTest(TagKey<Block> tag);
     public boolean test(BlockState blockState, BlockPos pos, RandomSource random);
-    protected RuleTestType<?> getType();
+    public MapCodec<TagMatchTest> codec();
 }

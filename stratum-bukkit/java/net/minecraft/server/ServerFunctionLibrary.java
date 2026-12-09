@@ -15,6 +15,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.world.flag.FeatureFlagSet;
 
 public class ServerFunctionLibrary implements PreparableReloadListener {
     public static final ResourceKey<Registry<CommandFunction<CommandSourceStack>>> TYPE_KEY = ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("function"));
@@ -44,5 +47,8 @@ public class ServerFunctionLibrary implements PreparableReloadListener {
             functions.clear();
             tags.clear();
         }, reloadExecutor);
+    }
+    public ServerFunctionLibrary(PermissionSet functionCompilationPermissions, HolderLookup.Provider registries, FeatureFlagSet enabledFeatures, ParseBox commandParseBox) {
+        
     }
 }

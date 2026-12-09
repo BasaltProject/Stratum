@@ -118,4 +118,8 @@ public class ChunkStatus {
     public String getName() {
         return name;
     }
+    public static final ChunkStatus NOISE_BIOMES = null;
+    public ChunkStatus getNext() {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.chunk.status.ChunkStatus#getNext");
+    }
 }

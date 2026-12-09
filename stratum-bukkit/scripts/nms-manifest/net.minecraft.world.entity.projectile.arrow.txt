@@ -23,7 +23,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 public abstract class AbstractArrow extends Projectile {
     protected int inGroundTime;
-    public Pickup pickup;
+    public AbstractArrow.Pickup pickup;
     public int shakeTime;
     protected AbstractArrow(EntityType<? extends AbstractArrow> type, Level level);
     protected AbstractArrow(EntityType<? extends AbstractArrow> type, double x, double y, double z, Level level, ItemStack pickupItemStack, ItemStack firedFromWeapon);
@@ -79,10 +79,10 @@ public abstract class AbstractArrow extends Projectile {
     public boolean isPickable();
     public SlotAccess getSlot(int slot);
     protected boolean shouldBounceOnWorldBorder();
-    public static enum Pickup {
+    public enum Pickup {
         DISALLOWED, ALLOWED, CREATIVE_ONLY;
-        public static final Codec<Pickup> LEGACY_CODEC;
-        public static Pickup byOrdinal(int ordinal);
+        public static final Codec<AbstractArrow.Pickup> LEGACY_CODEC;
+        public static AbstractArrow.Pickup byOrdinal(int ordinal);
     }
 }
 //// Arrow.java

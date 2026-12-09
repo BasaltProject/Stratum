@@ -60,4 +60,6 @@ public class FilteredFunction extends LootItemConditionalFunction {
             return new FilteredFunction(getCondition(), itemPredicate, onPass.map(Holder::direct), onFail.map(Holder::direct));
         }
     }
+    public void validateCustom(ValidationContext context) {
+    }
 }

@@ -98,4 +98,7 @@ public class SculkShriekerBlockEntity extends BlockEntity implements GameEventLi
     public VibrationSystem.Listener getListener() {
         throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.entity.SculkShriekerBlockEntity#getListener");
     }
+    public static Entity getLastDamagingEntity(Entity sourceEntity) {
+        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.world.level.block.entity.SculkShriekerBlockEntity#getLastDamagingEntity");
+    }
 }

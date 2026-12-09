@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.WritableRegistry;
 
 public abstract class GameTestInstance {
     public static final Codec<GameTestInstance> DIRECT_CODEC = BuiltInRegistries.TEST_INSTANCE_TYPE.byNameCodec().dispatch(GameTestInstance::codec, codec -> codec);
@@ -106,5 +107,7 @@ public abstract class GameTestInstance {
 
     protected MutableComponent descriptionRow(String translationKey, MutableComponent value) {
         return Component.translatable(translationKey, value).append("\n");
+    }
+    public static void bootstrap(WritableRegistry<MapCodec<? extends GameTestInstance>> registry) {
     }
 }

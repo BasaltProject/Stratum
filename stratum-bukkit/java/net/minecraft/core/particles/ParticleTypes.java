@@ -178,4 +178,5 @@ public class ParticleTypes {
             ParticleType<?> type = kOrdered.get(buf.readVarInt());
             return (ParticleOptions) ((StreamCodec) type.streamCodec()).decode(buf);
         });
+    public static final SimpleParticleType FREEZING = null;
 }

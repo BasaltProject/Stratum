@@ -10,6 +10,9 @@ import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.functions.FunctionUserBuilder;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
+import com.mojang.datafixers.Products.P4;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Instance;
+import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
 public abstract class UniformContainerBase extends LootPoolEntryContainer {
     public static final int DEFAULT_WEIGHT = 1;
     public static final int DEFAULT_QUALITY = 0;
@@ -37,7 +40,7 @@ public abstract class UniformContainerBase extends LootPoolEntryContainer {
     public static Builder<?> simpleBuilder(EntryConstructor constructor) {
         return new DummyBuilder(constructor);
     }
-    public static abstract class Builder<T extends Builder<T>> extends LootPoolEntryContainer.Builder<T> implements FunctionUserBuilder<T> {
+    public static abstract class Builder<T extends UniformContainerBase.Builder<T>> extends LootPoolEntryContainer.Builder<T> implements FunctionUserBuilder<T> {
         protected int weight = 1;
         protected int quality;
         public T setWeight(int weight) {

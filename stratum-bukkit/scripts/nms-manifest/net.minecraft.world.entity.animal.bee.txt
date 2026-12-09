@@ -1,10 +1,10 @@
 //// Bee.java
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.debug.DebugValueSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,7 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -82,42 +82,40 @@ public class Bee extends Animal implements NeutralMob {
     protected SoundEvent getDeathSound();
     protected float getSoundVolume();
     public Bee getBreedOffspring(ServerLevel level, AgeableMob partner);
-    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos);
+    protected void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
     public boolean isFlapping();
     public boolean isFlying();
     protected boolean omnidirectionalAirMover();
     public void dropOffNectar();
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage);
-    protected void jumpInLiquid(TagKey<Fluid> type);
+    protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes);
     public Vec3 getLeashOffset();
     public void setHivePos(BlockPos hivePos);
     public static boolean attractsBees(BlockState state);
     public void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration);
-    class BeeHurtByOtherGoal extends HurtByTargetGoal {
-        public BeeHurtByOtherGoal(Bee bee);
+    abstract class BaseBeeGoal extends Goal {
+        public abstract boolean canBeeUse();
+        public abstract boolean canBeeContinueToUse();
+        public boolean canUse();
         public boolean canContinueToUse();
-        protected void alertOther(Mob other, LivingEntity hurtByMob);
+    }
+    class BeeAttackGoal extends MeleeAttackGoal {
+        public BeeAttackGoal(PathfinderMob mob, double speedModifier, boolean trackTarget);
+        public boolean canUse();
+        public boolean canContinueToUse();
     }
     static class BeeBecomeAngryTargetGoal extends NearestAttackableTargetGoal<Player> {
         public BeeBecomeAngryTargetGoal(Bee bee);
         public boolean canUse();
         public boolean canContinueToUse();
     }
-    abstract class BaseBeeGoal extends Goal {
-        private BaseBeeGoal();
-        public abstract boolean canBeeUse();
-        public abstract boolean canBeeContinueToUse();
-        public boolean canUse();
-        public boolean canContinueToUse();
-    }
-    class BeeWanderGoal extends Goal {
-        public BeeWanderGoal();
-        public boolean canUse();
-        public boolean canContinueToUse();
+    class BeeEnterHiveGoal extends Bee.BaseBeeGoal {
+        public boolean canBeeUse();
+        public boolean canBeeContinueToUse();
         public void start();
     }
-    public class BeeGoToHiveGoal extends BaseBeeGoal {
-        public static final int MAX_TRAVELLING_TICKS;
+    public class BeeGoToHiveGoal extends Bee.BaseBeeGoal {
+        public static final int MAX_TRAVELLING_TICKS = 2400;
         public BeeGoToHiveGoal();
         public boolean canBeeUse();
         public boolean canBeeContinueToUse();
@@ -125,7 +123,7 @@ public class Bee extends Animal implements NeutralMob {
         public void stop();
         public void tick();
     }
-    public class BeeGoToKnownFlowerGoal extends BaseBeeGoal {
+    public class BeeGoToKnownFlowerGoal extends Bee.BaseBeeGoal {
         public BeeGoToKnownFlowerGoal();
         public boolean canBeeUse();
         public boolean canBeeContinueToUse();
@@ -133,12 +131,27 @@ public class Bee extends Animal implements NeutralMob {
         public void stop();
         public void tick();
     }
-    class BeeLookControl extends LookControl {
+    class BeeGrowCropGoal extends Bee.BaseBeeGoal {
+        public boolean canBeeUse();
+        public boolean canBeeContinueToUse();
+        public void tick();
+    }
+    class BeeHurtByOtherGoal extends HurtByTargetGoal {
+        public BeeHurtByOtherGoal(Bee bee);
+        public boolean canContinueToUse();
+        protected void alertOther(Mob other, LivingEntity hurtByMob);
+    }
+    class BeeLocateHiveGoal extends Bee.BaseBeeGoal {
+        public boolean canBeeUse();
+        public boolean canBeeContinueToUse();
+        public void start();
+    }
+    class BeeLookControl extends StandardLookControl {
         public BeeLookControl(Mob mob);
         public void tick();
         protected boolean resetXRotOnTick();
     }
-    class BeePollinateGoal extends BaseBeeGoal {
+    class BeePollinateGoal extends Bee.BaseBeeGoal {
         public BeePollinateGoal();
         public boolean canBeeUse();
         public boolean canBeeContinueToUse();
@@ -147,37 +160,18 @@ public class Bee extends Animal implements NeutralMob {
         public boolean requiresUpdateEveryTick();
         public void tick();
     }
-    class BeeLocateHiveGoal extends BaseBeeGoal {
-        private BeeLocateHiveGoal();
-        public boolean canBeeUse();
-        public boolean canBeeContinueToUse();
-        public void start();
-    }
-    class BeeGrowCropGoal extends BaseBeeGoal {
-        private BeeGrowCropGoal();
-        public boolean canBeeUse();
-        public boolean canBeeContinueToUse();
-        public void tick();
-    }
-    class BeeAttackGoal extends MeleeAttackGoal {
-        public BeeAttackGoal(PathfinderMob mob, double speedModifier, boolean trackTarget);
+    class BeeWanderGoal extends Goal {
+        public BeeWanderGoal();
         public boolean canUse();
         public boolean canContinueToUse();
-    }
-    class BeeEnterHiveGoal extends BaseBeeGoal {
-        private BeeEnterHiveGoal();
-        public boolean canBeeUse();
-        public boolean canBeeContinueToUse();
         public void start();
     }
-    class ValidateFlowerGoal extends BaseBeeGoal {
-        private ValidateFlowerGoal();
+    class ValidateFlowerGoal extends Bee.BaseBeeGoal {
         public void start();
         public boolean canBeeUse();
         public boolean canBeeContinueToUse();
     }
-    class ValidateHiveGoal extends BaseBeeGoal {
-        private ValidateHiveGoal();
+    class ValidateHiveGoal extends Bee.BaseBeeGoal {
         public void start();
         public boolean canBeeUse();
         public boolean canBeeContinueToUse();

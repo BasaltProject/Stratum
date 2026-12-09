@@ -11,6 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.material.Fluid;
 public class ExperienceOrb extends Entity {
     protected static final EntityDataAccessor<Integer> DATA_VALUE = net.minecraft.network.syncher.EntityDataSerializers.INT.createAccessor(8);
     public ExperienceOrb(Level level, double x, double y, double z, int value) {
@@ -135,4 +137,6 @@ public class ExperienceOrb extends Entity {
     }
     private int value;
 
+    protected void onEnterFluid(Holder<Fluid> fluid) {
+        }
 }

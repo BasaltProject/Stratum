@@ -20,6 +20,11 @@ public final class MerchantViews extends BasaltInventoryView implements Merchant
     }
 
     @Override
+    public void updateRecipes() {
+        throw org.basaltmc.stratum.bukkit.Unsupported.hit("MerchantView#updateRecipes");
+    }
+
+    @Override
     public Merchant getMerchant() {
         return merchant;
     }

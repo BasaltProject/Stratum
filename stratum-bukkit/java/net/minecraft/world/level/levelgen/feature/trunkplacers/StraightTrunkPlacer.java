@@ -9,6 +9,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.util.valueproviders.IntProvider;
 public class StraightTrunkPlacer extends TrunkPlacer {
     public static final MapCodec<StraightTrunkPlacer> CODEC = org.basaltmc.stratum.bukkit.facade.LazyCodecs.mapCodec(net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer.class, "CODEC");
     public StraightTrunkPlacer(int baseHeight, int heightRandA, int heightRandB) {
@@ -23,5 +24,8 @@ public class StraightTrunkPlacer extends TrunkPlacer {
             placeLog(level, trunkSetter, random, origin.above(rise), tree);
         }
         return List.of(new FoliagePlacer.FoliageAttachment(origin.above(treeHeight), 0, false));
+    }
+    public StraightTrunkPlacer(int baseHeight, int heightRandA, int heightRandB, IntProvider trunkWidth) {
+        super((int) 0, (int) 0, (int) 0);
     }
 }

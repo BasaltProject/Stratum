@@ -42,4 +42,6 @@ public interface DamageTypeTags {
     TagKey<DamageType> PANIC_CAUSES = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.DAMAGE_TYPE, "panic_causes");
     TagKey<DamageType> PANIC_ENVIRONMENTAL_CAUSES = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.DAMAGE_TYPE, "panic_environmental_causes");
     TagKey<DamageType> IS_MACE_SMASH = org.basaltmc.stratum.bukkit.facade.Tags.key(Registries.DAMAGE_TYPE, "mace_smash");
+    TagKey<DamageType> NO_HURT_SOUND = null;
+    TagKey<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON = null;
 }

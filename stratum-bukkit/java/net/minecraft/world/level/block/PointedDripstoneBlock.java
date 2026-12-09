@@ -21,6 +21,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.core.particles.ParticleOptions;
 public class PointedDripstoneBlock extends SpeleothemBlock {
     private static final VoxelShape kDripSpace = Block.column(4.0, 0.0, 16.0);
     private static boolean fillsCauldron(Fluid fluid) {
@@ -120,5 +121,12 @@ public class PointedDripstoneBlock extends SpeleothemBlock {
 
     }
     static record FluidInfo(BlockPos pos, Fluid fluid, BlockState sourceState) {
+            public boolean canFillCauldron() {
+            return false;
+        }
+}
+    public static final float MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK = 0.17578125F;
+    protected ParticleOptions getDripParticle(Level level, Fluid fluidAbove, BlockPos posAbove) {
+        return super.getDripParticle(level, fluidAbove, posAbove);
     }
 }
