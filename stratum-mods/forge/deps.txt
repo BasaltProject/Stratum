@@ -1,0 +1,12 @@
+net.minecraftforge:forge:26.4.1-68.0.2:universal
+net.minecraftforge:fmlcore:26.4.1-68.0.1
+net.minecraftforge:javafmllanguage:26.4.1-68.0.1
+net.minecraftforge:fmlloader:26.4.1-68.0.2
+net.minecraftforge:forgespi:8.0.0
+net.minecraftforge:eventbus:7.0.6
+net.minecraftforge:mergetool-api:1.0
+net.minecraftforge:modlauncher:10.2.6
+net.minecraftforge:securemodules:2.2.24
+net.minecraftforge:accesstransformers:8.2.17
+net.minecraftforge:coremods-api:5.3.1
+net.minecraftforge:JarJarMetadata:0.4.2
