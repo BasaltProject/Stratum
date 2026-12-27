@@ -18,6 +18,8 @@ struct BukkitOptions {
     std::string bootClasspath;
     std::string runtimeJar;
     std::vector<std::string> libraries;
+    /// A folder that precedes the runtime on the class path, for the mod loaders; empty without mods.
+    std::string leadingClasspath;
     std::string pluginsFolder = "plugins";
     std::string dataFolder = ".basalt/bukkit";
 };

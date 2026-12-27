@@ -81,6 +81,7 @@ import java.util.function.BooleanSupplier;
 public class ServerPlayer extends Player {
     public boolean isRealPlayer;
     public int listOrder;
+    public final MinecraftServer server = MinecraftServer.getServer();
     public void initMenu(net.minecraft.world.inventory.AbstractContainerMenu menu) {
     }
     public int nextContainerCounter() {

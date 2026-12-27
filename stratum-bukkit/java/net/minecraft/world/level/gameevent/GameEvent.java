@@ -80,7 +80,7 @@ public record GameEvent(int notificationRadius) {
     }
 
     private static Holder.Reference<GameEvent> register(String name, int notificationRadius) {
-        return BuiltInRegistries.GAME_EVENT.register(Identifier.withDefaultNamespace(name), new GameEvent(notificationRadius));
+        return ((net.minecraft.core.DefaultedMappedRegistry<GameEvent>) BuiltInRegistries.GAME_EVENT).register(Identifier.withDefaultNamespace(name), new GameEvent(notificationRadius));
     }
 
     public static Holder<GameEvent> bootstrap(Registry<GameEvent> registry) {

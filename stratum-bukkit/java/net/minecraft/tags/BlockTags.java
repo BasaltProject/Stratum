@@ -311,4 +311,7 @@ public final class BlockTags {
     public static final TagKey<Block> PATHFINDING_POWDER_SNOW = null;
     public static final TagKey<Block> PATHFINDING_RAILS = null;
     public static final TagKey<Block> PATHFINDING_STICKY = null;
+    public static TagKey<net.minecraft.world.level.block.Block> create(net.minecraft.resources.Identifier id) {
+        return TagKey.create(net.minecraft.core.registries.Registries.BLOCK, id);
+    }
 }

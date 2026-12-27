@@ -141,9 +141,11 @@ public final class BukkitRuntime {
             boolean mapped = org.basaltmc.stratum.bukkit.fs.PathMapping.install(new File(".").getAbsoluteFile());
             Natives.log(1, "Bukkit", mapped ? "Plugin file access is translated to the Basalt layout"
                 : "This VM has no path hook: plugin file access is not translated");
+            org.basaltmc.stratum.mods.ModRuntime.prepare();
             server = new org.bukkit.craftbukkit.CraftServer(new File(".").getAbsoluteFile(), folder);
             Bukkit.setServer(server);
             org.basaltmc.stratum.bukkit.misc.Serializables.register();
+            org.basaltmc.stratum.mods.ModRuntime.load();
             return true;
         } catch (Throwable t) {
             t.printStackTrace();
@@ -158,11 +160,18 @@ public final class BukkitRuntime {
             Natives.log(1, "Bukkit", "Loading Bukkit plugins from " + folder.getPath());
             BasaltPluginManager manager = server.pluginManagerImpl();
             ServerFiles.write(server);
+            boolean mods = org.basaltmc.stratum.mods.ModRuntime.active();
             server.schedulerImpl().runTaskTimer((Plugin) null, () -> {
+                if (mods) {
+                    org.basaltmc.stratum.mods.ModEventBridge.tickStart(net.minecraft.server.MinecraftServer.getServer());
+                }
                 net.minecraft.server.MinecraftServer.currentTick = (int) Natives.currentTick();
                 net.minecraft.server.level.ServerChunkCache.tickAll();
                 VibrationDispatch.tick();
                 FakePlayers.tickAll();
+                if (mods) {
+                    org.basaltmc.stratum.mods.ModEventBridge.tickEnd(net.minecraft.server.MinecraftServer.getServer());
+                }
             }, 1L, 1L);
             EventBridge.ready();
             server.messengerImpl().listenForClientChannels();
@@ -171,6 +180,9 @@ public final class BukkitRuntime {
                 manager.loadPlugins(folder);
                 manager.enableAll(PluginLoadOrder.STARTUP);
                 server.announceWorlds();
+                if (mods) {
+                    org.basaltmc.stratum.mods.ModEventBridge.starting(net.minecraft.server.MinecraftServer.getServer());
+                }
                 manager.enableAll(PluginLoadOrder.POSTWORLD);
             } finally {
                 Blocks.end();
@@ -181,6 +193,9 @@ public final class BukkitRuntime {
                 io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent.Cause.INITIAL);
             manager.callEvent(new org.bukkit.event.server.ServerLoadEvent(
                 org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
+            if (mods) {
+                org.basaltmc.stratum.mods.ModEventBridge.started(net.minecraft.server.MinecraftServer.getServer());
+            }
             return true;
         } catch (Throwable t) {
             t.printStackTrace();
@@ -209,7 +224,14 @@ public final class BukkitRuntime {
     public static boolean shutdown() {
         exiting = true;
         if (server != null) {
+            boolean mods = org.basaltmc.stratum.mods.ModRuntime.active();
+            if (mods) {
+                org.basaltmc.stratum.mods.ModEventBridge.stopping(net.minecraft.server.MinecraftServer.getServer());
+            }
             server.pluginManagerImpl().disablePlugins();
+            if (mods) {
+                org.basaltmc.stratum.mods.ModEventBridge.stopped(net.minecraft.server.MinecraftServer.getServer());
+            }
         }
         org.basaltmc.stratum.bukkit.net.ChannelBridge.shutdown();
         BasaltScheduler.shutdownWorkers();

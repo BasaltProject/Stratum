@@ -28,6 +28,10 @@ public final class PathTranslator {
         "playerdata", "stats", "advancements");
     private static final Set<String> PROTECTED = Set.of("players.db", "players.db-wal", "players.db-shm",
         "players.db-journal", "eula.toml", ".git", ".gitmodules");
+    /** Basalt's own settings, which stay out of reach even while mods keep theirs in the same folder. */
+    private static final Set<String> OWN_SETTINGS = Set.of("animations.toml", "boss_bar.toml", "commands.toml",
+        "groups.toml", "limits.toml", "messages.toml", "scoreboard.toml", "server.toml", "server_list.toml",
+        "tab_list.toml", "worlds.toml");
     private static final Map<String, String> DIMENSION_FOLDERS = Map.of("DIM-1", "NETHER", "DIM1", "THE_END");
     private static final Map<String, String> DIMENSION_KEYS = Map.of("overworld", "NORMAL", "the_nether", "NETHER",
         "the_end", "THE_END");
@@ -48,6 +52,10 @@ public final class PathTranslator {
         } catch (IOException ignored) {
             // Writes into the shadow then fail with the real cause.
         }
+    }
+
+    private boolean mods() {
+        return Files.isDirectory(root.resolve("mods"));
     }
 
     public Path shadow() {
@@ -109,9 +117,16 @@ public final class PathTranslator {
             if (rel.startsWith(SHADOW)) {
                 return new Resolved(root.resolve(rel), Access.READ_WRITE, "shadow");
             }
+            if (mods() && rel.getNameCount() >= 2 && rel.getName(1).toString().equals("mods")) {
+                return new Resolved(root.resolve(rel), Access.READ_WRITE, "mods-work");
+            }
             boolean runtime = rel.getNameCount() >= 2 && rel.getName(1).toString().equals("bukkit");
             return runtime ? new Resolved(root.resolve(rel), Access.READ_ONLY, "bukkit-runtime")
                 : denied("protected");
+        }
+        if (mods() && (head.equals("mods") || head.equals("config") && (rel.getNameCount() == 1
+            || !OWN_SETTINGS.contains(rel.getName(1).toString().toLowerCase(Locale.ROOT))))) {
+            return new Resolved(root.resolve(rel), Access.READ_WRITE, head);
         }
         switch (head) {
             case "plugins":

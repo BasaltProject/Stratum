@@ -15,7 +15,15 @@ public final class DamageKeys {
         return (ResourceKey<DamageType>) (ResourceKey) ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.withDefaultNamespace(path));
     }
 
+    @SuppressWarnings("unchecked")
     public static Holder<DamageType> holder(ResourceKey<DamageType> key) {
+        net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        if (server != null) {
+            var found = server.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).get(key.identifier());
+            if (found.isPresent()) {
+                return (Holder<DamageType>) (Holder<?>) found.get();
+            }
+        }
         return Holder.Reference.createStandAlone(null, key);
     }
 }

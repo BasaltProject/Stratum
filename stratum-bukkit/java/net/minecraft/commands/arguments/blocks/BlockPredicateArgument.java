@@ -53,6 +53,10 @@ public class BlockPredicateArgument implements SerializableArgument.ContextFree<
     public static ArgumentType<BlockPredicateArgument.Result> blockPredicate(CommandBuildContext context) {
         return new BlockPredicateArgument(context).toBrigadier();
     }
+    public static ArgumentType<BlockPredicateArgument.Result> blockPredicate() {
+        return blockPredicate(CommandBuildContext.simple(net.minecraft.server.MinecraftServer.getServer().registryAccess(),
+            net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+    }
     public Result parse(StringReader reader) throws CommandSyntaxException {
         return parse(blocks, reader);
     }

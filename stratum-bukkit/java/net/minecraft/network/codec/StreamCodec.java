@@ -173,9 +173,30 @@ public interface StreamCodec<B, V> extends StreamDecoder<B, V>, StreamEncoder<B,
         return assemble(List.of(new Part<B, C, T1>(codec1, getter1), new Part<B, C, T2>(codec2, getter2), new Part<B, C, T3>(codec3, getter3), new Part<B, C, T4>(codec4, getter4), new Part<B, C, T5>(codec5, getter5), new Part<B, C, T6>(codec6, getter6), new Part<B, C, T7>(codec7, getter7), new Part<B, C, T8>(codec8, getter8), new Part<B, C, T9>(codec9, getter9), new Part<B, C, T10>(codec10, getter10), new Part<B, C, T11>(codec11, getter11), new Part<B, C, T12>(codec12, getter12), new Part<B, C, T13>(codec13, getter13), new Part<B, C, T14>(codec14, getter14)), f -> constructor.apply((T1) f[0], (T2) f[1], (T3) f[2], (T4) f[3], (T5) f[4], (T6) f[5], (T7) f[6], (T8) f[7], (T9) f[8], (T10) f[9], (T11) f[10], (T12) f[11], (T13) f[12], (T14) f[13]));
     }
     static <B, T> StreamCodec<B, T> recursive(UnaryOperator<StreamCodec<B, T>> factory) {
-        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.StreamCodec#recursive");
+        return new StreamCodec<B, T>() {
+            private StreamCodec<B, T> built;
+
+            private StreamCodec<B, T> built() {
+                if (built == null) {
+                    built = factory.apply(this);
+                }
+                return built;
+            }
+
+            @Override
+            public T decode(B input) {
+                return built().decode(input);
+            }
+
+            @Override
+            public void encode(B output, T value) {
+                built().encode(output, value);
+            }
+        };
     }
     default <S extends B> StreamCodec<S, V> cast() {
-        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.network.codec.StreamCodec#cast");
+        @SuppressWarnings("unchecked")
+        StreamCodec<S, V> narrowed = (StreamCodec<S, V>) this;
+        return narrowed;
     }
 }

@@ -14,6 +14,10 @@ public interface ConfigurationTask {
     Type type();
 
     public static record Type(String id) {
+        public Type(net.minecraft.resources.Identifier id) {
+            this(id.toString());
+        }
+
         public String toString() {
             return id;
         }

@@ -34,7 +34,7 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
     private boolean frozen;
 
     public MappedRegistry(ResourceKey<? extends Registry<T>> key) {
-        this.key = key;
+        this(key, Lifecycle.stable());
     }
 
     @Override
@@ -213,12 +213,22 @@ public class MappedRegistry<T> implements WritableRegistry<T> {
         }
     }
     public MappedRegistry(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle) {
-        this.key = key;
-        this.lifecycle = lifecycle;
+        this(key, lifecycle, false);
     }
     public MappedRegistry(ResourceKey<? extends Registry<T>> key, Lifecycle initialLifecycle, boolean intrusiveHolders) {
         this.key = key;
         this.lifecycle = initialLifecycle;
+        this.intrusive = intrusiveHolders;
+    }
+
+    private boolean intrusive;
+
+    public boolean isIntrusive() {
+        return intrusive;
+    }
+
+    public boolean containsValue(T value) {
+        return byValue.containsKey(value);
     }
     public String toString() {
         return "Registry[" + key + " (" + lifecycle + ")]";

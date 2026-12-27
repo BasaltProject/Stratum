@@ -2,7 +2,6 @@
 package net.minecraft.core.component;
 
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -11,8 +10,16 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 
 public final class PatchedDataComponentMap implements DataComponentMap {
     private final DataComponentMap prototype;
-    private final Map<DataComponentType<?>, Optional<?>> patch = new LinkedHashMap<>();
+    private it.unimi.dsi.fastutil.objects.Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch =
+        new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>();
     private DataComponentPatch raw = DataComponentPatch.EMPTY;
+
+    /** Mods may swap in a shared empty map to save memory, so every write takes its own copy first. */
+    private void ensureMapOwnership() {
+        if (!(patch instanceof it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap)) {
+            patch = new it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap<>(patch);
+        }
+    }
 
     public PatchedDataComponentMap(DataComponentMap prototype) {
         this.prototype = prototype;
@@ -36,6 +43,7 @@ public final class PatchedDataComponentMap implements DataComponentMap {
     }
 
     public <T> T set(DataComponentType<T> type, T value) {
+        ensureMapOwnership();
         T previous = get(type);
         patch.put(type, Optional.of(value));
         return previous;
@@ -46,12 +54,14 @@ public final class PatchedDataComponentMap implements DataComponentMap {
     }
 
     public <T> T remove(DataComponentType<? extends T> type) {
+        ensureMapOwnership();
         T previous = get(type);
         patch.put(type, Optional.empty());
         return previous;
     }
 
     public void applyPatch(DataComponentPatch changes) {
+        ensureMapOwnership();
         patch.putAll(changes.typedChanges());
         if (changes.data() != null) {
             raw = changes;
@@ -59,16 +69,19 @@ public final class PatchedDataComponentMap implements DataComponentMap {
     }
 
     public void restorePatch(DataComponentPatch changes) {
+        ensureMapOwnership();
         patch.clear();
         applyPatch(changes);
     }
 
     public void clearPatch() {
+        ensureMapOwnership();
         patch.clear();
         raw = DataComponentPatch.EMPTY;
     }
 
     public void setAll(DataComponentMap components) {
+        ensureMapOwnership();
         for (TypedDataComponent<?> entry : components) {
             patch.put(entry.type(), Optional.of(entry.value()));
         }
@@ -103,6 +116,7 @@ public final class PatchedDataComponentMap implements DataComponentMap {
 
     public PatchedDataComponentMap copy() {
         PatchedDataComponentMap copy = new PatchedDataComponentMap(prototype);
+        copy.ensureMapOwnership();
         copy.patch.putAll(patch);
         copy.raw = raw;
         return copy;

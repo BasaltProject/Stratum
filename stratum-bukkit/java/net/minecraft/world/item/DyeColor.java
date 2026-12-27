@@ -53,6 +53,11 @@ public enum DyeColor implements StringRepresentable {
         return ordinal();
     }
 
+    public net.minecraft.tags.TagKey<Item> getTag() {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("forge", "dyes/" + getName()));
+    }
+
     public String getName() {
         return name;
     }

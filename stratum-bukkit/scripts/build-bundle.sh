@@ -23,7 +23,7 @@ mkdir -p "$work" "$dest/lib" "$dest/shim"
 
 stale=1
 if [ -s "$work/basalt-bukkit.jar" ] && [ -s "$work/bukkit-api.jar" ] \
-    && [ -z "$(find "$root/stratum-bukkit/java" "$root/stratum-bukkit/resources" "$here" -newer "$work/basalt-bukkit.jar" \( -name '*.java' -o -name '*.sh' -o -name '*.txt' -o -path '*services*' \) -print -quit)" ]; then
+    && [ -z "$(find "$root/stratum-bukkit/java" "$root/stratum-bukkit/resources" "$root/stratum-mods" "$here" -newer "$work/basalt-bukkit.jar" \( -name '*.java' -o -name '*.sh' -o -name '*.txt' -o -path '*services*' \) -print -quit)" ]; then
     stale=0
 fi
 
@@ -43,6 +43,13 @@ if [ "$stale" = 1 ]; then
         mv "$work/bukkit-api.part" "$work/bukkit-api.jar"
         touch "$work/bukkit-api.fetched"
     fi
+    rm -rf "${work:?}/modlib"
+    cat "$root"/stratum-mods/*/deps.txt | tr -d '\r' | awk 'NF && !seen[$0]++' >"$work/mods-deps.txt"
+    "$here/fetch-deps.sh" "$work" "$work/mods-deps.txt" modlib >"$work/fetch-mods.log" 2>&1
+    while IFS=: read -r _ artifact version classifier; do
+        [ -s "$work/modlib/$artifact-$version${classifier:+-$classifier}.jar" ] \
+            || { tail -n 20 "$work/fetch-mods.log" >&2; skip "could not download $artifact-$version (see $work/fetch-mods.log)"; }
+    done <"$work/mods-deps.txt"
     if ! "$here/build-java.sh" "$work" >"$work/java.log" 2>&1; then
         tail -n 40 "$work/java.log" >&2
         skip "the Java half did not compile (see $work/java.log)"
@@ -60,6 +67,9 @@ else
     cp "$work/bukkit-api.jar" "$dest/lib/"
     cp "$here/deps.txt" "$dest/libs.txt"
 fi
+
+sed 's/^/mods:/' "$work/mods-deps.txt" >>"$dest/libs.txt"
+cp "$work"/modlib/*.jar "$dest/lib/"
 
 lib=""
 for candidate in libjvm.dylib libjvm.so jvm.dll; do

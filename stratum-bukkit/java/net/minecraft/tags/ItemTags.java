@@ -231,4 +231,7 @@ public final class ItemTags {
     public static final TagKey<Item> SHEEP_WOOL_DYES = null;
     public static final TagKey<Item> FROSTBITE_PREFERRED_WEAPONS = null;
     public static final TagKey<Item> KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE = null;
+    public static TagKey<net.minecraft.world.item.Item> create(net.minecraft.resources.Identifier id) {
+        return TagKey.create(net.minecraft.core.registries.Registries.ITEM, id);
+    }
 }

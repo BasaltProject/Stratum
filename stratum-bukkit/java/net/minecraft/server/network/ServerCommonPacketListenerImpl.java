@@ -23,6 +23,10 @@ import net.minecraft.server.level.ClientInformation;
 public class ServerCommonPacketListenerImpl implements ServerCommonPacketListener {
     public final Connection connection;
 
+    public Connection getConnection() {
+        return connection;
+    }
+
     public ServerCommonPacketListenerImpl(Connection connection) {
         this.server = MinecraftServer.getServer();
         this.cookie = null;

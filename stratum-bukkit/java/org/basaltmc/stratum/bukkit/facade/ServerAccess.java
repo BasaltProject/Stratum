@@ -79,6 +79,8 @@ public final class ServerAccess {
             case "recipe_book_category":
                 net.minecraft.world.item.crafting.RecipeBookCategories.bootstrap(BuiltInRegistries.RECIPE_BOOK_CATEGORY);
                 return BuiltInRegistries.RECIPE_BOOK_CATEGORY;
+            case "chat_type":
+                return chatTypes();
             case "damage_type":
                 return syncedEntries(key, id -> new net.minecraft.world.damagesource.DamageType(id.getPath(),
                     net.minecraft.world.damagesource.DamageScaling.NEVER, 0.0F));
@@ -142,7 +144,21 @@ public final class ServerAccess {
     private static net.minecraft.world.level.dimension.DimensionType dimensionType(boolean fixedTime, boolean skyLight,
             boolean ceiling, boolean dragon, double scale, int minY, int height, int logicalHeight, float ambient) {
         return new net.minecraft.world.level.dimension.DimensionType(fixedTime, skyLight, ceiling, dragon, scale, minY, height,
-            logicalHeight, null, ambient, null, null, null, null, null, Optional.empty());
+            logicalHeight, null, ambient, null, null, null,
+            net.minecraft.world.attribute.EnvironmentAttributeMap.EMPTY, null, Optional.empty());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static MappedRegistry<net.minecraft.network.chat.ChatType> chatTypes() {
+        var registry = new MappedRegistry<net.minecraft.network.chat.ChatType>(
+            net.minecraft.core.registries.Registries.CHAT_TYPE);
+        Object context = java.lang.reflect.Proxy.newProxyInstance(ServerAccess.class.getClassLoader(),
+            new Class<?>[] {net.minecraft.data.worldgen.BootstrapContext.class}, (proxy, method, arguments) ->
+                registry.register((ResourceKey<net.minecraft.network.chat.ChatType>) arguments[0],
+                    (net.minecraft.network.chat.ChatType) arguments[1]));
+        net.minecraft.network.chat.ChatType
+            .bootstrap((net.minecraft.data.worldgen.BootstrapContext<net.minecraft.network.chat.ChatType>) context);
+        return registry;
     }
 
     private static MappedRegistry<Biome> biomes() {
@@ -154,7 +170,11 @@ public final class ServerAccess {
         return registry;
     }
 
-    private static final class Access implements RegistryAccess.Frozen {
+    private static final class Access extends RegistryAccess.ImmutableRegistryAccess implements RegistryAccess.Frozen {
+        private Access() {
+            super(Map.of());
+        }
+
         @Override
         public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> key) {
             return Optional.of(registry(key));

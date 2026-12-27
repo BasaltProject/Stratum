@@ -118,6 +118,10 @@ public abstract class Player extends Avatar implements ContainerUser {
         super(null, level);
         this.gameProfile = gameProfile;
     }
+    @Override
+    public net.minecraft.world.entity.EntityType getType() {
+        return net.minecraft.world.entity.EntityTypes.PLAYER;
+    }
     protected EntityEquipment createEquipment() {
         return null;
     }

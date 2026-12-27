@@ -1,0 +1,13 @@
+net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7
+org.ow2.asm:asm:9.11
+org.ow2.asm:asm-tree:9.11
+org.ow2.asm:asm-commons:9.11
+org.ow2.asm:asm-analysis:9.11
+org.ow2.asm:asm-util:9.11
+io.github.llamalad7:mixinextras-common:0.5.5
+com.electronwill.night-config:core:3.9.0
+com.electronwill.night-config:toml:3.9.0
+com.mojang:logging:1.6.11
+com.github.oshi:oshi-common:7.7.2
+net.java.dev.jna:jna:5.17.0
+net.java.dev.jna:jna-platform:5.17.0
