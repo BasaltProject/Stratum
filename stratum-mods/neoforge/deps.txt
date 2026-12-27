@@ -1,0 +1,7 @@
+net.neoforged:neoforge:26.4.1.7-beta:universal
+net.neoforged.fancymodloader:loader:13.0.5
+net.neoforged:bus:8.0.5
+net.jodah:typetools:0.6.3
+org.apache.maven:maven-artifact:3.10.0
+net.neoforged:mergetool:2.0.7:api
+commons-io:commons-io:2.11.0
