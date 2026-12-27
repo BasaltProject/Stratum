@@ -47,11 +47,9 @@ fi
 rm -rf "$out/mod-api" && mkdir -p "$out/mod-api"
 for jar in "$out"/modlib/*.jar; do
     cp="$cp$sep$jar"
-    if unzip -Z1 "$jar" 'META-INF/jars/*.jar' >/dev/null 2>&1; then
-        (cd "$out/mod-api" && unzip -oqj "$jar" 'META-INF/jars/*.jar')
-    fi
+    (cd "$out/mod-api" && jar --extract --file "$jar" META-INF/jars)
 done
-for jar in "$out"/mod-api/*.jar; do [ -e "$jar" ] && cp="$cp$sep$jar"; done
+for jar in "$out"/mod-api/META-INF/jars/*.jar; do [ -e "$jar" ] && cp="$cp$sep$jar"; done
 find "$root/stratum-bukkit/java" "$root"/stratum-mods/*/java "$out/gen" "$out/gen-nms" -name '*.java' \
     | sed 's/.*/"&"/' >"$out/runtime-sources.txt"
 javac --release 25 -nowarn -proc:none -encoding UTF-8 -cp "$cp" -d "$out/runtime-classes" @"$out/runtime-sources.txt"
