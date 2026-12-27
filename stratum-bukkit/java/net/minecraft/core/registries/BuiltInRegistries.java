@@ -114,10 +114,28 @@ import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 
 public class BuiltInRegistries {
-    public static final DefaultedRegistry<Block> BLOCK = blocks();
-    public static final DefaultedRegistry<Item> ITEM = items();
-    public static final DefaultedRegistry<Fluid> FLUID = fluids();
-    public static final DefaultedRegistry<EntityType<?>> ENTITY_TYPE = entityTypes();
+    // Declared first, as in vanilla: entries built below may already look registries up.
+    public static final Registry<? extends Registry<?>> REGISTRY = new MappedRegistry<>(
+        net.minecraft.resources.ResourceKey.createRegistryKey(
+            net.minecraft.core.registries.Registries.ROOT_REGISTRY_NAME));
+    public static final BuiltinRegistryBuilder BUILDER = new BuiltinRegistryBuilder(REGISTRY);
+    public static final DefaultedRegistry<Block> BLOCK = new DefaultedMappedRegistry<>("minecraft:air",
+        net.minecraft.core.registries.Registries.BLOCK);
+    public static final DefaultedRegistry<Item> ITEM = new DefaultedMappedRegistry<>("minecraft:air",
+        net.minecraft.core.registries.Registries.ITEM);
+    public static final DefaultedRegistry<Fluid> FLUID = new DefaultedMappedRegistry<>("minecraft:empty",
+        net.minecraft.core.registries.Registries.FLUID);
+    public static final DefaultedRegistry<EntityType<?>> ENTITY_TYPE = new DefaultedMappedRegistry<>("minecraft:pig",
+        net.minecraft.core.registries.Registries.ENTITY_TYPE);
+
+    // Each registry is assigned before it is filled, as in vanilla, because constructing an entry may read it.
+    static {
+        blocks((DefaultedMappedRegistry<Block>) BLOCK);
+        items((DefaultedMappedRegistry<Item>) ITEM);
+        fluids((DefaultedMappedRegistry<Fluid>) FLUID);
+        entityTypes((DefaultedMappedRegistry<EntityType<?>>) ENTITY_TYPE);
+    }
+
     public static final Registry<BlockEntityType<?>> BLOCK_ENTITY_TYPE =
         new MappedRegistry<>(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE);
 
@@ -146,26 +164,20 @@ public class BuiltInRegistries {
         return registry;
     }
 
-    private static DefaultedRegistry<Block> blocks() {
-        DefaultedMappedRegistry<Block> registry =
-            new DefaultedMappedRegistry<>("minecraft:air", net.minecraft.core.registries.Registries.BLOCK);
+    private static void blocks(DefaultedMappedRegistry<Block> registry) {
         for (int i = 0; i < Block.blockCount(); i++) {
             Block block = Block.byIndex(i);
             registry.register(block.blockKey(), block);
         }
         registry.tagsFrom(() -> RegistryTags.bind(registry, "blocks"));
-        return registry;
     }
 
-    private static DefaultedRegistry<Item> items() {
-        DefaultedMappedRegistry<Item> registry =
-            new DefaultedMappedRegistry<>("minecraft:air", net.minecraft.core.registries.Registries.ITEM);
+    private static void items(DefaultedMappedRegistry<Item> registry) {
         for (String id : Registries.itemIds()) {
             Identifier key = Identifier.parse(id);
             registry.register(key, net.minecraft.world.item.ItemClasses.create(key));
         }
         registry.tagsFrom(() -> RegistryTags.bind(registry, "items"));
-        return registry;
     }
 
     private static DefaultedMappedRegistry<GameEvent> gameEvents() {
@@ -175,30 +187,24 @@ public class BuiltInRegistries {
         return registry;
     }
 
-    private static DefaultedRegistry<Fluid> fluids() {
-        DefaultedMappedRegistry<Fluid> registry =
-            new DefaultedMappedRegistry<>("minecraft:empty", net.minecraft.core.registries.Registries.FLUID);
+    private static void fluids(DefaultedMappedRegistry<Fluid> registry) {
         registry.register(Identifier.withDefaultNamespace("empty"), Fluids.EMPTY);
         registry.register(Identifier.withDefaultNamespace("flowing_water"), Fluids.FLOWING_WATER);
         registry.register(Identifier.withDefaultNamespace("water"), Fluids.WATER);
         registry.register(Identifier.withDefaultNamespace("flowing_lava"), Fluids.FLOWING_LAVA);
         registry.register(Identifier.withDefaultNamespace("lava"), Fluids.LAVA);
-        return registry;
     }
 
-    private static DefaultedRegistry<EntityType<?>> entityTypes() {
-        DefaultedMappedRegistry<EntityType<?>> registry =
-            new DefaultedMappedRegistry<>("minecraft:pig", net.minecraft.core.registries.Registries.ENTITY_TYPE);
+    private static void entityTypes(DefaultedMappedRegistry<EntityType<?>> registry) {
         for (String id : WorldNatives.entityTypes()) {
             Identifier key = Identifier.parse(id);
             registry.register(key, new EntityType<>(key));
         }
         registry.tagsFrom(() -> RegistryTags.bind(registry, "entity_types"));
-        return registry;
     }
 
     public static final DataComponentInitializers DATA_COMPONENT_INITIALIZERS = new DataComponentInitializers();
-    public static final DefaultedMappedRegistry<GameEvent> GAME_EVENT = gameEvents();
+    public static final DefaultedRegistry<GameEvent> GAME_EVENT = gameEvents();
     public static final Registry<SoundEvent> SOUND_EVENT = sounds();
     public static final Registry<MobEffect> MOB_EFFECT = net.minecraft.world.effect.MobEffects.registry();
     public static final Registry<DebugSubscription<?>> DEBUG_SUBSCRIPTION = new MappedRegistry<>(net.minecraft.core.registries.Registries.DEBUG_SUBSCRIPTION);
@@ -288,7 +294,6 @@ public class BuiltInRegistries {
     public static final Registry<MapCodec<? extends SlotSource>> SLOT_SOURCE_TYPE = new MappedRegistry<>(net.minecraft.core.registries.Registries.SLOT_SOURCE_TYPE);
     public static final Registry<ContextKeySet> CONTEXT_KEY_SET = new MappedRegistry<>(net.minecraft.core.registries.Registries.CONTEXT_KEY_SET);
     public static final Registry<Consumer<GameTestHelper>> TEST_FUNCTION = new MappedRegistry<>(net.minecraft.core.registries.Registries.TEST_FUNCTION);
-    public static final Registry<? extends Registry<?>> REGISTRY = empty(net.minecraft.resources.ResourceKey.createRegistryKey(net.minecraft.core.registries.Registries.ROOT_REGISTRY_NAME));
     private static final String[] kArgumentTypeNames = {
         "brigadier:bool", "brigadier:float", "brigadier:double", "brigadier:integer", "brigadier:long",
         "brigadier:string", "entity", "game_profile", "block_pos", "column_pos", "vec3", "vec2", "block_state",
@@ -333,7 +338,10 @@ public class BuiltInRegistries {
     interface RegistryBootstrap<T> {
         Object run(Registry<T> registry);
     }
-    public static final Registry<MapCodec<? extends DispenseBehavior>> DISPENSE_BEHAVIOR_TYPE = null;
-    public static final Registry<MapCodec<? extends RuleTest>> RULE_TEST_TYPE = null;
-    public static final Registry<SerializableCustomSuggestion.Type<?>> COMMAND_SUGGESTION_TYPE = null;
+    public static final Registry<MapCodec<? extends DispenseBehavior>> DISPENSE_BEHAVIOR_TYPE = new MappedRegistry<>(
+        net.minecraft.resources.ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("dispense_behavior_type")));
+    public static final Registry<MapCodec<? extends RuleTest>> RULE_TEST_TYPE = new MappedRegistry<>(
+        net.minecraft.resources.ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("rule_test")));
+    public static final Registry<SerializableCustomSuggestion.Type<?>> COMMAND_SUGGESTION_TYPE = new MappedRegistry<>(
+        net.minecraft.resources.ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("command_suggestion_type")));
 }

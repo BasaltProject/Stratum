@@ -917,8 +917,9 @@ public class LivingEntity extends Entity implements Attackable, WaypointTransmit
     }
     public AttributeMap getAttributes() {
         if (attributeMap == null) {
-            attributeMap = new AttributeMap(getType() == null
-                ? (this instanceof net.minecraft.world.entity.player.Player ? net.minecraft.world.entity.player.Player.createAttributes().build() : net.minecraft.world.entity.ai.attributes.AttributeSupplier.builder().build())
+            attributeMap = new AttributeMap(this instanceof net.minecraft.world.entity.player.Player
+                ? net.minecraft.world.entity.player.Player.createAttributes().build()
+                : getType() == null ? net.minecraft.world.entity.ai.attributes.AttributeSupplier.builder().build()
                 : net.minecraft.world.entity.ai.attributes.DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) getType()));
         }
         return attributeMap;

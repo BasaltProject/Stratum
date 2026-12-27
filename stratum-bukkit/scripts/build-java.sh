@@ -43,8 +43,25 @@ if [ -f "$here/NmsManifest.java" ]; then
     rm -rf "$out/gen-nms" "$out/gen-nms-split"
     java $nms_x ${INERT_REPORT:+-DinertReport=$INERT_REPORT} -cp "$out/gen-tool$sep$cp" NmsManifest stubs "$here/nms-manifest" "$out/gen-nms" "$root/stratum-bukkit/java"
 fi
-find "$root/stratum-bukkit/java" "$out/gen" "$out/gen-nms" -name '*.java' | sed 's/.*/"&"/' >"$out/runtime-sources.txt"
+# The mod loaders compile against their published APIs; jars nested in one (Fabric API) are unpacked for it
+rm -rf "$out/mod-api" && mkdir -p "$out/mod-api"
+for jar in "$out"/modlib/*.jar; do
+    cp="$cp$sep$jar"
+    (cd "$out/mod-api" && jar --extract --file "$jar" META-INF/jars)
+done
+for jar in "$out"/mod-api/META-INF/jars/*.jar; do [ -e "$jar" ] && cp="$cp$sep$jar"; done
+find "$root/stratum-bukkit/java" "$root"/stratum-mods/*/java "$out/gen" "$out/gen-nms" -name '*.java' \
+    | sed 's/.*/"&"/' >"$out/runtime-sources.txt"
 javac --release 25 -nowarn -proc:none -encoding UTF-8 -cp "$cp" -d "$out/runtime-classes" @"$out/runtime-sources.txt"
-jar --create --file "$out/basalt-bukkit.jar" -C "$out/runtime-classes" . -C "$root/stratum-bukkit/resources" .
+# Service files of the same name, one per loader, are joined
+rm -rf "$out/runtime-resources" && mkdir -p "$out/runtime-resources"
+cp -R "$root/stratum-bukkit/resources/." "$out/runtime-resources/"
+for dir in "$root"/stratum-mods/*/resources; do
+    (cd "$dir" && find . -type f) | while read -r file; do
+        mkdir -p "$out/runtime-resources/$(dirname "$file")"
+        cat "$dir/$file" >>"$out/runtime-resources/$file"
+    done
+done
+jar --create --file "$out/basalt-bukkit.jar" -C "$out/runtime-classes" . -C "$out/runtime-resources" .
 mkdir -p "$out/runtime-libs" && cp "$out/bukkit-api.jar" "$out"/lib/*.jar "$out/runtime-libs/"
 echo "built $out/basalt-bukkit.jar"

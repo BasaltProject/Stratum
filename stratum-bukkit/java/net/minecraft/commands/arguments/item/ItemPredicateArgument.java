@@ -61,6 +61,11 @@ public class ItemPredicateArgument extends ParserBasedArgument<ItemPredicateArgu
     public ItemPredicateArgument(CommandBuildContext registries) {
         super(ComponentPredicateParser.createGrammar(new Context(registries)).mapResult(predicates -> Util.allOf(predicates)::test));
     }
+    public static com.mojang.brigadier.arguments.ArgumentType<ItemPredicateArgument.Result> itemPredicate() {
+        return itemPredicate(net.minecraft.commands.CommandBuildContext.simple(
+            net.minecraft.server.MinecraftServer.getServer().registryAccess(),
+            net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+    }
     public static ItemPredicateArgument itemPredicate(CommandBuildContext context) {
         return new ItemPredicateArgument(context);
     }

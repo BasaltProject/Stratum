@@ -10,11 +10,11 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record ClientboundCustomPayloadPacket(CustomPacketPayload payload) implements Packet<ClientCommonPacketListener> {
-    private static final int kMaxPayloadSize = 1048576;
-    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCustomPayloadPacket> GAMEPLAY_STREAM_CODEC = CustomPacketPayload.<RegistryFriendlyByteBuf>codec(id -> DiscardedPayload.codec(id, kMaxPayloadSize),
+    private static final int MAX_PAYLOAD_SIZE = 1048576;
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundCustomPayloadPacket> GAMEPLAY_STREAM_CODEC = CustomPacketPayload.<RegistryFriendlyByteBuf>codec(id -> DiscardedPayload.codec(id, MAX_PAYLOAD_SIZE),
             List.<CustomPacketPayload.TypeAndCodec<? super RegistryFriendlyByteBuf, ?>>of(new CustomPacketPayload.TypeAndCodec<>(BrandPayload.TYPE, BrandPayload.STREAM_CODEC)))
             .map(ClientboundCustomPayloadPacket::new, ClientboundCustomPayloadPacket::payload);
-    public static final StreamCodec<FriendlyByteBuf, ClientboundCustomPayloadPacket> CONFIG_STREAM_CODEC = CustomPacketPayload.codec(id -> DiscardedPayload.codec(id, kMaxPayloadSize),
+    public static final StreamCodec<FriendlyByteBuf, ClientboundCustomPayloadPacket> CONFIG_STREAM_CODEC = CustomPacketPayload.codec(id -> DiscardedPayload.codec(id, MAX_PAYLOAD_SIZE),
             List.of(new CustomPacketPayload.TypeAndCodec<>(BrandPayload.TYPE, BrandPayload.STREAM_CODEC)))
             .map(ClientboundCustomPayloadPacket::new, ClientboundCustomPayloadPacket::payload);
     public PacketType<ClientboundCustomPayloadPacket> type() {

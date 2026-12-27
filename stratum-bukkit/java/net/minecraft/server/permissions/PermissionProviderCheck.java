@@ -8,8 +8,11 @@ public record PermissionProviderCheck<T extends PermissionSetSupplier>(Permissio
     public boolean test(T t) {
         return test.check(t.permissions());
     }
-    public static final PermissionProviderCheck<?> ALWAYS_PASS = null;
+    public static final PermissionProviderCheck<?> ALWAYS_PASS =
+        new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE);
+
+    @SuppressWarnings("unchecked")
     public <S extends PermissionSetSupplier> PermissionProviderCheck<S> cast() {
-        throw org.basaltmc.stratum.bukkit.facade.NmsStub.unsupported("net.minecraft.server.permissions.PermissionProviderCheck#cast");
+        return (PermissionProviderCheck<S>) this;
     }
 }

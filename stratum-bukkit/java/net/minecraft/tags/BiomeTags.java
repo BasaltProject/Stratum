@@ -97,4 +97,7 @@ public final class BiomeTags {
     public static final TagKey<Biome> IS_CAVE = null;
     public static final TagKey<Biome> GENERATED_IN_BELOW_ZERO_RETROGEN = null;
     public static final TagKey<Biome> SPAWNS_COLD_VARIANTS_UNDERGROUND = null;
+    public static TagKey<net.minecraft.world.level.biome.Biome> create(net.minecraft.resources.Identifier id) {
+        return TagKey.create(net.minecraft.core.registries.Registries.BIOME, id);
+    }
 }

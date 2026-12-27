@@ -19,4 +19,7 @@ public final class FluidTags {
 
     private FluidTags() {}
     public static final TagKey<Fluid> SWIMMABLE = null;
+    public static TagKey<net.minecraft.world.level.material.Fluid> create(net.minecraft.resources.Identifier id) {
+        return TagKey.create(net.minecraft.core.registries.Registries.FLUID, id);
+    }
 }

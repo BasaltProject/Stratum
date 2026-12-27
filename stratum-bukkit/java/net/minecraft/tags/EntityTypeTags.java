@@ -61,4 +61,7 @@ public interface EntityTypeTags {
     TagKey<EntityType<?>> IMMUNE_TO_REGENERATION = null;
     TagKey<EntityType<?>> IMMUNE_TO_WEAKNESS = null;
     TagKey<EntityType<?>> IMMUNE_TO_WITHER = null;
+    static TagKey<net.minecraft.world.entity.EntityType<?>> create(net.minecraft.resources.Identifier id) {
+        return TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id);
+    }
 }

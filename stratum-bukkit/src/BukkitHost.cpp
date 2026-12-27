@@ -6,7 +6,11 @@
 namespace basalt::stratum::bukkit {
 namespace {
 [[nodiscard]] std::vector<std::string> classpathOf(const BukkitOptions& options) {
-    std::vector<std::string> path{std::filesystem::absolute(options.runtimeJar).string()};
+    std::vector<std::string> path;
+    if (!options.leadingClasspath.empty()) {
+        path.push_back(std::filesystem::absolute(options.leadingClasspath).string());
+    }
+    path.push_back(std::filesystem::absolute(options.runtimeJar).string());
     for (const std::string& jar : options.libraries) {
         path.push_back(std::filesystem::absolute(jar).string());
     }

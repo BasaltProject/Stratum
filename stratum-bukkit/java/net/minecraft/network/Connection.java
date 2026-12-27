@@ -41,6 +41,15 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
     private float sentAverage;
     private float receivedAverage;
 
+    public Channel channel() {
+        return channel;
+    }
+
+    public ConnectionProtocol getProtocol() {
+        net.minecraft.network.PacketListener listener = getPacketListener();
+        return listener == null ? ConnectionProtocol.PLAY : listener.protocol();
+    }
+
     public Connection(Channel channel) {
         this.channel = channel;
     }

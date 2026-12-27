@@ -39,7 +39,8 @@ public final class BasaltWorldData implements WorldData {
     }
 
     public ServerLevelData overworldData() {
-        return null;
+        return net.minecraft.server.MinecraftServer.getServer().overworld().getLevelData() instanceof ServerLevelData data
+            ? data : null;
     }
 
     public LevelSettings getLevelSettings() {
