@@ -1,0 +1,3 @@
+Premain-Class: org.basaltmc.stratum.hotspot.PathAgent
+Boot-Class-Path: hotspot.jar
+Can-Retransform-Classes: true

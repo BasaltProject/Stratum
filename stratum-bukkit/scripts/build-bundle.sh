@@ -22,8 +22,8 @@ done
 mkdir -p "$work" "$dest/lib" "$dest/shim"
 
 stale=1
-if [ -s "$work/basalt-bukkit.jar" ] && [ -s "$work/bukkit-api.jar" ] \
-    && [ -z "$(find "$root/stratum-bukkit/java" "$root/stratum-bukkit/resources" "$root/stratum-mods" "$here" -newer "$work/basalt-bukkit.jar" \( -name '*.java' -o -name '*.sh' -o -name '*.txt' -o -path '*services*' \) -print -quit)" ]; then
+if [ -s "$work/basalt-bukkit.jar" ] && [ -s "$work/bukkit-api.jar" ] && [ -s "$work/hotspot.jar" ] \
+    && [ -z "$(find "$root/stratum-bukkit/java" "$root/stratum-bukkit/resources" "$root/stratum-mods" "$root/stratum-bukkit/hotspot" "$here" -newer "$work/basalt-bukkit.jar" \( -name '*.java' -o -name '*.sh' -o -name '*.txt' -o -name '*.MF' -o -path '*services*' \) -print -quit)" ]; then
     stale=0
 fi
 
@@ -56,7 +56,7 @@ if [ "$stale" = 1 ]; then
     fi
 fi
 
-cp "$work/basalt-bukkit.jar" "$dest/"
+cp "$work/basalt-bukkit.jar" "$work/hotspot.jar" "$dest/"
 rm -f "${dest:?}"/lib/*.jar
 cp "$work"/lib/*.jar "$dest/lib/"
 if [ -e "$work/bukkit-api.fetched" ]; then

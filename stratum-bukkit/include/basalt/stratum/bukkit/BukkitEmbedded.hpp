@@ -10,9 +10,13 @@ struct EmbeddedRuntime {
     std::span<const std::uint8_t> libjvm;
     std::span<const std::uint8_t> bootClasspath;
     std::span<const std::uint8_t> runtimeJar;
+    /// The agent that gives HotSpot the path hook Shim has built in.
+    std::span<const std::uint8_t> hotspotAgent;
     std::string_view libraries;
 
-    [[nodiscard]] bool complete() const { return !libjvm.empty() && !bootClasspath.empty() && !runtimeJar.empty(); }
+    [[nodiscard]] bool complete() const {
+        return !libjvm.empty() && !bootClasspath.empty() && !runtimeJar.empty() && !hotspotAgent.empty();
+    }
 };
 
 [[nodiscard]] EmbeddedRuntime embeddedRuntime();

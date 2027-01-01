@@ -42,6 +42,7 @@ public final class PathTranslator {
     private final Path shadow;
     private final Map<String, World> worlds = new LinkedHashMap<>();
     private final Map<Path, Access> outside = new LinkedHashMap<>();
+    private volatile Path javaHome;
 
     public PathTranslator(Path root) {
         this.root = root.toAbsolutePath().normalize();
@@ -71,6 +72,11 @@ public final class PathTranslator {
         outside.put(location.toAbsolutePath().normalize(), access);
     }
 
+    /** Lets the machine read its own files, which a portable Java keeps inside the server directory. */
+    public void javaHome(Path home) {
+        javaHome = home.toAbsolutePath().normalize();
+    }
+
     public synchronized void world(String name, Path folder, String environment) {
         worlds.put(name, new World(folder.toAbsolutePath().normalize(), environment));
         try {
@@ -86,6 +92,10 @@ public final class PathTranslator {
 
     public synchronized Resolved resolve(Path requested) {
         Path absolute = (requested.isAbsolute() ? requested : root.resolve(requested)).normalize();
+        Path home = javaHome;
+        if (home != null && absolute.startsWith(home)) {
+            return new Resolved(absolute, Access.READ_ONLY, "java-home");
+        }
         if (!absolute.startsWith(root)) {
             for (Map.Entry<Path, Access> entry : outside.entrySet()) {
                 if (absolute.startsWith(entry.getKey())) {

@@ -94,7 +94,7 @@ public final class MixinPass {
                 ModLog.error("Mixins of " + target + " do not fit this server and were skipped", failure);
             }
         }
-        staticAccessors(transformer, environment, targets, sink);
+        mixinInterfaces(transformer, environment, targets, sink);
         ModLog.info("Mixins changed " + applied + " of " + targets.size() + " targeted classes"
             + (Lenient.skipped.isEmpty() ? "" : "; " + Lenient.skipped.size() + " do not fit and were skipped"));
         for (String skipped : Lenient.skipped) {
@@ -102,8 +102,11 @@ public final class MixinPass {
         }
     }
 
-    /** A static accessor is implemented by rewriting the mixin interface itself, which callers invoke directly. */
-    private static void staticAccessors(IMixinTransformer transformer, MixinEnvironment environment,
+    /**
+     * Targets may inherit from a mixin interface, so it has to be public; a static accessor is implemented by
+     * rewriting the interface itself, which callers invoke directly.
+     */
+    private static void mixinInterfaces(IMixinTransformer transformer, MixinEnvironment environment,
         Map<String, List<ClassNode>> targets, BiConsumer<String, byte[]> sink) throws IOException {
         Set<String> done = new LinkedHashSet<>();
         for (List<ClassNode> mixins : targets.values()) {
@@ -111,22 +114,40 @@ public final class MixinPass {
                 if ((mixin.access & Opcodes.ACC_INTERFACE) == 0 || !done.add(mixin.name)) {
                     continue;
                 }
-                ClassNode full = node(mixin.name);
-                if (full == null || full.methods.stream().noneMatch(method ->
-                    (method.access & Opcodes.ACC_STATIC) != 0 && !method.name.startsWith("<"))) {
+                byte[] original = bytes(mixin.name + ".class");
+                if (original == null) {
                     continue;
                 }
-                byte[] original = bytes(mixin.name + ".class");
-                try {
-                    byte[] changed = transformer.transformClass(environment, mixin.name.replace('/', '.'), original);
-                    if (changed != null && changed != original) {
-                        sink.accept(mixin.name, changed);
+                byte[] changed = original;
+                if (node(mixin.name).methods.stream().anyMatch(method ->
+                    (method.access & Opcodes.ACC_STATIC) != 0 && !method.name.startsWith("<"))) {
+                    try {
+                        byte[] accessor =
+                            transformer.transformClass(environment, mixin.name.replace('/', '.'), original);
+                        changed = accessor == null ? original : accessor;
+                    } catch (Throwable failure) {
+                        Lenient.skipped.add(mixin.name.replace('/', '.') + ": " + rootCause(failure));
                     }
-                } catch (Throwable failure) {
-                    Lenient.skipped.add(mixin.name.replace('/', '.') + ": " + rootCause(failure));
+                }
+                changed = published(changed);
+                if (changed != original) {
+                    sink.accept(mixin.name, changed);
                 }
             }
         }
+    }
+
+    private static byte[] published(byte[] bytes) {
+        ClassReader reader = new ClassReader(bytes);
+        if ((reader.getAccess() & Opcodes.ACC_PUBLIC) != 0) {
+            return bytes;
+        }
+        ClassNode node = new ClassNode();
+        reader.accept(node, 0);
+        node.access |= Opcodes.ACC_PUBLIC;
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     /**

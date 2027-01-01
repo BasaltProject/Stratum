@@ -3,8 +3,8 @@
 #include <basalt/server/plugins/PluginHost.hpp>
 #include <basalt/stratum/bukkit/BukkitHost.hpp>
 #include <basalt/stratum/bukkit/JniLocalFrame.hpp>
-#include <basalt/stratum/bukkit/ShimHost.hpp>
 #include <basalt/wire/common/logging/Logger.hpp>
+#include <basalt/wire/java/JavaMachine.hpp>
 
 #include <atomic>
 #include <cstdint>
@@ -19,7 +19,7 @@
 namespace basalt::stratum::bukkit {
 class BukkitBridge {
 public:
-    BukkitBridge(ShimHost& shim, server::plugins::PluginHost& plugins, BukkitOptions options);
+    BukkitBridge(wire::java::JavaMachine& machine, server::plugins::PluginHost& plugins, BukkitOptions options);
 
     BukkitBridge(const BukkitBridge&) = delete;
     BukkitBridge& operator=(const BukkitBridge&) = delete;
@@ -51,7 +51,7 @@ public:
 
     [[nodiscard]] const wire::common::Logger& log() const noexcept { return log_; }
 
-    [[nodiscard]] JNIEnv* env() const { return shim_->env(); }
+    [[nodiscard]] JNIEnv* env() const { return machine_->env(); }
 
     [[nodiscard]] bool stopping() const noexcept { return stopping_.load(); }
 
@@ -82,7 +82,7 @@ private:
                                              std::string_view input);
     void reportJavaFailure(JNIEnv* env, std::string_view where);
 
-    ShimHost* shim_;
+    wire::java::JavaMachine* machine_;
     server::plugins::PluginHost* plugins_;
     BukkitOptions options_;
     wire::common::Logger log_{"Bukkit"};

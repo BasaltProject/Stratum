@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <system_error>
 
 namespace basalt::stratum::bukkit {
 namespace {
@@ -24,21 +25,31 @@ BukkitHost::~BukkitHost() { stop(); }
 
 std::expected<std::unique_ptr<BukkitHost>, std::string> BukkitHost::start(const BukkitOptions& options,
                                                                           server::plugins::PluginHost& plugins) {
-    for (const std::string* path : {&options.libjvm, &options.bootClasspath, &options.runtimeJar}) {
+    for (const std::string* path :
+         {&options.shimLibjvm, &options.shimBootClasspath, &options.hotspotAgent, &options.runtimeJar}) {
         if (path->empty() || !std::filesystem::exists(*path)) {
             return std::unexpected("'" + *path + "' does not exist");
         }
     }
-    ShimOptions shimOptions{.libjvm = std::filesystem::absolute(options.libjvm).string(),
-                            .bootClasspath = std::filesystem::absolute(options.bootClasspath).string(),
-                            .classpath = classpathOf(options)};
-    std::expected<std::unique_ptr<ShimHost>, std::string> shim = ShimHost::create(shimOptions);
-    if (!shim.has_value()) {
-        return std::unexpected(shim.error());
+    const auto absolute = [](const std::filesystem::path& path) { return std::filesystem::absolute(path).string(); };
+    // HotSpot reads this folder once, at startup, so the path hook cannot move it later as it does on Shim
+    const std::string temporary = absolute(std::filesystem::path{options.dataFolder} / "shadow" / "tmp");
+    std::error_code error;
+    std::filesystem::create_directories(temporary, error);
+    const wire::java::JavaStartRequest request{
+        .choice = options.java,
+        .classpath = classpathOf(options),
+        .hotspotOptions = {"-javaagent:" + absolute(options.hotspotAgent), "-Djava.io.tmpdir=" + temporary,
+                           "-XX:ErrorFile=" + absolute("java_crash_%p.log")},
+        .shim = wire::java::ShimFiles{absolute(options.shimLibjvm), absolute(options.shimBootClasspath)}};
+    std::expected<std::unique_ptr<wire::java::JavaMachine>, std::string> machine =
+        wire::java::startJava(request, wire::common::Logger{"Bukkit"});
+    if (!machine.has_value()) {
+        return std::unexpected(machine.error());
     }
     auto host = std::make_unique<BukkitHost>(Key{});
-    host->shim_ = std::move(*shim);
-    host->bridge_ = std::make_unique<BukkitBridge>(*host->shim_, plugins, options);
+    host->machine_ = std::move(*machine);
+    host->bridge_ = std::make_unique<BukkitBridge>(*host->machine_, plugins, options);
     if (const std::expected<void, std::string> booted = host->bridge_->boot(); !booted.has_value()) {
         return std::unexpected(booted.error());
     }
@@ -58,13 +69,13 @@ void BukkitHost::stop() {
         return;
     }
     stopped_ = true;
-    shim_->beginShutdown();
+    machine_->beginShutdown();
     const bool clean = bridge_->shutdown();
     BukkitBridge::seal();
     if (clean) {
-        shim_->destroy();
+        machine_->destroy();
     } else {
-        ShimHost::markLeftRunning();
+        wire::java::JavaMachine::markLeftRunning();
     }
 }
 } // namespace basalt::stratum::bukkit

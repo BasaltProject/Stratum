@@ -16,6 +16,7 @@ set(_pieces
     "libjvm|${SHIM}/${_lib}"
     "boot.jar|${SHIM}/classpath.jar"
     "runtime.jar|${RUNTIME}/basalt-bukkit.jar"
+    "hotspot.jar|${RUNTIME}/hotspot.jar"
     "libs.txt|${RUNTIME}/libs.txt")
 foreach(_piece IN LISTS _pieces)
     string(REPLACE "|" ";" _pair "${_piece}")
