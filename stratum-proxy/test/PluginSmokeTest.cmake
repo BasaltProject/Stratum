@@ -1,0 +1,35 @@
+# Starts the real proxy in an empty folder that holds just one plugin of each platform.
+# Usage: cmake -DPROXY=<exe> -DJAVAC=<javac> -DJAR=<jar> -DLIBRARIES=<work dir> -DOUT=<dir> -P PluginSmokeTest.cmake
+file(REMOVE_RECURSE "${OUT}")
+file(MAKE_DIRECTORY "${OUT}/server/plugins" "${OUT}/server/config")
+file(WRITE "${OUT}/velocity/velocity-plugin.json"
+    "{\"id\": \"smoke\", \"name\": \"Smoke\", \"version\": \"1\", \"main\": \"VelocitySmoke\"}")
+file(WRITE "${OUT}/bungee/bungee.yml" "name: BungeeSmoke\nmain: BungeeSmoke\nversion: 1\nauthor: Basalt\n")
+set(_separator ":")
+if(CMAKE_HOST_WIN32)
+    set(_separator ";")
+endif()
+foreach(_pair "velocity|VelocitySmoke" "bungee|BungeeSmoke")
+    string(REPLACE "|" ";" _pair "${_pair}")
+    list(GET _pair 0 _platform)
+    list(GET _pair 1 _class)
+    file(GLOB _jars "${LIBRARIES}/${_platform}/lib/*.jar")
+    list(JOIN _jars "${_separator}" _classpath)
+    execute_process(COMMAND "${JAVAC}" --release 21 -proc:none -cp "${_classpath}" -d "${OUT}/${_platform}"
+        "${CMAKE_CURRENT_LIST_DIR}/java/${_class}.java" COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND "${JAR}" --create --file "${OUT}/server/plugins/${_class}.jar" -C "${OUT}/${_platform}" .
+        COMMAND_ERROR_IS_FATAL ANY)
+endforeach()
+file(WRITE "${OUT}/server/config/proxy.toml" "[network]\nbind = \"127.0.0.1\"\nport = 25599\n")
+file(WRITE "${OUT}/input.txt" "stop\n")
+execute_process(COMMAND "${PROXY}" WORKING_DIRECTORY "${OUT}/server" INPUT_FILE "${OUT}/input.txt"
+    OUTPUT_VARIABLE _log ERROR_VARIABLE _log RESULT_VARIABLE _status)
+message("${_log}")
+foreach(_expected "velocity plugin runs on OpenJDK" "bungee plugin runs on OpenJDK" "Proxy stopped")
+    if(NOT _log MATCHES "${_expected}")
+        message(FATAL_ERROR "the log has no \"${_expected}\"")
+    endif()
+endforeach()
+if(NOT _status EQUAL 0)
+    message(FATAL_ERROR "the proxy ended with ${_status}")
+endif()
