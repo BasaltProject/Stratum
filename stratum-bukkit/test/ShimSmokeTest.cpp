@@ -2,7 +2,8 @@
 
 #include <basalt/stratum/bukkit/BukkitEmbedded.hpp>
 #include <basalt/stratum/bukkit/JniLocalFrame.hpp>
-#include <basalt/stratum/bukkit/ShimHost.hpp>
+#include <basalt/wire/java/JavaInstall.hpp>
+#include <basalt/wire/java/JavaMachine.hpp>
 #include <basalt/wire/protocol/ProtocolBuffer.hpp>
 #include <basalt/wire/protocol/play/EntityData.hpp>
 #include <basalt/wire/protocol/play/UiPackets.hpp>
@@ -10,6 +11,7 @@
 #include <doctest.h>
 
 #include <atomic>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <span>
@@ -23,6 +25,7 @@ constexpr const char* kLibjvmFile = "libjvm";
 
 namespace fs = std::filesystem;
 using namespace basalt::stratum::bukkit;
+using namespace basalt::wire::java;
 
 namespace {
 std::atomic<int> forwardedLogCount{0};
@@ -34,7 +37,7 @@ void JNICALL clearEquipment(JNIEnv*, jclass, jstring, jint slot, jbyteArray item
     equipmentSlots.push_back(slot);
 }
 
-ShimHost* callbackHost = nullptr;
+JavaMachine* callbackHost = nullptr;
 
 jboolean JNICALL hostEnvironment(JNIEnv* env, jclass) {
     JavaVM* vm = nullptr;
@@ -64,7 +67,7 @@ jobjectArray JNICALL readTags(JNIEnv* env, jclass, jstring) {
 }
 } // namespace
 
-TEST_CASE("the embedded Shim boots and resolves the Bukkit runtime over JNI") {
+TEST_CASE("the Java machine boots and resolves the Bukkit runtime over JNI") {
     const EmbeddedRuntime embedded = embeddedRuntime();
     REQUIRE(embedded.complete());
     const fs::path scratch{BASALT_TEST_SCRATCH_DIR};
@@ -77,17 +80,25 @@ TEST_CASE("the embedded Shim boots and resolves the Bukkit runtime over JNI") {
         REQUIRE(stream.good());
         return fs::absolute(path).string();
     };
-    ShimOptions options{.libjvm = unpack(kLibjvmFile, embedded.libjvm),
-                        .bootClasspath = unpack("classpath.jar", embedded.bootClasspath),
-                        .classpath = {unpack("basalt-bukkit.jar", embedded.runtimeJar)}};
+    JavaMachineOptions options{.engine = JavaEngine::Shim,
+                               .libjvm = unpack(kLibjvmFile, embedded.libjvm),
+                               .bootClasspath = unpack("classpath.jar", embedded.bootClasspath),
+                               .classpath = {unpack("basalt-bukkit.jar", embedded.runtimeJar)}};
+    if (const char* home = std::getenv("BASALT_TEST_JAVA_HOME"); home != nullptr) {
+        const auto install = inspectJavaHome(home);
+        REQUIRE_MESSAGE(install.has_value(), (install.has_value() ? "" : install.error()));
+        options.engine = JavaEngine::HotSpot;
+        options.libjvm = install->libjvm.string();
+        options.options = {"-javaagent:" + unpack("hotspot.jar", embedded.hotspotAgent)};
+    }
     for (const fs::directory_entry& jar : fs::directory_iterator(fs::path{BASALT_TEST_RUNTIME_DIR} / "lib")) {
         if (jar.path().extension() == ".jar") {
             options.classpath.push_back(fs::absolute(jar.path()).string());
         }
     }
     options.classpath.push_back(BASALT_COMPAT_TEST_CLASSES);
-    auto host = ShimHost::create(options);
-    REQUIRE_MESSAGE(host.has_value(), (host.has_value() ? "" : host.error()));
+    auto host = JavaMachine::create(options);
+    REQUIRE_MESSAGE(host.has_value(), (host.has_value() ? "" : host.error().message));
     JNIEnv* env = (*host)->env();
     REQUIRE(env != nullptr);
     for (const char* name : {"org/basaltmc/stratum/bukkit/Natives", "org/basaltmc/stratum/bukkit/BukkitRuntime"}) {

@@ -139,7 +139,7 @@ public final class BukkitRuntime {
             File folder = new File(pluginsFolder);
             folder.mkdirs();
             boolean mapped = org.basaltmc.stratum.bukkit.fs.PathMapping.install(new File(".").getAbsoluteFile());
-            Natives.log(1, "Bukkit", mapped ? "Plugin file access is translated to the Basalt layout"
+            Natives.log(mapped ? 1 : 2, "Bukkit", mapped ? "Plugin file access is translated to the Basalt layout"
                 : "This VM has no path hook: plugin file access is not translated");
             org.basaltmc.stratum.mods.ModRuntime.prepare();
             server = new org.bukkit.craftbukkit.CraftServer(new File(".").getAbsoluteFile(), folder);

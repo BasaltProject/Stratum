@@ -1,5 +1,7 @@
 #pragma once
 
+#include <basalt/wire/java/JavaStart.hpp>
+
 #include <expected>
 #include <memory>
 #include <string>
@@ -11,11 +13,13 @@ class PluginHost;
 
 namespace basalt::stratum::bukkit {
 class BukkitBridge;
-class ShimHost;
 
 struct BukkitOptions {
-    std::string libjvm;
-    std::string bootClasspath;
+    wire::common::JavaChoice java;
+    /// The fallback machine and its class library.
+    std::string shimLibjvm;
+    std::string shimBootClasspath;
+    std::string hotspotAgent;
     std::string runtimeJar;
     std::vector<std::string> libraries;
     /// A folder that precedes the runtime on the class path, for the mod loaders; empty without mods.
@@ -35,7 +39,7 @@ public:
     BukkitHost& operator=(BukkitHost&&) = delete;
     ~BukkitHost();
 
-    /// Creates the Shim VM and boots the Java runtime; plugins are enabled later by `enable`.
+    /// Starts the Java machine and boots the Java runtime; plugins are enabled later by `enable`.
     [[nodiscard]] static std::expected<std::unique_ptr<BukkitHost>, std::string>
     start(const BukkitOptions& options, server::plugins::PluginHost& plugins);
 
@@ -60,7 +64,7 @@ public:
     void stop();
 
 private:
-    std::unique_ptr<ShimHost> shim_;
+    std::unique_ptr<wire::java::JavaMachine> machine_;
     std::unique_ptr<BukkitBridge> bridge_;
     bool stopped_ = false;
 };

@@ -10,7 +10,7 @@
 <h2 align="center">Basalt Stratum</h2>
 
 <p align="center">
-  <strong>Java plugin compatibility for Basalt: Bukkit, BungeeCord and Velocity, on top of Shim.</strong>
+  <strong>Java plugin compatibility for Basalt: Bukkit, BungeeCord and Velocity.</strong>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ submodule.
 Basalt Server       Basalt Proxy
       \                 /
        v               v
-   Shim   JVM that runs the plugins' Java bytecode
+  HotSpot (or Shim)   JVM that runs the plugins' Java bytecode
        |
        v
    Stratum   Bukkit / Velocity / BungeeCord APIs
@@ -42,9 +42,10 @@ Basalt Server       Basalt Proxy
    Basalt's native engine
 ```
 
-The diagram shows how plugins execute, not network traffic. [Shim](https://github.com/BasaltProject/Shim) only
-executes bytecode, and Stratum provides the classes that bytecode calls. Without a matching jar in `plugins/`, no Java
-machine starts.
+The diagram shows how plugins execute, not network traffic. The Java machine only
+executes bytecode, and Stratum provides the classes that bytecode calls. It is loaded inside the Basalt process: a Java
+25 found on the computer, else a portable one that Basalt downloads, else [Shim](https://github.com/BasaltProject/Shim),
+the built-in fallback. Without a matching jar in `plugins/`, no Java machine starts.
 
 | Module | Platform | Product |
 |---|---|---|

@@ -23,6 +23,7 @@
 BASALT_EMBED(basaltEmbeddedLibjvm, "libjvm");
 BASALT_EMBED(basaltEmbeddedBoot, "boot.jar");
 BASALT_EMBED(basaltEmbeddedRuntimeJar, "runtime.jar");
+BASALT_EMBED(basaltEmbeddedHotspotAgent, "hotspot.jar");
 BASALT_EMBED(basaltEmbeddedLibraries, "libs.txt");
 
 namespace basalt::stratum::bukkit {
@@ -37,6 +38,7 @@ EmbeddedRuntime embeddedRuntime() {
     return {between(basaltEmbeddedLibjvm, basaltEmbeddedLibjvmEnd),
             between(basaltEmbeddedBoot, basaltEmbeddedBootEnd),
             between(basaltEmbeddedRuntimeJar, basaltEmbeddedRuntimeJarEnd),
+            between(basaltEmbeddedHotspotAgent, basaltEmbeddedHotspotAgentEnd),
             {reinterpret_cast<const char*>(libraries.data()), libraries.size()}};
 }
 } // namespace basalt::stratum::bukkit

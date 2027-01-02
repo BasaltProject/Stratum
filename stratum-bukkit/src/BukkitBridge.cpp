@@ -115,8 +115,9 @@ std::string toStd(JNIEnv* env, jstring text) {
 
 jstring toJava(JNIEnv* env, std::string_view text) { return env->NewStringUTF(std::string{text}.c_str()); }
 
-BukkitBridge::BukkitBridge(ShimHost& shim, server::plugins::PluginHost& plugins, BukkitOptions options)
-    : shim_(&shim), plugins_(&plugins), options_(std::move(options)) {
+BukkitBridge::BukkitBridge(wire::java::JavaMachine& machine, server::plugins::PluginHost& plugins,
+                           BukkitOptions options)
+    : machine_(&machine), plugins_(&plugins), options_(std::move(options)) {
     gCurrent.store(this);
 }
 
@@ -148,7 +149,7 @@ BukkitBridge& BukkitBridge::current() {
 }
 
 std::expected<void, std::string> BukkitBridge::boot() {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return std::unexpected(std::string{"cannot attach to the VM"});
     }
@@ -267,7 +268,7 @@ std::expected<void, std::string> BukkitBridge::boot() {
 }
 
 bool BukkitBridge::enable() {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return false;
     }
@@ -287,7 +288,7 @@ bool BukkitBridge::enable() {
 
 std::vector<BukkitHost::PluginState> BukkitBridge::javaPlugins() {
     std::vector<BukkitHost::PluginState> found;
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return found;
     }
@@ -319,7 +320,7 @@ std::vector<BukkitHost::PluginState> BukkitBridge::javaPlugins() {
 
 std::vector<std::string> BukkitBridge::sampledThreads() {
     std::vector<std::string> found;
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr || stopping()) {
         return found;
     }
@@ -343,7 +344,7 @@ std::vector<std::string> BukkitBridge::sampledThreads() {
 }
 
 void BukkitBridge::collectGarbage() {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr || stopping()) {
         return;
     }
@@ -361,7 +362,7 @@ void BukkitBridge::collectGarbage() {
 
 bool BukkitBridge::shutdown() {
     stopping_.store(true);
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     bool clean = false;
     if (env != nullptr && runtime_ != nullptr && shutdownMethod_ != nullptr) {
         JniLocalFrame frame{env};
@@ -413,7 +414,7 @@ void BukkitBridge::reportJavaFailure(JNIEnv* env, std::string_view where) {
 }
 
 void BukkitBridge::runTask(std::int64_t id) {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return;
     }
@@ -462,7 +463,7 @@ void BukkitBridge::cancelTask(std::int64_t id) {
 }
 
 bool BukkitBridge::deliver(const std::string& event, std::int32_t priority, Snapshot& snapshot) {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return false;
     }
@@ -594,7 +595,7 @@ bool BukkitBridge::subscribe(const std::string& event, std::int32_t priority) {
 }
 
 bool BukkitBridge::runCommand(const std::string& name, server::plugins::PluginCommandCall& call) {
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr) {
         return false;
     }
@@ -632,7 +633,7 @@ std::vector<std::string> BukkitBridge::completeCommand(const std::string& name,
                                                        std::string_view input) {
     if (stopping())
         return {};
-    JNIEnv* env = shim_->env();
+    JNIEnv* env = machine_->env();
     if (env == nullptr)
         return {};
     JniLocalFrame frame{env};
@@ -708,7 +709,7 @@ void BukkitBridge::listenChannel(const std::string& channel) {
     }
     channels_.emplace(channel, plugins_->listenNative(channel, [this](const std::string& name, const std::string& uuid,
                                                                       std::span<const std::uint8_t> bytes) {
-        JNIEnv* env = shim_->env();
+        JNIEnv* env = machine_->env();
         if (env == nullptr) {
             return;
         }

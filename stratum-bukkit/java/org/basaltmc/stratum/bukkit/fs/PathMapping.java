@@ -9,9 +9,12 @@ import org.basaltmc.stratum.bukkit.fs.PathTranslator.Resolved;
 /** Installs the translator under every file access the VM makes, when the VM offers a hook for it. */
 public final class PathMapping {
     private static final int WRITE = 1;
+    private static final int ATTRIBUTES = 2;
     private static final String[] READABLE = {"/dev/random", "/dev/urandom", "/dev/zero", "/etc/localtime",
         "/usr/share/zoneinfo", "/var/db/timezone", "/private/var/db/timezone", "/etc/ssl", "/private/etc/ssl",
-        "/etc/pki", "/etc/openssl", "/usr/local/share/certs"};
+        "/etc/pki", "/etc/openssl", "/usr/local/share/certs", "/etc/resolv.conf", "/etc/hosts",
+        // What the JDK itself reads to learn the limits of a container
+        "/proc/self/mountinfo", "/proc/self/cgroup", "/proc/cgroups", "/proc/meminfo", "/sys/fs/cgroup"};
 
     private static volatile PathTranslator translator;
 
@@ -36,20 +39,28 @@ public final class PathMapping {
         }
         String home = System.getProperty("java.home");
         if (home != null && !home.isEmpty()) {
-            made.allowOutside(Path.of(home), Access.READ_ONLY);
+            made.javaHome(Path.of(home));
         }
         translator = made;
         System.setProperty("java.io.tmpdir", made.shadow().resolve("tmp").toString());
         BiFunction<String, Integer, String> mapper = (path, operation) -> {
+            // The JDK walks up from a file to find its disk, which needs nothing but the folders' attributes
+            if (operation == ATTRIBUTES && made.root().startsWith(Path.of(path).toAbsolutePath().normalize())) {
+                return path;
+            }
             Resolved resolved = made.resolve(Path.of(path));
             if (resolved.access() == Access.DENIED || (operation == WRITE && resolved.access() == Access.READ_ONLY)) {
                 return null;
             }
             return resolved.real().toString();
         };
+        return hook("org.basaltmc.stratum.hotspot.PathHook", mapper) || hook("shim.FileNative", mapper);
+    }
+
+    private static boolean hook(String machine, BiFunction<String, Integer, String> mapper) {
         try {
-            Class.forName("shim.FileNative").getMethod("setPathMapper", BiFunction.class).invoke(null, mapper);
-            return true;
+            return !Boolean.FALSE.equals(
+                Class.forName(machine).getMethod("setPathMapper", BiFunction.class).invoke(null, mapper));
         } catch (ReflectiveOperationException | LinkageError missing) {
             return false;
         }

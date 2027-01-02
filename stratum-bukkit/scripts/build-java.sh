@@ -63,5 +63,9 @@ for dir in "$root"/stratum-mods/*/resources; do
     done
 done
 jar --create --file "$out/basalt-bukkit.jar" -C "$out/runtime-classes" . -C "$out/runtime-resources" .
+# The agent lives in the boot loader, apart from the runtime, and gives HotSpot the path hook Shim has built in
+rm -rf "$out/hotspot-classes"
+javac --release 25 -encoding UTF-8 -d "$out/hotspot-classes" "$root"/stratum-bukkit/hotspot/org/basaltmc/stratum/hotspot/*.java
+jar --create --file "$out/hotspot.jar" --manifest "$root/stratum-bukkit/hotspot/MANIFEST.MF" -C "$out/hotspot-classes" .
 mkdir -p "$out/runtime-libs" && cp "$out/bukkit-api.jar" "$out"/lib/*.jar "$out/runtime-libs/"
 echo "built $out/basalt-bukkit.jar"
