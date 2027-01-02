@@ -45,7 +45,8 @@ public final class PathMappingTest {
         expect(!new File("/etc/passwd").exists(), "outside the server nothing exists");
         expect(!new File(root, "../escape").mkdir(), "dotdot is refused");
         File temp = File.createTempFile("plug", ".tmp");
-        expect(temp.getPath().contains(".basalt/bukkit/shadow"), "temp files live in the shadow");
+        expect(temp.toPath().startsWith(root.toPath().normalize().resolve(".basalt/bukkit/shadow")),
+            "temp files live in the shadow");
         System.out.println("PathMappingTest done");
     }
 }

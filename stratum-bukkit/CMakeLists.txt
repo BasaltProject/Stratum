@@ -107,10 +107,6 @@ if(BASALT_BUILD_TESTS)
         BASALT_TEST_RUNTIME_DIR="${CMAKE_BINARY_DIR}/bukkit-runtime"
         BASALT_COMPAT_TEST_CLASSES="${BASALT_COMPAT_TEST_CLASSES}")
     set_tests_properties(stratum-bukkit-shim-smoke-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
-    # The same checks on HotSpot, which is what servers run; the JDK of the build lends its machine
-    get_filename_component(_basalt_test_java "${BASALT_TEST_JAVA}" REALPATH)
-    get_filename_component(_basalt_test_java "${_basalt_test_java}" DIRECTORY)
-    get_filename_component(_basalt_test_java "${_basalt_test_java}" DIRECTORY)
     if(NOT CMAKE_CROSSCOMPILING)
         add_test(NAME stratum-bukkit-path-mapping-test
             COMMAND ${CMAKE_COMMAND}
@@ -118,8 +114,19 @@ if(BASALT_BUILD_TESTS)
                 "-DAGENT=${CMAKE_BINARY_DIR}/bukkit-runtime/hotspot.jar"
                 "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DOUT=${CMAKE_CURRENT_BINARY_DIR}/path-mapping-test"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/test/PathMappingTest.cmake")
-        add_test(NAME stratum-bukkit-hotspot-smoke-test COMMAND stratum-bukkit-shim-smoke-test)
-        set_tests_properties(stratum-bukkit-hotspot-smoke-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE ENVIRONMENT
-            "ASAN_OPTIONS=detect_leaks=0:handle_segv=0;BASALT_TEST_JAVA_HOME=${_basalt_test_java}")
+        # Java itself says where it lives, because the one in the PATH may be a script
+        execute_process(COMMAND "${BASALT_TEST_JAVA}" -XshowSettings:properties -version
+            ERROR_VARIABLE _basalt_java_settings OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
+        string(REGEX MATCH "java\\.home = ([^\r\n]+)" _ "${_basalt_java_settings}")
+        file(TO_CMAKE_PATH "${CMAKE_MATCH_1}" _basalt_test_java)
+        string(REGEX MATCH "os\\.arch = ([^\r\n]+)" _ "${_basalt_java_settings}")
+        string(REPLACE "aarch64" "arm64" _basalt_java_arch "${CMAKE_MATCH_1}")
+        # A Mac builds for Intel with an ARM Java, which cannot be loaded into an Intel process
+        if(NOT APPLE OR NOT CMAKE_OSX_ARCHITECTURES OR CMAKE_OSX_ARCHITECTURES STREQUAL _basalt_java_arch)
+            # The same checks on HotSpot, which is what servers run; the JDK of the build lends its machine
+            add_test(NAME stratum-bukkit-hotspot-smoke-test COMMAND stratum-bukkit-shim-smoke-test)
+            set_tests_properties(stratum-bukkit-hotspot-smoke-test PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE ENVIRONMENT
+                "ASAN_OPTIONS=detect_leaks=0:handle_segv=0;BASALT_TEST_JAVA_HOME=${_basalt_test_java}")
+        endif()
     endif()
 endif()
